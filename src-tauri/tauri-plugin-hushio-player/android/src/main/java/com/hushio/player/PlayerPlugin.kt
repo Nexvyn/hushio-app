@@ -10,6 +10,7 @@ import android.util.Base64
 import android.view.HapticFeedbackConstants
 import android.view.WindowManager
 import android.webkit.WebView
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.Insets
 import androidx.core.view.OnApplyWindowInsetsListener
 import androidx.core.view.WindowCompat
@@ -24,6 +25,7 @@ import org.json.JSONObject
 
 class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
     private var webView: WebView? = null
+    private var eventSink: ((String, Map<String, Any?>) -> Unit)? = null
     @Volatile private var insets = InsetsCss.Sides(0f, 0f, 0f, 0f)
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -32,11 +34,19 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
         if (activity.resources.configuration.smallestScreenWidthDp < 600) {
             activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
-        PlayerEvents.sink = { name, payload -> trigger(name, toJs(payload)) }
+        val sink: (String, Map<String, Any?>) -> Unit = { name, payload -> trigger(name, toJs(payload)) }
+        eventSink = sink
+        PlayerEvents.sink = sink
         PlayerService.start(activity)
         watchInsets(webView)
         watchMotionSetting(webView)
         HighRefresh.apply(activity)
+    }
+
+    override fun onDestroy(activity: AppCompatActivity) {
+        super.onDestroy(activity)
+        val mine = eventSink ?: return
+        if (PlayerEvents.sink === mine) PlayerEvents.sink = null
     }
 
     @Command

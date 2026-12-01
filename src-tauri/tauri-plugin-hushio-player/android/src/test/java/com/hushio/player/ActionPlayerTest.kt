@@ -32,8 +32,18 @@ class ActionPlayerTest {
             arrayOf<Class<*>>(Player::class.java),
             recorder,
         ) as Player
-        return ActionPlayer(player) { emitted += it }
+        return ActionPlayer(player) {
+            emitted += it
+            true
+        }
     }
+
+    private fun proxyOf(recorder: Recorder): Player =
+        Proxy.newProxyInstance(
+            Player::class.java.classLoader,
+            arrayOf<Class<*>>(Player::class.java),
+            recorder,
+        ) as Player
 
     @Test
     fun nextButtonsEmitNextWithoutMovingThePlayer() {
@@ -84,6 +94,16 @@ class ActionPlayerTest {
 
         assertEquals(listOf("play", "play"), emitted)
         assertTrue(recorder.calls.contains("play"))
+    }
+
+    @Test
+    fun nextForwardsToThePlayerWhenNothingIsListening() {
+        val recorder = Recorder()
+        val player = ActionPlayer(proxyOf(recorder)) { false }
+
+        player.seekToNext()
+
+        assertTrue(recorder.calls.contains("seekToNextMediaItem"))
     }
 
     @Test

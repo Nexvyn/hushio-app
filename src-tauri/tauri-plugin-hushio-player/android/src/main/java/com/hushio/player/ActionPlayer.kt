@@ -7,7 +7,7 @@ internal const val RESTART_AFTER_MS = 3_000L
 
 internal class ActionPlayer(
     player: Player,
-    private val emit: (String) -> Unit,
+    private val emit: (String) -> Boolean,
 ) : ForwardingPlayer(player) {
 
     override fun getAvailableCommands(): Player.Commands =
@@ -26,16 +26,21 @@ internal class ActionPlayer(
         super.setPlayWhenReady(playWhenReady)
     }
 
-    override fun seekToNext() = emit("next")
+    override fun seekToNext() = nextOrForward()
 
-    override fun seekToNextMediaItem() = emit("next")
+    override fun seekToNextMediaItem() = nextOrForward()
 
     override fun seekToPrevious() = previousOrRestart()
 
     override fun seekToPreviousMediaItem() = previousOrRestart()
 
+    private fun nextOrForward() {
+        if (!emit("next")) super.seekToNextMediaItem()
+    }
+
     private fun previousOrRestart() {
-        if (currentPosition > RESTART_AFTER_MS) seekTo(0) else emit("previous")
+        if (currentPosition > RESTART_AFTER_MS) seekTo(0)
+        else if (!emit("previous")) super.seekToPreviousMediaItem()
     }
 
     companion object {
