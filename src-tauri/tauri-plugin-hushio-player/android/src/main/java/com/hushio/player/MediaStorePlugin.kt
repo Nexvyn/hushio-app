@@ -45,8 +45,14 @@ class MediaStorePlugin(private val activity: Activity) : Plugin(activity) {
             return
         }
         Thread {
-            val rows = activity.contentResolver.delete(Uri.parse(uri), null, null)
-            invoke.resolve(JSObject().put("removed", rows > 0))
+            try {
+                val rows = activity.contentResolver.delete(Uri.parse(uri), null, null)
+                invoke.resolve(JSObject().put("removed", rows > 0))
+            } catch (error: SecurityException) {
+                invoke.reject("not_allowed")
+            } catch (error: Exception) {
+                invoke.reject("delete_failed")
+            }
         }.start()
     }
 

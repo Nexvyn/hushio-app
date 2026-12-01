@@ -41,6 +41,13 @@ class MediaStoreRowsTest {
     }
 
     @Test
+    fun deleteRejectsWholeTablesAndOtherMediaRows() {
+        assertFalse(MediaStoreRows.isAudioUri("content://media/external/audio/media"))
+        assertFalse(MediaStoreRows.isAudioUri("content://media/external/images/media/5"))
+        assertFalse(MediaStoreRows.isAudioUri("content://media/external/audio/media/42/extra"))
+    }
+
+    @Test
     fun sourceMustBeInsideTheRoot() {
         val root = File(System.getProperty("java.io.tmpdir"), "hushio-cache-test").apply { mkdirs() }
         val inside = File(root, "part.m4a")

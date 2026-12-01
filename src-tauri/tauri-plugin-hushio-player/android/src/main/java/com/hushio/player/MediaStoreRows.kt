@@ -4,7 +4,7 @@ import java.io.File
 
 object MediaStoreRows {
     const val MAX_NAME_CHARS = 120
-    private const val AUDIO_URI_PREFIX = "content://media/external"
+    private val AUDIO_ROW_URI = Regex("^content://media/external(_primary)?/audio/media/\\d+$")
 
     fun relativePath(appName: String): String = "Music/$appName"
 
@@ -22,7 +22,7 @@ object MediaStoreRows {
             !name.contains('\\') &&
             name.none { it.code < 0x20 }
 
-    fun isAudioUri(uri: String): Boolean = uri.startsWith(AUDIO_URI_PREFIX)
+    fun isAudioUri(uri: String): Boolean = AUDIO_ROW_URI.matches(uri)
 
     fun isUnder(child: File, root: File): Boolean =
         child.canonicalPath.startsWith(root.canonicalPath + File.separator)
