@@ -443,7 +443,8 @@ impl SpotifyAuth {
                 self.commit(&mut inner, next)?;
                 Ok(value)
             }
-            Refresh::Retry | Refresh::Rejected => {
+            Refresh::Retry => Err(MSG_NETWORK.to_owned()),
+            Refresh::Rejected => {
                 next.session = None;
                 next.expired = true;
                 self.commit(&mut inner, next)?;
@@ -853,6 +854,51 @@ mod tests {
         assert!(account.expired);
         assert!(!account.signed_in);
         assert_eq!(account.own_client_id, original.own_client_id);
+    }
+
+    #[tokio::test]
+    async fn transient_refresh_failure_keeps_the_session_and_a_later_refresh_works() {
+        use axum::{Json, Router, http::StatusCode, response::IntoResponse, routing::post};
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let original = expired_account(&"b".repeat(32));
+        let access = random_state();
+        let reply = serde_json::json!({
+            "access_token": access, "refresh_token": random_state(), "expires_in": 3600
+        });
+        let calls = Arc::new(AtomicUsize::new(0));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mut cfg = config();
+        cfg.token_url = format!("http://{}/token", listener.local_addr().unwrap());
+        let server = tokio::spawn({
+            let calls = calls.clone();
+            async move {
+                let app = Router::new().route(
+                    "/token",
+                    post(move || {
+                        let calls = calls.clone();
+                        let reply = reply.clone();
+                        async move {
+                            if calls.fetch_add(1, Ordering::SeqCst) == 0 {
+                                StatusCode::SERVICE_UNAVAILABLE.into_response()
+                            } else {
+                                Json(reply).into_response()
+                            }
+                        }
+                    }),
+                );
+                axum::serve(listener, app).await.unwrap();
+            }
+        });
+        let store = Arc::new(MemoryStore::with(&serde_json::to_string(&original).unwrap()));
+        let auth = SpotifyAuth::new(cfg, store.clone());
+        assert_eq!(auth.access_token(None).await.unwrap_err(), MSG_NETWORK);
+        assert_eq!(store.saved().unwrap(), serde_json::to_string(&original).unwrap());
+        let account = auth.account().unwrap();
+        assert!(account.signed_in);
+        assert!(!account.expired);
+        assert_eq!(auth.access_token(None).await.unwrap(), access);
+        server.abort();
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
     }
 
     struct FlakyStore {
