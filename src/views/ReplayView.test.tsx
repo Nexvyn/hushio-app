@@ -1,6 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+
+vi.hoisted(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 20, 12));
+});
 
 vi.mock("../lib/bridge", () => ({ platform: "windows", replaySummary: vi.fn(), replayJournal: vi.fn(), copyImage: vi.fn() }));
 vi.mock("../lib/palette", () => ({ useArtTint: () => "60 60 64" }));
@@ -45,6 +50,10 @@ beforeEach(() => {
   vi.mocked(replayJournal).mockReset();
   vi.mocked(replaySummary).mockResolvedValue(data);
   vi.mocked(replayJournal).mockResolvedValue([]);
+});
+
+afterAll(() => {
+  vi.useRealTimers();
 });
 
 afterEach(() => {
