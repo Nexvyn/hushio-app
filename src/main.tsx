@@ -6,7 +6,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/instrument-sans";
 import "./index.css";
 import { audioOutputState, listenAudioOutputChanged, platform, playerAppReady, showMainWindow } from "./lib/bridge";
-import { pause, setBlendHooks } from "./lib/audio";
+import { pause, setBlendHooks, setFailureHandler } from "./lib/audio";
 import { audioOutputWatch, startOutputWatch } from "./lib/outputDevices";
 import { startMediaSession } from "./lib/mediaSession";
 import { startSmtc } from "./lib/smtc";
@@ -22,7 +22,7 @@ import { applyLanguageSetting } from "./lib/i18n";
 import { MotionRoot } from "./components/MotionRoot";
 import { refreshHtmlClasses, startHtmlClasses } from "./lib/htmlClasses";
 import { installCrashReporting } from "./lib/crashReport";
-import { finishBlend, nextBlendTarget, resumeQueueAfterHydration, usePlayer } from "./stores/player";
+import { finishBlend, nextBlendTarget, resumeQueueAfterHydration, skipFailedTrack, usePlayer } from "./stores/player";
 
 applyAppearance(useSettings.getState());
 useSettings.subscribe(applyAppearance);
@@ -51,6 +51,7 @@ if (platform === "macos") {
 
 function mountMain() {
   setBlendHooks({ upNext: nextBlendTarget, onComplete: finishBlend });
+  setFailureHandler(skipFailedTrack);
   if (usesNativeMediaControls(platform)) startSmtc();
   else startMediaSession();
   if (platform === "linux") {

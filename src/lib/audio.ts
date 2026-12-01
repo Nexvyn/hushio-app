@@ -129,6 +129,7 @@ let fade: Fade | null = null;
 let gapless: Gapless | null = null;
 let failedBlend: { fromId: string; toId: string } | null = null;
 let blendHooks: BlendHooks | null = null;
+let failureHandler: (() => void) | null = null;
 let eqState: EqSettings = { enabled: false, gains: NO_GAINS, autoHeadroom: true };
 let eqPeakDb = 0;
 const deckIds: (string | undefined)[] = [undefined, undefined];
@@ -609,6 +610,7 @@ async function onFailure(seq: number): Promise<void> {
   disarmStall();
   activeDeck().pause();
   useUI.getState().toast(playFailedMessage(current.title), "error");
+  failureHandler?.();
 }
 
 function isStale(pausedFor: number): boolean {
@@ -752,6 +754,10 @@ function checkClipEnd(): void {
 
 export function setBlendHooks(hooks: BlendHooks): void {
   blendHooks = hooks;
+}
+
+export function setFailureHandler(handler: () => void): void {
+  failureHandler = handler;
 }
 
 function fadeMsForNext(): number {

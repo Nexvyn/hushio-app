@@ -81,6 +81,14 @@ function userQueued(track: Track): Track {
   return { ...plainTrack(track), queued: true };
 }
 
+function placeAfterPredecessor(order: string[] | null, queue: Track[], to: number): string[] | null {
+  const moved = queue[to]?.id;
+  const before = queue[to - 1]?.id;
+  if (!order || moved === undefined || before === undefined) return order;
+  if (!order.includes(moved) || !order.includes(before)) return order;
+  return insertIds(order.filter((id) => id !== moved), [moved], before);
+}
+
 export function resumeFrom(position: number, duration: number): number {
   if (!Number.isFinite(position)) return 0;
   if (duration > 0 && position >= duration - END_SLACK_S) return 0;
@@ -154,6 +162,14 @@ let loadGeneration = 0;
 let resumePosition = 0;
 let resumeTrackId: string | null = null;
 let restoredOnLaunch = false;
+const SKIP_FAILURE_LIMIT = 3;
+const FAILURE_WINDOW_MS = 30_000;
+const HEALTHY_PLAY_S = 5;
+let recentFailures: number[] = [];
+
+export function resetFailureRun(): void {
+  if (recentFailures.length > 0) recentFailures = [];
+}
 
 function playMetaFor(track: Track): PlayMeta {
   const artwork = thumbArtwork(track.thumb, 544);
@@ -417,6 +433,7 @@ export const usePlayer = create<PlayerState>()(
       playQueue: (tracks, startIndex = 0, from) => {
         if (tracks.length === 0) return;
         resumePosition = 0;
+        resetFailureRun();
         const start = Math.min(Math.max(startIndex, 0), tracks.length - 1);
         const { shuffle, contextId } = get();
         const plain = tracks.map(plainTrack);
@@ -435,6 +452,7 @@ export const usePlayer = create<PlayerState>()(
       },
 
       playTrack: (incoming) => {
+        resetFailureRun();
         const track = plainTrack(incoming);
         const { queue, index, shuffle, unshuffled, contextId } = get();
         const at = queue.findIndex((item, i) => i >= index && item.id === track.id);
@@ -476,6 +494,7 @@ export const usePlayer = create<PlayerState>()(
 
       jumpTo: (target) => {
         if (target < 0 || target >= get().queue.length) return;
+        resetFailureRun();
         set({ index: target });
         startCurrent();
       },
@@ -516,13 +535,16 @@ export const usePlayer = create<PlayerState>()(
       },
 
       moveUpcoming: (from, to) => {
-        const { queue, index } = get();
+        const { queue, index, shuffle, unshuffled } = get();
         const count = queue.length;
         if (from <= index || to <= index || from >= count || to >= count || from === to) return;
         const next = moveItem(queue, from, to);
         const landsQueued = to - 1 === index || next[to - 1].queued === true;
         next[to] = landsQueued ? userQueued(next[to]) : next[to].suggested ? next[to] : plainTrack(next[to]);
-        set({ queue: next });
+        set({
+          queue: next,
+          unshuffled: shuffle ? placeAfterPredecessor(unshuffled, next, to) : unshuffled,
+        });
       },
 
       removeAt: (target) => {
@@ -543,6 +565,12 @@ export const usePlayer = create<PlayerState>()(
           loadedId = null;
           set({ queue: [], index: 0, playing: false, position: 0, unshuffled: nextUnshuffled });
           return;
+        }
+
+        if (!playing) {
+          pauseAudio();
+          stopListen();
+          loadedId = null;
         }
 
         set({
@@ -574,6 +602,7 @@ export const usePlayer = create<PlayerState>()(
           set({ playing: false });
           return;
         }
+        if (manual) resetFailureRun();
         const atEnd = index + 1 >= queue.length;
         if (atEnd && repeat !== "all") {
           if (autoplayEligible(get())) {
@@ -622,6 +651,7 @@ export const usePlayer = create<PlayerState>()(
           set({ playing: false, awaitingAutoplay: false });
           return;
         }
+        resetFailureRun();
         if (loadedId === track.id) {
           const atEnd = resumeFrom(get().position, get().duration) === 0 && get().position > 0;
           if (atEnd) {
@@ -796,6 +826,7 @@ export function finishBlend(target: BlendTarget, { position, duration, ended }: 
     return;
   }
   const track = queue[target.index];
+  if (!track || track.id !== target.id) return;
   loadedId = track.id;
   usePlayer.setState({
     index: target.index,
@@ -815,6 +846,15 @@ export function finishBlend(target: BlendTarget, { position, duration, ended }: 
   if (ended) usePlayer.getState().handleEnded();
 }
 
+export function skipFailedTrack(): void {
+  const now = Date.now();
+  recentFailures = [...recentFailures.filter((at) => now - at <= FAILURE_WINDOW_MS), now];
+  if (recentFailures.length > SKIP_FAILURE_LIMIT) return;
+  const { queue, index, repeat } = usePlayer.getState();
+  if (index + 1 >= queue.length && repeat !== "all") return;
+  usePlayer.getState().next(false);
+}
+
 export function playFromRow(tracks: Track[], row: number, from?: string) {
   usePlayer.getState().playQueue(tracks, row, from);
 }
@@ -831,6 +871,7 @@ audio.addEventListener("playing", () => {
 audio.addEventListener("waiting", () => usePlayer.setState({ buffering: true }));
 audio.addEventListener("timeupdate", () => {
   usePlayer.setState({ position: audio.currentTime });
+  if (audio.currentTime >= HEALTHY_PLAY_S) resetFailureRun();
   tick();
 });
 audio.addEventListener("durationchange", () => {
