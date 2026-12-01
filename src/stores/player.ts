@@ -694,6 +694,7 @@ export const usePlayer = create<PlayerState>()(
       handleEnded: () => {
         if (useSleepTimer.getState().endOfSong) {
           useSleepTimer.getState().cancel();
+          pauseAudio();
           set({ playing: false, awaitingAutoplay: false });
           return;
         }

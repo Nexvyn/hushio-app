@@ -33,6 +33,7 @@ vi.mock("../lib/persist", () => ({
 import { useLibrary } from "./library";
 import { currentTrack, playFromRow, usePlayer } from "./player";
 import { useUI } from "./ui";
+import { useSleepTimer } from "./sleepTimer";
 import type { Track } from "../types";
 
 const track = (i: number): Track => ({ id: `t${i}`, title: `Track ${i}`, artist: "Artist", thumb: null });
@@ -530,5 +531,20 @@ describe("queue edits and shuffle passes", () => {
     state().toggleShuffle();
 
     expect(queueIds()).toEqual(list(4).map((item) => item.id).filter((id) => id !== removed));
+  });
+});
+
+describe("sleep timer at end of song", () => {
+  it("pauses the audio when the song ends and the timer is set to end of song", () => {
+    state().playQueue(list(3), 0);
+    useSleepTimer.setState({ endsAt: null, endOfSong: true });
+    pause.mockClear();
+
+    state().handleEnded();
+
+    expect(pause).toHaveBeenCalledTimes(1);
+    expect(state().playing).toBe(false);
+    expect(useSleepTimer.getState().endOfSong).toBe(false);
+    expect(currentId()).toBe("t0");
   });
 });
