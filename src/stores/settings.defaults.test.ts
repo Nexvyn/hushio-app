@@ -16,4 +16,12 @@ describe("settings defaults", () => {
     expect(merged.autoplay).toBe(true);
     expect(merged.restoreQueueOnRestart).toBe(true);
   });
+
+  it("starts from the defaults when nothing was saved", () => {
+    const merge = useSettings.persist.getOptions().merge;
+    const merged = merge?.(undefined, useSettings.getState());
+    expect(merged?.autoplay).toBe(true);
+    expect(merged?.restoreQueueOnRestart).toBe(true);
+    expect(merged?.eqGains).toEqual(useSettings.getState().eqGains);
+  });
 });

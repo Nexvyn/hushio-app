@@ -360,7 +360,7 @@ export const useSettings = create<SettingsState>()(
       },
       storage: persistStorage<SettingsState>("settings"),
       merge: (persisted, current) => {
-        const stored = persisted as Partial<SettingsValues>;
+        const stored = (persisted && typeof persisted === "object" ? persisted : {}) as Partial<SettingsValues>;
         const merged = { ...current, ...stored } as Record<string, unknown>;
         for (const [key, check] of Object.entries(SETTING_CHECKS)) {
           if (!check(merged[key])) merged[key] = current[key as keyof SettingsValues];
