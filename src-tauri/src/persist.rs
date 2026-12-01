@@ -1,5 +1,7 @@
+use std::collections::HashSet;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
@@ -11,8 +13,10 @@ const DEFAULT_NAME: &str = "store";
 const FALLBACK_FILE_NAME: &str = "store.json";
 const SUFFIX_LEN: usize = 6;
 const RENAME_BACKOFF_MS: [u64; 4] = [40, 80, 120, 160];
+const READ_BACKOFF_MS: [u64; 3] = [50, 100, 200];
 const KEPT_CORRUPT_COPIES: usize = 3;
 const DIGITS: &[u8; 36] = b"0123456789abcdefghijklmnopqrstuvwxyz";
+static UNREADABLE: LazyLock<Mutex<HashSet<PathBuf>>> = LazyLock::new(Mutex::default);
 
 pub fn store_path(root: &Path, owner: &str, name: &str) -> PathBuf {
     root.join("data")
@@ -39,14 +43,16 @@ fn sanitize(value: &str, fallback: &str) -> String {
 
 pub async fn read(root: &Path, owner: &str, name: &str) -> Option<Value> {
     let path = store_path(root, owner, name);
-    let bytes = match tokio::fs::read(&path).await {
+    let bytes = match read_bytes(&path).await {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return None,
         Err(error) => {
             tracing::warn!(%error, path = %path.display(), "could not read store");
+            mark_unreadable(&path);
             return None;
         }
     };
+    unmark_unreadable(&path);
     match serde_json::from_slice(&bytes) {
         Ok(value) => Some(value),
         Err(error) => {
@@ -54,6 +60,41 @@ pub async fn read(root: &Path, owner: &str, name: &str) -> Option<Value> {
             move_aside(&path).await;
             None
         }
+    }
+}
+
+async fn read_bytes(path: &Path) -> io::Result<Vec<u8>> {
+    let mut result = tokio::fs::read(path).await;
+    for delay in READ_BACKOFF_MS {
+        if !matches!(&result, Err(error) if error.kind() != io::ErrorKind::NotFound) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(delay)).await;
+        result = tokio::fs::read(path).await;
+    }
+    result
+}
+
+fn unreadable() -> MutexGuard<'static, HashSet<PathBuf>> {
+    UNREADABLE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn mark_unreadable(path: &Path) {
+    unreadable().insert(path.to_path_buf());
+}
+
+fn unmark_unreadable(path: &Path) -> bool {
+    unreadable().remove(path)
+}
+
+async fn keep_unread_copy(path: &Path) {
+    if !unmark_unreadable(path) {
+        return;
+    }
+    let name = file_name_of(path);
+    let target = path.with_file_name(format!("{name}.unread-{}", now_millis()));
+    if let Err(error) = tokio::fs::copy(path, &target).await {
+        tracing::warn!(%error, path = %path.display(), "could not copy unreadable store");
     }
 }
 
@@ -128,6 +169,7 @@ pub async fn write(root: &Path, owner: &str, name: &str, data: &Value) -> Result
 }
 
 async fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    keep_unread_copy(path).await;
     if let Some(parent) = path.parent() {
         if let Err(error) = tokio::fs::create_dir_all(parent).await {
             tracing::warn!(%error, path = %parent.display(), "could not create data folder");
@@ -607,5 +649,52 @@ mod tests {
         assert!(kept[2] > 50);
         assert!(dir.join("library.json.corrupt-1").exists());
         assert!(!path.exists());
+    }
+
+    #[tokio::test]
+    async fn write_after_failed_read_keeps_an_unread_copy() {
+        let root = temp_root();
+        let path = store_path(root.path(), "guest", "player");
+        let dir = path.parent().expect("parent").to_path_buf();
+        std::fs::create_dir_all(&dir).expect("dirs");
+        std::fs::write(&path, br#"{"volume":0.2}"#).expect("old");
+        mark_unreadable(&path);
+
+        write(root.path(), "guest", "player", &json!({ "volume": 0.9 }))
+            .await
+            .expect("write");
+
+        let copies: Vec<PathBuf> = std::fs::read_dir(&dir)
+            .expect("read dir")
+            .map(|entry| entry.expect("entry").path())
+            .filter(|copy| {
+                copy.file_name()
+                    .and_then(|name| name.to_str())
+                    .is_some_and(|name| name.starts_with("player.json.unread-"))
+            })
+            .collect();
+        assert_eq!(copies.len(), 1);
+        assert_eq!(std::fs::read(&copies[0]).expect("read copy"), br#"{"volume":0.2}"#);
+        assert_eq!(
+            read(root.path(), "guest", "player").await,
+            Some(json!({ "volume": 0.9 }))
+        );
+    }
+
+    #[tokio::test]
+    async fn normal_write_keeps_no_unread_copy() {
+        let root = temp_root();
+        write(root.path(), "guest", "player", &json!({ "volume": 0.2 }))
+            .await
+            .expect("first write");
+        write(root.path(), "guest", "player", &json!({ "volume": 0.9 }))
+            .await
+            .expect("second write");
+        let copies = std::fs::read_dir(store_dir(root.path(), "guest", "player"))
+            .expect("read dir")
+            .filter_map(|entry| entry.ok())
+            .filter(|entry| entry.file_name().to_string_lossy().contains(".unread-"))
+            .count();
+        assert_eq!(copies, 0);
     }
 }
