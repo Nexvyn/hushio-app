@@ -36,6 +36,7 @@ type StreamNeeded = { id: string; reason: string };
 type PlayerFailure = { id: string; code: string; message: string; recoverable: boolean };
 type PlayerAction = { action: string };
 type PlayerFocus = { state: "lost" | "gained" };
+type TrackChanged = { index: number; id: string; reason: string };
 type BrowsePick = {
   index: number;
   items: { id: string; title: string; artist: string; album: string | null; artworkUrl: string | null; durationMs: number }[];
@@ -270,6 +271,15 @@ export async function playBrowsePick(pick: BrowsePick): Promise<void> {
   usePlayer.getState().playQueue(tracks, pick.index);
 }
 
+export async function syncNativeTrack(event: TrackChanged): Promise<void> {
+  const { currentTrack, usePlayer, adoptNativeTrack } = await import("../stores/player");
+  const state = usePlayer.getState();
+  if (currentTrack(state)?.id === event.id) return;
+  const at = state.queue.findIndex((track) => track.id === event.id);
+  if (at < 0) return;
+  adoptNativeTrack(at);
+}
+
 async function handlePlayerAction(action: string): Promise<void> {
   if (action === "play") {
     wantsPlayback = true;
@@ -295,6 +305,9 @@ export function startAndroidEngine(dispatch: (type: MediaEvent | "ended") => voi
   subscribe<unknown>("player-ended", () => dispatch("ended"));
   subscribe<PlayerAction>("player-action", (event) => void handlePlayerAction(event.action));
   subscribe<BrowsePick>("player-browse-pick", (event) => void playBrowsePick(event));
+  subscribe<TrackChanged>("player-track-changed", (event) => {
+    syncNativeTrack(event).catch(report("track sync"));
+  });
   subscribe<PlayerFocus>("player-focus", (event) => {
     wantsPlayback = event.state === "gained";
   });

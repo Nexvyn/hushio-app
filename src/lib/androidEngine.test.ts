@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   streamProxyPort: vi.fn(async () => 4321),
   toast: vi.fn(),
   listenPlayerEvent: vi.fn(async (_event: string, _handler: (payload: unknown) => void) => () => {}),
-  player: { next: vi.fn(), prevTrack: vi.fn(), playQueue: vi.fn(), queue: [{ id: 'song', title: 'Song', artist: 'Artist' }], index: 0 },
+  player: { next: vi.fn(), prevTrack: vi.fn(), playQueue: vi.fn(), queue: [{ id: 'song', title: 'Song', artist: 'Artist' }] as { id: string; title: string; artist: string }[], index: 0, position: 0 },
   library: { liked: [] as { id: string }[], toggleLike: vi.fn() },
 }));
 vi.mock('./bridge', () => ({ ...mocks }));
@@ -16,10 +16,11 @@ vi.mock('../stores/ui', () => ({ useUI: { getState: () => ({ toast: mocks.toast 
 vi.mock('../stores/player', () => ({
   usePlayer: { getState: () => mocks.player },
   currentTrack: (state: { queue: unknown[]; index: number }) => state.queue[state.index] ?? null,
+  adoptNativeTrack: (index: number) => { Object.assign(mocks.player, { index, position: 0 }); },
 }));
 vi.mock('../stores/library', () => ({ useLibrary: { getState: () => mocks.library } }));
 vi.mock('../stores/settings', () => ({ useSettings: { getState: () => ({ dataSaver: false }) } }));
-import { androidPlay, androidPlayStream, androidPause, startAndroidEngine } from './androidEngine';
+import { androidPlay, androidPlayStream, androidPause, startAndroidEngine, syncNativeTrack } from './androidEngine';
 beforeEach(() => { vi.clearAllMocks(); mocks.resolveStream.mockResolvedValue({ url: 'https://media/song' }); mocks.library.liked = []; });
 async function sendPlayerAction(action: string) {
   startAndroidEngine(vi.fn());
@@ -142,6 +143,32 @@ describe('Native player actions', () => {
     expect(mocks.player.next).not.toHaveBeenCalled();
     expect(mocks.player.prevTrack).not.toHaveBeenCalled();
     expect(mocks.library.toggleLike).not.toHaveBeenCalled();
+  });
+});
+describe('Native track changes', () => {
+  beforeEach(() => {
+    mocks.player.queue = [{ id: 'song', title: 'Song', artist: 'Artist' }, { id: 'next', title: 'Next', artist: 'Artist' }];
+    mocks.player.index = 0;
+    mocks.player.position = 0;
+  });
+  it('moves the store to the next queue entry at position 0 without reloading playback', async () => {
+    mocks.player.position = 30;
+    await syncNativeTrack({ index: 1, id: 'next', reason: 'auto' });
+    expect(mocks.player.index).toBe(1);
+    expect(mocks.player.position).toBe(0);
+    expect(mocks.playerSetQueue).not.toHaveBeenCalled();
+    expect(mocks.playerPlay).not.toHaveBeenCalled();
+  });
+  it('does nothing when the reported track is already current', async () => {
+    mocks.player.position = 30;
+    await syncNativeTrack({ index: 0, id: 'song', reason: 'auto' });
+    expect(mocks.player.index).toBe(0);
+    expect(mocks.player.position).toBe(30);
+  });
+  it('does nothing when the reported track is not in the store queue', async () => {
+    await syncNativeTrack({ index: 5, id: 'unknown', reason: 'auto' });
+    expect(mocks.player.index).toBe(0);
+    expect(mocks.playerSetQueue).not.toHaveBeenCalled();
   });
 });
 describe('Android stream refresh limit', () => {

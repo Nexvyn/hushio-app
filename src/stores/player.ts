@@ -774,6 +774,13 @@ export function resumeQueueAfterHydration(): void {
   if (!useSettings.persist.hasHydrated()) useSettings.persist.onFinishHydration(check);
 }
 
+export function adoptNativeTrack(index: number): void {
+  const track = usePlayer.getState().queue[index];
+  if (!track) return;
+  loadedId = track.id;
+  usePlayer.setState({ index, position: 0 });
+}
+
 export function nextBlendTarget(): BlendTarget | null {
   const { queue, index, repeat, shuffle } = usePlayer.getState();
   if (useSleepTimer.getState().endOfSong) return null;
