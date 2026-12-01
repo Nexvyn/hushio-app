@@ -283,7 +283,25 @@ impl YtApi {
         &self,
         tokens: &T,
     ) -> Result<Vec<RemoteVideo>, ApiError> {
-        self.videos(tokens, &[("myRating", "like")]).await
+        let mut raw = Vec::new();
+        self.pages(
+            tokens,
+            "videos",
+            &[("part", "snippet,contentDetails"), ("myRating", "like")],
+            &mut raw,
+        )
+        .await?;
+        Ok(raw
+            .iter()
+            .filter(|item| !str_at(item, "id").is_empty())
+            .map(|item| RemoteVideo {
+                video_id: str_at(item, "id"),
+                title: str_at(&item["snippet"], "title"),
+                artist: owner_of(&item["snippet"]),
+                thumbnail: thumbnail_of(&item["snippet"]),
+                duration_seconds: parse_duration(item["contentDetails"]["duration"].as_str().unwrap_or_default()),
+            })
+            .collect())
     }
 
     async fn videos<T: AccessTokens>(
@@ -724,14 +742,10 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn liked_videos_follow_every_page_and_skip_unavailable_items() {
+    async fn liked_videos_follow_every_page_and_skip_items_without_an_id() {
         let (base, mock) = start_mock().await;
         let first = (0..50)
-            .map(|index| {
-                format!(
-                    r#"{{"snippet":{{"title":"Song {index}","videoOwnerChannelTitle":"Artist","resourceId":{{"videoId":"v{index:010}"}}}}}}"#
-                )
-            })
+            .map(|index| format!(r#"{{"id":"v{index:010}","snippet":{{"title":"Song {index}"}}}}"#))
             .collect::<Vec<_>>()
             .join(",");
         mock.replies.lock().unwrap().push_back((
@@ -740,24 +754,44 @@ mod tests {
         ));
         mock.replies.lock().unwrap().push_back((
             200,
-            r#"{"items":[{"snippet":{"title":"Deleted video","resourceId":{"videoId":"gone"}}},{"snippet":{"title":"Song 50","resourceId":{"videoId":"v0000000050"}}}]}"#.to_owned(),
+            r#"{"items":[{"snippet":{"title":"No id"}},{"id":"v0000000050","snippet":{"title":"Song 50"}}]}"#.to_owned(),
         ));
-        for _ in 0..2 {
-            mock.replies
-                .lock()
-                .unwrap()
-                .push_back((200, r#"{"items":[]}"#.to_owned()));
-        }
         let api = YtApi::new(&base, quota());
 
         let videos = api.liked_videos(&FakeTokens).await.unwrap();
 
         assert_eq!(videos.len(), 51);
         let seen = mock.seen.lock().unwrap().clone();
-        assert_eq!(seen.len(), 4);
+        assert_eq!(seen.len(), 2);
+        assert_eq!(seen[0].path, "/youtube/v3/videos");
         assert!(seen[0].query.contains("myRating=like"));
         assert!(seen[1].query.contains("pageToken=next"));
-        assert_eq!(seen[2].path, "/youtube/v3/videos");
+    }
+
+    #[tokio::test]
+    async fn liked_videos_query_videos_list_and_read_title_artist_duration_and_id() {
+        let (base, mock) = start_mock().await;
+        mock.replies.lock().unwrap().push_back((
+            200,
+            r#"{"items":[
+                {"id":"abc12345678","snippet":{"title":"Song one","channelTitle":"Band A","thumbnails":{"medium":{"url":"https://img/m.jpg"}}},"contentDetails":{"duration":"PT3M12S"}}
+            ]}"#
+                .to_owned(),
+        ));
+        let api = YtApi::new(&base, quota());
+
+        let videos = api.liked_videos(&FakeTokens).await.unwrap();
+
+        assert_eq!(videos.len(), 1);
+        assert_eq!(videos[0].video_id, "abc12345678");
+        assert_eq!(videos[0].title, "Song one");
+        assert_eq!(videos[0].artist, "Band A");
+        assert_eq!(videos[0].duration_seconds, Some(192));
+        assert_eq!(videos[0].thumbnail.as_deref(), Some("https://img/m.jpg"));
+        let seen = mock.seen.lock().unwrap().clone();
+        assert_eq!(seen.len(), 1);
+        assert_eq!(seen[0].path, "/youtube/v3/videos");
+        assert!(seen[0].query.contains("myRating=like"));
     }
 
     #[test]
