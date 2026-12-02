@@ -16,7 +16,7 @@ object PlayerMath {
         if (volume.isNaN()) 1f else volume.coerceIn(0.0, 1.0).toFloat()
 
     fun clampSeek(positionMs: Long, durationMs: Long): Long =
-        positionMs.coerceIn(0L, max(0L, durationMs))
+        if (durationMs <= 0L) max(0L, positionMs) else positionMs.coerceIn(0L, durationMs)
 
     fun headroomVolume(volume: Float, boostDb: Double): Float {
         if (boostDb <= 0.0) return volume

@@ -24,7 +24,8 @@ class PlayerMathTest {
     fun seekIsClampedToTheItem() {
         assertEquals(0L, PlayerMath.clampSeek(-5L, 1_000L))
         assertEquals(1_000L, PlayerMath.clampSeek(5_000L, 1_000L))
-        assertEquals(0L, PlayerMath.clampSeek(5L, -1L))
+        assertEquals(5L, PlayerMath.clampSeek(5L, -1L))
+        assertEquals(0L, PlayerMath.clampSeek(-5L, -1L))
         assertEquals(400L, PlayerMath.clampSeek(400L, 1_000L))
     }
 
