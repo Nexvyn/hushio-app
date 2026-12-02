@@ -40,6 +40,7 @@ type SentStream = { dir?: string; itag?: number; clen?: number };
 
 const retried = new Set<string>();
 const sent = new Map<string, SentStream>();
+const paused = new Set<string>();
 
 function notify(message: string, kind: "info" | "success" | "error" = "info", art?: string | null) {
   useUI.getState().toast(message, kind, undefined, undefined, art ? { art } : undefined);
@@ -104,7 +105,12 @@ async function queue(source: DownloadSource, dir?: string, expired?: SentStream)
     const stream = await resolveStream(source.id, true, QUALITY_KBPS[downloadQuality], true);
     const resume = expired?.itag !== undefined && expired.itag === stream.itag && expired.clen === stream.clen;
     sent.set(source.id, { dir: target, itag: stream.itag, clen: stream.clen });
-    await downloadStart(track, stream.url, target, exportDownloads, resume);
+    if (holding()) {
+      patch(source.id, { status: "waiting", progress: 0 });
+      return;
+    }
+    paused.delete(source.id);
+    await downloadStart({ ...track, clen: stream.clen }, stream.url, target, exportDownloads, resume);
   } catch (error) {
     patch(source.id, { status: "failed", progress: 0 });
     notify(`Download failed: ${describe(error)}`, "error", source.thumb);
@@ -193,6 +199,7 @@ export function handleDownloadEvent(event: DownloadEvent): void {
   const library = useLibrary.getState();
   const item = library.downloads[id];
   if (!item) return;
+  if (paused.has(id) && (event.type === "start" || event.type === "progress")) return;
   switch (event.type) {
     case "start":
       applyProgress(id, 0, 0);
@@ -229,6 +236,7 @@ export function handleDownloadEvent(event: DownloadEvent): void {
     case "cancelled":
       progress.discard(id);
       retried.delete(id);
+      if (paused.delete(id)) return;
       library.removeDownload(id);
       return;
     case "queued":
@@ -245,6 +253,20 @@ export async function reconcileStaleDownloads(): Promise<void> {
     if ((item.status === "queued" || item.status === "downloading") && !live.has(id)) {
       library.patchDownload(id, { status: "failed", progress: 0 });
     }
+  }
+}
+
+export function handleNetworkChange(type: NetworkType): void {
+  if (!shouldHoldForWifi(useSettings.getState().downloadWifiOnly, type)) {
+    releaseWaitingDownloads();
+    return;
+  }
+  for (const [id, item] of Object.entries(useLibrary.getState().downloads)) {
+    if (item.status !== "queued" && item.status !== "downloading") continue;
+    progress.discard(id);
+    paused.add(id);
+    patch(id, { status: "waiting", progress: 0 });
+    downloadCancel(id).catch((error: unknown) => notify(`Couldn't pause the download: ${describe(error)}`, "error"));
   }
 }
 
@@ -268,7 +290,7 @@ export function autoDownloadAdded(playlistTracks: DownloadSource[], addedIds: re
 
 export async function listenForDownloadProgress(): Promise<() => void> {
   await reconcileStaleDownloads();
-  const stopNetwork = subscribeNetworkType(releaseWaitingDownloads);
+  const stopNetwork = subscribeNetworkType(handleNetworkChange);
   const stopSettings = useSettings.subscribe(releaseWaitingDownloads);
   releaseWaitingDownloads();
   const unlisten = await listenDownloadEvents(handleDownloadEvent);

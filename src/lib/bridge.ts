@@ -498,7 +498,7 @@ export interface DownloadQueueRow {
 }
 
 export function downloadStart(
-  track: DownloadTrack,
+  track: DownloadTrack & { clen?: number },
   url: string,
   dir?: string,
   exportCompat = false,

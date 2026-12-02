@@ -11,6 +11,7 @@ import {
   downloadedPath,
   downloadMenuItems,
   handleDownloadEvent,
+  handleNetworkChange,
   listenForDownloadProgress,
   reconcileStaleDownloads,
   revealDownload,
@@ -703,5 +704,59 @@ describe("autoDownloadAdded", () => {
     autoDownloadAdded([SAVED, NEW], ["plB"]);
     await settle();
     expect(bridge.downloadStart).not.toHaveBeenCalled();
+  });
+});
+
+describe("Wi-Fi only downloads on the move", () => {
+  it("moves an active download back to waiting when the network turns cellular", () => {
+    useSettings.setState({ downloadWifiOnly: true });
+    seed("abc123", item({ status: "downloading", progress: 0.4 }));
+    handleNetworkChange("cellular");
+
+    expect(useLibrary.getState().downloads.abc123.status).toBe("waiting");
+    expect(bridge.downloadCancel).toHaveBeenCalledWith("abc123");
+  });
+
+  it("keeps the row waiting when the backend confirms the pause", () => {
+    useSettings.setState({ downloadWifiOnly: true });
+    seed("abc123", item({ status: "downloading" }));
+    handleNetworkChange("cellular");
+    handleDownloadEvent({ type: "cancelled", id: "abc123" });
+
+    expect(useLibrary.getState().downloads.abc123.status).toBe("waiting");
+  });
+
+  it("starts the paused download again once Wi-Fi returns", async () => {
+    useSettings.setState({ downloadWifiOnly: true });
+    seed("abc123", item({ status: "downloading" }));
+    network.type = "cellular";
+    handleNetworkChange("cellular");
+    handleDownloadEvent({ type: "cancelled", id: "abc123" });
+
+    network.type = "wifi";
+    handleNetworkChange("wifi");
+    await vi.waitFor(() => expect(bridge.downloadStart).toHaveBeenCalledTimes(1));
+    expect(useLibrary.getState().downloads.abc123.status).toBe("queued");
+  });
+
+  it("leaves downloads alone when Wi-Fi only is off", () => {
+    seed("abc123", item({ status: "downloading" }));
+    handleNetworkChange("cellular");
+    expect(useLibrary.getState().downloads.abc123.status).toBe("downloading");
+    expect(bridge.downloadCancel).not.toHaveBeenCalled();
+  });
+});
+
+describe("expected size", () => {
+  it("sends the stream size with the job so a cut-off transfer is caught", async () => {
+    resolve.mockResolvedValue({ url: "https://rr.test/stream", mime: "audio/mp4", lufs: null, clen: 4096 });
+    await startDownload(SONG);
+    expect(bridge.downloadStart).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "abc123", clen: 4096 }),
+      "https://rr.test/stream",
+      undefined,
+      false,
+      false,
+    );
   });
 });

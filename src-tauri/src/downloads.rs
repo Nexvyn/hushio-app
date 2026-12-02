@@ -48,6 +48,8 @@ pub struct TrackInfo {
     pub thumb: Option<String>,
     #[serde(default)]
     pub resume: bool,
+    #[serde(default)]
+    pub clen: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -402,7 +404,10 @@ impl<S: EventSink> Inner<S> {
 
         let resumed = response.status() == StatusCode::PARTIAL_CONTENT && from > 0;
         let start = if resumed { from } else { 0 };
-        let total = start + response.content_length().unwrap_or(0);
+        let total = match response.content_length() {
+            Some(remaining) => start + remaining,
+            None => request.track.clen.unwrap_or(0),
+        };
         let mime = response
             .headers()
             .get(CONTENT_TYPE)

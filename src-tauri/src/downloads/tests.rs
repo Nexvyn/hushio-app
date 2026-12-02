@@ -49,6 +49,7 @@ fn track(id: &str) -> TrackInfo {
         album: Some("Album".to_owned()),
         thumb: None,
         resume: false,
+        clen: None,
     }
 }
 
@@ -132,6 +133,31 @@ impl Reply {
             stall: true,
         }
     }
+}
+
+async fn serve_without_length(body: Vec<u8>) -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let address = listener.local_addr().expect("address");
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let body = body.clone();
+            tokio::spawn(async move {
+                let mut head = Vec::new();
+                while !head.ends_with(b"\r\n\r\n") {
+                    let Ok(byte) = socket.read_u8().await else {
+                        return;
+                    };
+                    head.push(byte);
+                }
+                let _ = socket
+                    .write_all(b"HTTP/1.1 200 OK\r\nContent-Type: audio/mp4\r\nConnection: close\r\n\r\n")
+                    .await;
+                let _ = socket.write_all(&body).await;
+                let _ = socket.shutdown().await;
+            });
+        }
+    });
+    format!("http://{address}/audio.m4a")
 }
 
 async fn serve<F>(handler: F) -> String
@@ -291,6 +317,42 @@ async fn stalled_attempt_resumes_from_the_bytes_already_on_disk() {
 
     downloads
         .enqueue(track("stalltrack01"), url, Some(dir.path().to_path_buf()))
+        .expect("queued");
+    let done = finished(&mut events).await;
+
+    assert_eq!(done.kind, EventKind::Done);
+    let path = PathBuf::from(done.path.expect("path"));
+    assert_eq!(std::fs::read(path).expect("final file"), full);
+}
+
+#[tokio::test]
+async fn cut_off_body_without_length_fails_when_the_size_is_known() {
+    let url = serve_without_length(content()[..40].to_vec()).await;
+    let dir = tempfile::tempdir().expect("temp dir");
+    let (downloads, mut events) = setup(Duration::from_secs(5));
+    let job = TrackInfo {
+        clen: Some(100),
+        ..track("unsizedtrk01")
+    };
+
+    downloads
+        .enqueue(job, url, Some(dir.path().to_path_buf()))
+        .expect("queued");
+    let failed = finished(&mut events).await;
+
+    assert_eq!(failed.kind, EventKind::Failed);
+    assert_eq!(failed.reason.as_deref(), Some("download ended early"));
+}
+
+#[tokio::test]
+async fn body_without_length_is_accepted_when_the_size_is_unknown() {
+    let full = content();
+    let url = serve_without_length(full.clone()).await;
+    let dir = tempfile::tempdir().expect("temp dir");
+    let (downloads, mut events) = setup(Duration::from_secs(5));
+
+    downloads
+        .enqueue(track("unknownsize1"), url, Some(dir.path().to_path_buf()))
         .expect("queued");
     let done = finished(&mut events).await;
 
