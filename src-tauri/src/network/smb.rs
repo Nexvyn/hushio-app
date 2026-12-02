@@ -2,7 +2,7 @@ use std::str::FromStr;
 
 use futures_util::StreamExt;
 use smb::resource::FileCreateArgs;
-use smb::{Client, ClientConfig, GetLen, ReadAt, UncPath};
+use smb::{Client, ClientConfig, GetLen, ReadAt, Resource, UncPath};
 use smb_fscc::{FileAccessMask, FileDirectoryInformation};
 
 use super::{is_audio_name, title_from_name, Chunk, NetworkTrack, Server};
@@ -54,7 +54,13 @@ pub async fn list(server: &Server, path: &str) -> Result<Vec<Entry>, String> {
         )
         .await
         .map_err(|error| error.to_string())?;
-    let directory = std::sync::Arc::new(resource.unwrap_dir());
+    let directory = match resource {
+        Resource::Directory(directory) => std::sync::Arc::new(directory),
+        _ => {
+            client.close().await.ok();
+            return Err("That isn't a folder.".to_owned());
+        }
+    };
     let mut entries = Vec::new();
     let mut stream = smb::Directory::query::<FileDirectoryInformation>(&directory, "*")
         .await
@@ -94,7 +100,13 @@ pub async fn read(server: &Server, path: &str, from: u64, to: Option<u64>) -> Re
         )
         .await
         .map_err(|error| error.to_string())?;
-    let file = resource.unwrap_file();
+    let file = match resource {
+        Resource::File(file) => file,
+        _ => {
+            client.close().await.ok();
+            return Err("That isn't a file.".to_owned());
+        }
+    };
     let size = file.get_len().await.map_err(|error| error.to_string())?;
     let last = size.saturating_sub(1);
     let end = to.unwrap_or(last).min(last);

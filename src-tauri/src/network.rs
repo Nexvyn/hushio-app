@@ -345,7 +345,16 @@ impl Service {
         if is_music_server {
             server.url = subsonic::base_url(&server.url)?.to_string();
             server.username = server.username.trim().to_owned();
-            subsonic::check_login(&server)?;
+            let keeps_secret = server.password.is_empty()
+                && !server.id.is_empty()
+                && self.server(&server.id).is_some();
+            if keeps_secret {
+                if server.username.is_empty() {
+                    return Err("Enter the username.".to_owned());
+                }
+            } else {
+                subsonic::check_login(&server)?;
+            }
             if server.name.is_empty() {
                 server.name = subsonic::base_url(&server.url)
                     .ok()
@@ -396,12 +405,9 @@ impl Service {
     }
 
     pub async fn remove(&self, id: &str) -> Result<Vec<ServerSummary>, String> {
-        let servers = {
-            let mut stored = self.lock();
-            stored.servers.retain(|server| server.id != id);
-            stored.servers.clone()
-        };
+        let servers: Vec<Server> = self.lock().servers.iter().filter(|server| server.id != id).cloned().collect();
         self.write(&servers).await?;
+        self.lock().servers.retain(|server| server.id != id);
         forget_secret(self.vault.as_ref(), &share_key(id));
         let _ = std::fs::remove_file(persist::store_path(&self.root, OWNER, &songs_store(id)));
         Ok(self.summaries())
@@ -476,6 +482,7 @@ impl Service {
             }
             ServerKind::Subsonic => {
                 let http = subsonic::client()?;
+                let to = limit.map_or(to, |limit| Some(limited_end(from, to, limit)));
                 let bytes = subsonic::stream(&http, &server, path, from, to).await?;
                 Ok(Chunk { bytes, total: None })
             }
@@ -1043,6 +1050,25 @@ mod music_server_tests {
             .unwrap_err();
         assert_eq!(error, "Enter the username and password.");
         assert!(service.list().is_empty());
+    }
+
+    #[tokio::test]
+    async fn editing_a_music_server_without_retyping_the_password_keeps_it() {
+        let url = mock_server::serve(Library { albums: 1, songs_per_album: 1 }).await;
+        let dir = tempfile::tempdir().unwrap();
+        let vault = Arc::new(MemoryVault::default());
+        let service = Arc::new(Service::load(dir.path().to_path_buf(), vault.clone()).await);
+        let saved = service.clone().save(input(url, PASSWORD)).await.unwrap();
+        let id = saved[0].id.clone();
+        wait_until_idle(&service).await;
+
+        let mut edit = input("https://music.example".to_owned(), "");
+        edit.id = id.clone();
+        edit.name = "Renamed".to_owned();
+        service.clone().save(edit).await.unwrap();
+
+        assert_eq!(vault.get(&share_key(&id)).as_deref(), Some(PASSWORD));
+        assert_eq!(service.server(&id).unwrap().name, "Renamed");
     }
 
     #[tokio::test]
