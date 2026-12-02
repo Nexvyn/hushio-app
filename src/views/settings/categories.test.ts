@@ -177,6 +177,12 @@ describe("Android rows", () => {
     expect(soundOrPlayback("linux", "crossfade").control).toBeDefined();
   });
 
+  it("hides the skip silence, volume leveling and prevent clipping rows on Android", () => {
+    const present = ids("android");
+    for (const id of ["skip-silence", "volume-leveling", "prevent-clipping"]) expect(present).not.toContain(id);
+    expect(ids("linux")).toEqual(expect.arrayContaining(["skip-silence", "volume-leveling", "prevent-clipping"]));
+  });
+
   it("keeps the other playback rows active", () => {
     expect(soundOrPlayback("android", "autoplay").toggle).toBeDefined();
     expect(soundOrPlayback("android", "autoplay").disabled).toBeFalsy();
@@ -212,5 +218,30 @@ describe("Sound rows off Windows", () => {
   it("keeps the equalizer on Linux", () => {
     expect(row("linux", "equalizer").toggle).toBeDefined();
     expect(row("linux", "prevent-clipping").title).toBe("Prevent clipping");
+  });
+});
+
+function discordContext(available: boolean): BuildContext {
+  return {
+    ...context("linux"),
+    discord: {
+      status: { available, connected: false, enabled: false },
+      setEnabled: vi.fn(),
+    },
+  };
+}
+
+describe("Discord rich presence on desktop", () => {
+  const discordRowIds = (base: BuildContext) =>
+    buildCategories(base)
+      .find((category) => category.id === "display")
+      ?.groups.flatMap((group) => group.rows.map((item) => item.id)) ?? [];
+
+  it("has no Discord row when Discord is not available in this build", () => {
+    expect(discordRowIds(discordContext(false))).not.toContain("discord-rich-presence");
+  });
+
+  it("has the Discord row when Discord is available", () => {
+    expect(discordRowIds(discordContext(true))).toContain("discord-rich-presence");
   });
 });

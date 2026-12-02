@@ -27,7 +27,7 @@ import { useErase } from "../../stores/erase";
 import { useLocalLibrary } from "../../stores/localLibrary";
 import type { View } from "../../stores/navigation";
 import { scrobbleRows, type ScrobbleContext } from "./scrobble";
-import { discordNote, type DiscordContext } from "./discord";
+import type { DiscordContext } from "./discord";
 import type {
   DownloadQuality,
   LoudnessLevel,
@@ -815,11 +815,10 @@ function displayCategory(context: BuildContext): SettingsCategory {
           },
         ],
       },
-      ...(context.discord
+      ...(context.discord?.status.available
         ? [
             {
               title: "Discord",
-              note: discordNote(context.discord.status),
               rows: [
                 {
                   id: "discord-rich-presence",
@@ -828,7 +827,6 @@ function displayCategory(context: BuildContext): SettingsCategory {
                   note: context.discord.status.connected
                     ? "Discord is running and listening."
                     : "Discord isn't running right now. This turns on by itself when it starts.",
-                  disabled: !context.discord.status.available,
                   toggle: {
                     checked: context.discord.status.enabled,
                     onChange: (value: boolean) => context.discord?.setEnabled(value),
@@ -943,7 +941,7 @@ function libraryCategory(context: BuildContext): SettingsCategory {
       },
       {
         title: "Network folders",
-        note: `Play the music on a WebDAV or SMB server. The password stays on this ${deviceNoun(context.platform)}.`,
+        note: `Play the music on a WebDAV, SMB or Subsonic server. The password stays on this ${deviceNoun(context.platform)}.`,
         rows: [
           {
             id: "network-servers",
@@ -1129,9 +1127,12 @@ const ANDROID_HIDDEN_ROWS = new Set([
   "crossfade",
   "automix",
   "gapless",
+  "skip-silence",
   "stats-for-nerds",
   "close-to-tray",
   "output-device",
+  "volume-leveling",
+  "prevent-clipping",
   "reduce-transparency",
   "hide-volume-bar",
   "download-folder",
