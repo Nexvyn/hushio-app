@@ -101,8 +101,9 @@ pub async fn erase_revoke(
     google: State<'_, Arc<GoogleAuth>>,
     tv: State<'_, Arc<Innertube>>,
 ) -> Result<(), String> {
-    google.revoke().await?;
-    tv.revoke().await
+    let google_result = google.revoke().await;
+    let tv_result = tv.revoke().await;
+    google_result.and(tv_result)
 }
 
 #[tauri::command]
