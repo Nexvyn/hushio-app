@@ -9,7 +9,10 @@ import androidx.work.WorkerParameters
 class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
 
     override fun doWork(): Result {
-        if (!hasInternet(applicationContext)) return Result.success()
+        if (!hasInternet(applicationContext)) {
+            SyncScheduler.scheduleRetry(applicationContext)
+            return Result.success()
+        }
         val outcome = try {
             SyncOutcome.fromCode(SyncNative.runSync())
         } catch (error: UnsatisfiedLinkError) {
@@ -18,7 +21,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, p
         when (outcome) {
             SyncOutcome.DONE -> SyncScheduler.reset(applicationContext)
             SyncOutcome.OFFLINE -> SyncScheduler.scheduleRetry(applicationContext)
-            SyncOutcome.NOT_READY -> Unit
+            SyncOutcome.NOT_READY -> SyncScheduler.scheduleRetry(applicationContext)
         }
         return Result.success()
     }
