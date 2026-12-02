@@ -129,3 +129,29 @@ describe("ImportMatched", () => {
     expect(screen.getByText("The playlist has 40 songs; Hushio could read the first 1.")).toBeTruthy();
   });
 });
+
+describe("cancelling a match", () => {
+  it("stops the search, keeps the songs already found and marks the rest as not checked", async () => {
+    const user = userEvent.setup();
+    matchSong.mockImplementation(async (item: { title: string }) =>
+      item.title === "Quick" ? found("quick", "Quick") : new Promise(() => {}),
+    );
+    const id = stageImport({
+      name: "Stop",
+      songs: [
+        { title: "Quick", artist: "Band", duration: 180 },
+        { title: "Slow one", artist: "Band", duration: 0 },
+        { title: "Slow two", artist: "Band", duration: 0 },
+      ],
+      total: 3,
+      fromSpotify: false,
+    });
+    render(<ImportMatched importId={id} />);
+
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(await screen.findByText("1 of 3 songs found. 2 weren't checked.")).toBeTruthy();
+    expect(screen.getAllByText("Not checked")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Save to library" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});

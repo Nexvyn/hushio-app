@@ -80,3 +80,21 @@ describe("useSongMatches", () => {
     expect(matchSong).not.toHaveBeenCalled();
   });
 });
+
+describe("cancelling a match run", () => {
+  it("stops starting searches, keeps the songs already found and marks the rest cancelled", async () => {
+    matchSong.mockReset();
+    matchSong.mockImplementation((item: ImportSong) =>
+      item.title === "Song 0" ? delay(track("first")) : new Promise<null>(() => {}),
+    );
+    const stop = new AbortController();
+    const songs = Array.from({ length: 10 }, (_, index) => song(index));
+    const { result } = renderHook(() => useSongMatches(songs, "", 0, stop.signal));
+    await waitFor(() => expect(result.current[0]).toEqual({ status: "matched", track: track("first") }));
+
+    stop.abort();
+    await waitFor(() => expect(result.current[9]).toEqual({ status: "cancelled" }));
+    expect(result.current[0]).toEqual({ status: "matched", track: track("first") });
+    expect(matchSong.mock.calls.length).toBeLessThan(10);
+  });
+});

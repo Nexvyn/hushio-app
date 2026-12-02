@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ImportSong } from "./importParse";
 import { matchSong } from "./importMatch";
+import { withMatchSignal } from "./matchSignal";
 import type { SearchSong } from "./searchParse";
 
 export const MATCH_WORKERS = 4;
@@ -8,17 +9,21 @@ export const MATCH_WORKERS = 4;
 export type MatchState =
   | { status: "matched"; track: SearchSong }
   | { status: "missing" }
-  | { status: "failed" };
+  | { status: "failed" }
+  | { status: "cancelled" };
 
 export function useSongMatches(
   songs: readonly ImportSong[],
   prefer: string,
   attempt: number,
+  stop?: AbortSignal,
 ): (MatchState | undefined)[] {
   const [states, setStates] = useState<(MatchState | undefined)[]>([]);
 
   useEffect(() => {
     const results: (MatchState | undefined)[] = new Array<MatchState | undefined>(songs.length);
+    const run = new AbortController();
+    const halt = () => run.abort();
     let next = 0;
     let stopped = false;
     let frame: number | null = null;
@@ -31,14 +36,25 @@ export function useSongMatches(
       frame ??= requestAnimationFrame(flush);
     };
 
+    run.signal.addEventListener("abort", () => {
+      for (let index = 0; index < songs.length; index += 1) {
+        if (results[index] === undefined) results[index] = { status: "cancelled" };
+      }
+      schedule();
+    });
+    if (stop?.aborted) halt();
+    stop?.addEventListener("abort", halt);
+
     const worker = async () => {
-      while (!stopped && next < songs.length) {
+      while (!run.signal.aborted && next < songs.length) {
         const index = next;
         next += 1;
         try {
-          const track = await matchSong(songs[index], prefer);
+          const track = await withMatchSignal(run.signal, () => matchSong(songs[index], prefer));
+          if (run.signal.aborted && !track) return;
           results[index] = track ? { status: "matched", track } : { status: "missing" };
         } catch {
+          if (run.signal.aborted) return;
           results[index] = { status: "failed" };
         }
         schedule();
@@ -51,9 +67,11 @@ export function useSongMatches(
 
     return () => {
       stopped = true;
+      stop?.removeEventListener("abort", halt);
+      run.abort();
       if (frame !== null) cancelAnimationFrame(frame);
     };
-  }, [songs, prefer, attempt]);
+  }, [songs, prefer, attempt, stop]);
 
   return states;
 }

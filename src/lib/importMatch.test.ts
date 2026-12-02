@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImportSong } from "./importParse";
 import type { SearchSong } from "./searchParse";
+import { withMatchSignal } from "./matchSignal";
 
 const { searchPage, persistRead, persistWrite } = vi.hoisted(() => ({
   searchPage: vi.fn(),
@@ -253,5 +254,44 @@ describe("preference order", () => {
 
   it("keeps a version word from a dash tail in the first query", () => {
     expect(searchQueries(target({ artist: "A", title: "Song - Live" }))).toEqual(["Song Live A", "Song - Live"]);
+  });
+});
+
+describe("cancelling and aging matches", () => {
+  it("stops before the next search and does not remember the song as missing", async () => {
+    const controller = new AbortController();
+    const song = { title: "Stopped Song", artist: "Nobody", duration: 77 };
+    searchPage.mockImplementationOnce(async () => {
+      controller.abort();
+      return { rows: [], continuation: null };
+    });
+    await expect(withMatchSignal(controller.signal, () => matchSong(song, ""))).rejects.toMatchObject({ name: "AbortError" });
+    expect(searchPage).toHaveBeenCalledTimes(1);
+
+    searchPage.mockClear();
+    expect(await matchSong(song, "")).toBeNull();
+    expect(searchPage).toHaveBeenCalled();
+  });
+
+  it("does not search at all when the signal is already aborted", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const song = { title: "Never Searched", artist: "Nobody", duration: 10 };
+    await expect(withMatchSignal(controller.signal, () => matchSong(song, ""))).rejects.toThrow();
+    expect(searchPage).not.toHaveBeenCalled();
+  });
+
+  it("searches again once a remembered miss is a day old", async () => {
+    const song = { title: "Aging Miss", artist: "Nobody", duration: 61 };
+    const clock = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+    await matchSong(song, "");
+    searchPage.mockClear();
+    await matchSong(song, "");
+    expect(searchPage).not.toHaveBeenCalled();
+
+    clock.mockReturnValue(1_000_000 + 25 * 60 * 60 * 1000);
+    await matchSong(song, "");
+    expect(searchPage).toHaveBeenCalled();
+    clock.mockRestore();
   });
 });

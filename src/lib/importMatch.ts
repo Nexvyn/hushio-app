@@ -2,6 +2,7 @@ import type { ImportSong } from "./importParse";
 import { isMatchLanguage, MATCH_LANGUAGES, type MatchLanguage } from "./importLanguage";
 import { loadMatchCache, readMatch, writeMatch } from "./importMatchCache";
 import { normalizeTitle } from "./autoplay";
+import { currentMatchSignal } from "./matchSignal";
 import { searchPage } from "./search";
 import type { SearchSong } from "./searchParse";
 
@@ -130,15 +131,23 @@ export function matchCacheKey(song: ImportSong, prefer: MatchLanguage): string {
   return prefer ? `${key}|${prefer}` : key;
 }
 
+function throwIfAborted(signal: AbortSignal | undefined): void {
+  if (signal?.aborted) throw new DOMException("Match cancelled", "AbortError");
+}
+
 export async function matchSong(song: ImportSong, preferred: string): Promise<SearchSong | null> {
+  const signal = currentMatchSignal();
   const prefer: MatchLanguage = isMatchLanguage(preferred) ? preferred : "";
   await loadMatchCache();
+  throwIfAborted(signal);
   const key = matchCacheKey(song, prefer);
   const remembered = readMatch(key);
   if (remembered !== undefined && !remembered?.isVideo) return remembered;
 
   for (const query of searchQueries(song)) {
+    throwIfAborted(signal);
     const page = await searchPage(query, "songs");
+    throwIfAborted(signal);
     const candidates = page.rows.flatMap((row) => {
       if (row.kind === "track") return [row.track];
       if (row.kind === "top") return [row.song];

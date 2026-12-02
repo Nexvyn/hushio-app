@@ -57,13 +57,17 @@ type MatchedContentProps = {
 function MatchedContent({ playlist, prefer, attempt, onRetry }: MatchedContentProps) {
   const navigate = useNavigation((state) => state.navigate);
   const songs = playlist.songs;
-  const states = useSongMatches(songs, prefer, attempt);
+  const stop = useMemo(() => new AbortController(), [attempt]);
+  const [stoppedAttempt, setStoppedAttempt] = useState<number | null>(null);
+  const stopped = stoppedAttempt === attempt;
+  const states = useSongMatches(songs, prefer, attempt, stop.signal);
   const settled = songs.map((_, index) => states[index]);
 
   const matched = settled.flatMap((state) => (state?.status === "matched" ? [state.track] : []));
   const finding = settled.filter((state) => state === undefined).length;
   const missing = settled.filter((state) => state?.status === "missing").length;
   const failed = settled.filter((state) => state?.status === "failed").length;
+  const halted = settled.filter((state) => state?.status === "cancelled").length;
   const done = finding === 0;
   const saveReady = done && matched.length > 0;
   const total = songs.length;
@@ -96,6 +100,11 @@ function MatchedContent({ playlist, prefer, attempt, onRetry }: MatchedContentPr
       onSelect: () => downloadAll(matched, playlist.name),
     },
   ];
+
+  function cancel() {
+    stop.abort();
+    setStoppedAttempt(attempt);
+  }
 
   function save() {
     const id = saveImportedPlaylist(playlist.name, matched);
@@ -153,8 +162,16 @@ function MatchedContent({ playlist, prefer, attempt, onRetry }: MatchedContentPr
       <div className="pt-6">
         {playlist.warning && <p role="alert" className="px-3 pb-2 text-meta text-ink-2">{playlist.warning}</p>}
         <p aria-live="polite" className="px-3 pb-2 text-meta text-ink-2">
-          {total === 0 ? "" : progressLine(done, total, finding, matched.length, missing, failed)}
+          {total === 0 ? "" : progressLine(done, total, finding, matched.length, missing, failed, halted)}
         </p>
+
+        {!done && !stopped && (
+          <div className="px-3 pb-2">
+            <Button variant="ghost" onClick={cancel}>
+              Cancel
+            </Button>
+          </div>
+        )}
 
         {playlist.total > songs.length && (
           <p className="px-3 pb-2 text-meta text-ink-2">
@@ -219,17 +236,20 @@ function progressLine(
   matched: number,
   missing: number,
   failed: number,
+  halted: number,
 ): string {
   if (!done) return `Finding ${total - finding} of ${total} songs…`;
   let line = `${matched} of ${total} songs found`;
   if (missing === 1) line += ". 1 isn't there";
   else if (missing > 1) line += `. ${missing} aren't there`;
   if (failed > 0) line += `. ${failed} couldn't be checked`;
+  if (halted > 0) line += `. ${halted} weren't checked`;
   return `${line}.`;
 }
 
 function statusText(state: MatchState | undefined): string {
   if (state === undefined) return "Finding…";
+  if (state.status === "cancelled") return "Not checked";
   return state.status === "missing" ? "Not found" : "Couldn't check";
 }
 
