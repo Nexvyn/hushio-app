@@ -380,10 +380,18 @@ impl Innertube {
     }
 
     async fn rows(&self, playlist: &str) -> Result<Vec<(String, String)>, ApiError> {
-        let reply = self
+        let mut reply = self
             .call("browse", json!({ "browseId": format!("VL{playlist}") }))
             .await?;
-        Ok(playlist_rows(&reply))
+        let mut rows = playlist_rows(&reply);
+        let mut next = continuation_token(&reply);
+        for _ in 1..MAX_PLAYLIST_PAGES {
+            let Some(token) = next.take() else { break };
+            reply = self.call("browse", json!({ "continuation": token })).await?;
+            rows.extend(playlist_rows(&reply));
+            next = continuation_token(&reply);
+        }
+        Ok(rows)
     }
 }
 
@@ -417,7 +425,7 @@ impl Remote for Innertube {
     async fn remove(&self, playlist: &str, video: &str) -> Result<(), ApiError> {
         let rows = self.rows(playlist).await?;
         let Some((_, set_id)) = rows.iter().find(|(id, _)| id.as_str() == video) else {
-            return Ok(());
+            return Err(ApiError::NotInPlaylist);
         };
         let action = json!({ "action": "ACTION_REMOVE_VIDEO", "setVideoId": set_id });
         self.edit(playlist, vec![action]).await
@@ -427,7 +435,7 @@ impl Remote for Innertube {
         let rows = self.rows(playlist).await?;
         let set_id_of = |id: &str| rows.iter().find(|(row, _)| row.as_str() == id).map(|(_, set)| set.clone());
         let (Some(set_id), Some(anchor_set_id)) = (set_id_of(video), set_id_of(anchor)) else {
-            return Ok(());
+            return Err(ApiError::NotInPlaylist);
         };
         let action = if after {
             json!({
@@ -445,6 +453,10 @@ impl Remote for Innertube {
         self.edit(playlist, vec![action]).await
     }
 
+    async fn holds(&self, playlist: &str, video: &str) -> Result<bool, ApiError> {
+        Ok(self.rows(playlist).await?.iter().any(|(id, _)| id.as_str() == video))
+    }
+
     async fn rate(&self, video: &str, like: bool) -> Result<(), ApiError> {
         let path = if like { "like/like" } else { "like/removelike" };
         self.call(path, json!({ "target": { "videoId": video } }))
@@ -457,6 +469,24 @@ pub fn playlist_rows(value: &Value) -> Vec<(String, String)> {
     let mut rows = Vec::new();
     collect_rows(value, &mut rows);
     rows
+}
+
+const MAX_PLAYLIST_PAGES: usize = 50;
+
+fn continuation_token(value: &Value) -> Option<String> {
+    match value {
+        Value::Object(map) => {
+            if let Some(token) = map.get("nextContinuationData").and_then(|next| next["continuation"].as_str()) {
+                return Some(token.to_owned());
+            }
+            if let Some(token) = map.get("continuationCommand").and_then(|command| command["token"].as_str()) {
+                return Some(token.to_owned());
+            }
+            map.values().find_map(continuation_token)
+        }
+        Value::Array(items) => items.iter().find_map(continuation_token),
+        _ => None,
+    }
 }
 
 fn collect_rows(value: &Value, rows: &mut Vec<(String, String)>) {
@@ -732,5 +762,86 @@ mod tests {
             rows,
             vec![("v1".to_owned(), "S1".to_owned()), ("v3".to_owned(), "S3".to_owned())]
         );
+    }
+
+    fn page(rows: &[(&str, &str)], next: Option<&str>) -> (u16, String) {
+        let items: Vec<Value> = rows
+            .iter()
+            .map(|(video, set_id)| {
+                json!({ "musicResponsiveListItemRenderer": { "playlistItemData": {
+                    "videoId": video, "playlistSetVideoId": set_id } } })
+            })
+            .collect();
+        let mut body = json!({ "contents": items });
+        if let Some(token) = next {
+            body["continuationItems"] =
+                json!([{ "continuationItemRenderer": { "continuationEndpoint": { "continuationCommand": { "token": token } } } }]);
+        }
+        (200, body.to_string())
+    }
+
+    #[tokio::test]
+    async fn rows_follow_continuations_across_two_pages() {
+        let (base, mock) = start_mock().await;
+        {
+            let mut replies = mock.replies.lock().unwrap();
+            replies.push_back(grant("unused"));
+            replies.push_back(page(&[("v1", "S1")], Some("t2")));
+            replies.push_back(page(&[("v2", "S2")], None));
+        }
+        let tv = Innertube::new(config(&base), MemorySecret::holding(Some("tv-refresh")));
+        assert_eq!(
+            tv.rows("PL1").await.unwrap(),
+            vec![("v1".to_owned(), "S1".to_owned()), ("v2".to_owned(), "S2".to_owned())]
+        );
+        let seen = mock.seen.lock().unwrap().clone();
+        assert_eq!(seen.len(), 3);
+        let second: Value = serde_json::from_str(&seen[2].body).unwrap();
+        assert_eq!(second["continuation"], "t2");
+    }
+
+    #[tokio::test]
+    async fn remove_finds_a_song_on_the_second_page() {
+        let (base, mock) = start_mock().await;
+        {
+            let mut replies = mock.replies.lock().unwrap();
+            replies.push_back(grant("unused"));
+            replies.push_back(page(&[("v0", "S0")], Some("t2")));
+            replies.push_back(page(&[("v1", "S1")], None));
+            replies.push_back((200, "{}".to_owned()));
+        }
+        let tv = Innertube::new(config(&base), MemorySecret::holding(Some("tv-refresh")));
+        tv.remove("PL1", "v1").await.unwrap();
+        let seen = mock.seen.lock().unwrap().clone();
+        assert_eq!(seen.len(), 4);
+        assert!(seen[3].path.ends_with("/browse/edit_playlist"));
+        assert!(seen[3].body.contains("ACTION_REMOVE_VIDEO"));
+        assert!(seen[3].body.contains("S1"));
+    }
+
+    #[tokio::test]
+    async fn remove_of_a_song_missing_from_every_page_is_an_error() {
+        let (base, mock) = start_mock().await;
+        {
+            let mut replies = mock.replies.lock().unwrap();
+            replies.push_back(grant("unused"));
+            replies.push_back(page(&[("v0", "S0")], None));
+        }
+        let tv = Innertube::new(config(&base), MemorySecret::holding(Some("tv-refresh")));
+        assert_eq!(tv.remove("PL1", "v1").await, Err(ApiError::NotInPlaylist));
+        assert_eq!(mock.seen.lock().unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn holds_reads_every_page_before_answering() {
+        let (base, mock) = start_mock().await;
+        {
+            let mut replies = mock.replies.lock().unwrap();
+            replies.push_back(grant("unused"));
+            replies.push_back(page(&[("v0", "S0")], Some("t2")));
+            replies.push_back(page(&[("v1", "S1")], None));
+        }
+        let tv = Innertube::new(config(&base), MemorySecret::holding(Some("tv-refresh")));
+        assert_eq!(tv.holds("PL1", "v1").await, Ok(true));
     }
 }

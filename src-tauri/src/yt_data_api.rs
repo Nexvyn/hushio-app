@@ -45,6 +45,7 @@ pub enum ApiError {
         message: String,
     },
     Network(String),
+    NotInPlaylist,
 }
 
 impl ApiError {
@@ -67,6 +68,7 @@ impl ApiError {
             }
             Self::Status { message, .. } => message.clone(),
             Self::Network(_) => "Couldn't reach YouTube.".to_owned(),
+            Self::NotInPlaylist => "That song is no longer in the playlist.".to_owned(),
         }
     }
 }
