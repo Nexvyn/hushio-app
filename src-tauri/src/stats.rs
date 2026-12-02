@@ -297,7 +297,9 @@ fn coerce_bucket(value: &Value) -> Option<MonthBucket> {
     if bucket.hours.len() != 24 {
         bucket.hours = empty_hours();
     }
-    bucket.days.retain(|day, _| day.len() == 10 && is_month(&day[..7]) && day.as_bytes()[7] == b'-');
+    bucket.days.retain(|day, _| {
+        day.len() == 10 && day.get(..7).is_some_and(is_month) && day.as_bytes().get(7) == Some(&b'-')
+    });
     Some(bucket)
 }
 

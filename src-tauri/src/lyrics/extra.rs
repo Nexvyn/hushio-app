@@ -20,7 +20,7 @@ const YOUTUBE_CAPTION_TIMEOUT: Duration = Duration::from_millis(7000);
 const SAME_TRACK_SECONDS: f64 = 8.0;
 
 static WORD_STAMP: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"<(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\|(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?>")
+    Regex::new(r"<([0-9]{1,3}):([0-9]{2})(?:[.:]([0-9]{1,3}))?\|([0-9]{1,3}):([0-9]{2})(?:[.:]([0-9]{1,3}))?>")
         .expect("word stamp regex")
 });
 static CREDIT_LINE: LazyLock<Regex> =

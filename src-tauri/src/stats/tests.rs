@@ -187,6 +187,14 @@ fn coerce_drops_invalid_buckets_and_keeps_the_last_of_a_duplicate_month() {
 }
 
 #[test]
+fn a_day_key_with_a_non_ascii_character_at_the_month_edge_is_dropped() {
+    let values = vec![json!({ "month": "2026-10", "days": { "abcdef€a": 4, "2026-10-02": 4 } })];
+    let buckets = coerce_buckets(&values);
+    assert_eq!(buckets.len(), 1);
+    assert_eq!(buckets[0].days.keys().map(String::as_str).collect::<Vec<_>>(), vec!["2026-10-02"]);
+}
+
+#[test]
 fn summary_periods_pick_the_right_months() {
     let mut state = State::default();
     let song = track("a", None);

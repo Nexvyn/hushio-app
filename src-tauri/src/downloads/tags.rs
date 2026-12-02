@@ -90,7 +90,7 @@ fn atoms(data: &[u8]) -> Result<Vec<Atom>, String> {
             }
             size => (size as usize, 8),
         };
-        if size < header || at + size > data.len() {
+        if size < header || at.checked_add(size).map_or(true, |end| end > data.len()) {
             return Err(BAD_ATOM.to_owned());
         }
         found.push(Atom {

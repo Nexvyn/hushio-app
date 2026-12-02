@@ -13,19 +13,19 @@ static CREDIT_LINE: LazyLock<Regex> =
 static TAG_LINE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^\[[A-Za-z_]+\s*:.*\]\s*$").expect("tag regex"));
 static KARAOKE_LINE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^\[(\d{1,8}),(\d{1,8})\](.*)$").expect("karaoke line regex"));
+    LazyLock::new(|| Regex::new(r"^\[([0-9]{1,8}),([0-9]{1,8})\](.*)$").expect("karaoke line regex"));
 static KARAOKE_PREFIX: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\((\d{1,8}),(\d{1,8})(?:,\d{1,8})?\)([^()]*)").expect("karaoke prefix regex")
+    Regex::new(r"\(([0-9]{1,8}),([0-9]{1,8})(?:,[0-9]{1,8})?\)([^()]*)").expect("karaoke prefix regex")
 });
 static KARAOKE_SUFFIX: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"([^()]*)\((\d{1,8}),(\d{1,8})(?:,\d{1,8})?\)").expect("karaoke suffix regex")
+    Regex::new(r"([^()]*)\(([0-9]{1,8}),([0-9]{1,8})(?:,[0-9]{1,8})?\)").expect("karaoke suffix regex")
 });
 static LRC_STAMP: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]").expect("lrc stamp regex"));
+    LazyLock::new(|| Regex::new(r"^\[([0-9]{1,3}):([0-9]{1,2})(?:[.:]([0-9]{1,3}))?\]").expect("lrc stamp regex"));
 static LRC_OFFSET: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)^\[offset\s*:([^\]]*)\]$").expect("lrc offset regex"));
 static WORD_STAMP: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>([^<]*)").expect("word stamp regex")
+    Regex::new(r"<([0-9]{1,3}):([0-9]{1,2})(?:[.:]([0-9]{1,3}))?>([^<]*)").expect("word stamp regex")
 });
 
 pub enum Parsed {
@@ -769,6 +769,13 @@ mod tests {
         assert_eq!(parse_ttml_time("nan"), None);
         let xml = r#"<tt><body><p begin="1s">Tom &amp; Jerry &#x41;</p></body></tt>"#;
         assert_eq!(parse_ttml(xml)[0].text, "Tom & Jerry A");
+    }
+
+    #[test]
+    fn arabic_indic_digits_in_timestamps_do_not_panic() {
+        let lines = parse_lrc("[٠٠:٠١.٠٠]arabic\n[00:02.00]latin");
+        assert!(lines.iter().any(|line| line.time == 2.0));
+        let _ = parse_karaoke("[١٠,٢٠]Arabic(١٠,٢٠)");
     }
 
     #[test]
