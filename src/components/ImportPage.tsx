@@ -16,6 +16,7 @@ import { importFiles, importFromText, pendingImport, type ImportFile } from "../
 import { usePhone } from "../lib/usePhone";
 import { useAuth } from "../stores/auth";
 import { useNavigation } from "../stores/navigation";
+import { useUI } from "../stores/ui";
 
 const FILE_TYPES = ".csv,.txt,.m3u8,.m3u,.json";
 const MAX_LINES = 6;
@@ -28,6 +29,10 @@ const TITLES: Record<Modal, string> = {
   youtube: "YouTube",
   export: "Export a playlist",
 };
+
+function toastFailure(error: unknown, fallback: string) {
+  useUI.getState().toast(error instanceof Error && error.message ? error.message : fallback, "error");
+}
 
 function fitHeight(field: HTMLTextAreaElement) {
   const style = getComputedStyle(field);
@@ -109,11 +114,16 @@ export function ImportPage() {
   async function submit() {
     if (!text.trim() || busy) return;
     setBusy(true);
-    const id = await importFromText(text);
-    setBusy(false);
-    if (id) {
-      setModal(null);
-      openResult(id);
+    try {
+      const id = await importFromText(text);
+      if (id) {
+        setModal(null);
+        openResult(id);
+      }
+    } catch (error) {
+      toastFailure(error, "Couldn't import that list");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -132,10 +142,15 @@ export function ImportPage() {
   async function importFileList(load: () => Promise<ImportFile[]>) {
     if (busy) return;
     setBusy(true);
-    const files = await load();
-    const id = files.length > 0 ? await importFiles(files) : null;
-    setBusy(false);
-    if (id) openResult(id);
+    try {
+      const files = await load();
+      const id = files.length > 0 ? await importFiles(files) : null;
+      if (id) openResult(id);
+    } catch (error) {
+      toastFailure(error, "Couldn't import those files");
+    } finally {
+      setBusy(false);
+    }
   }
 
   function readPicked(picked: File[]): Promise<ImportFile[]> {

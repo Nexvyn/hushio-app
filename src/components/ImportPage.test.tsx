@@ -268,3 +268,27 @@ describe("ImportPage", () => {
     expect(exportPlaylist).toHaveBeenCalledWith(expect.objectContaining({ id: "p1" }), "json");
   });
 });
+
+describe("ImportPage failures", () => {
+  it("shows the error and frees the Import button when the import fails", async () => {
+    const user = userEvent.setup();
+    render(<ImportPage />);
+    vi.mocked(importFromText).mockRejectedValueOnce(new Error("Import broke"));
+    const dialog = await openPaste(user);
+    await user.type(dialog.getByLabelText("Playlist or songs"), "Artist - Song");
+    await user.click(dialog.getByRole("button", { name: "Import" }));
+
+    await waitFor(() => expect(useUI.getState().toasts.map((toast) => toast.message)).toContain("Import broke"));
+    expect((dialog.getByRole("button", { name: "Import" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("shows the error and stops reading when a picked file cannot be read", async () => {
+    render(<ImportPage />);
+    const file = new File(["Artist - One"], "list.txt", { type: "text/plain" });
+    Object.defineProperty(file, "text", { value: async () => Promise.reject(new Error("Disk gone")) });
+    fireEvent.change(screen.getByLabelText("Choose a playlist file"), { target: { files: [file] } });
+
+    await waitFor(() => expect(useUI.getState().toasts.map((toast) => toast.message)).toContain("Disk gone"));
+    expect(screen.queryByText("Reading your list…")).toBeNull();
+  });
+});
