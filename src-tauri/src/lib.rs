@@ -49,6 +49,10 @@ use mobile::{pip, tray, updates, window};
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+#[cfg(not(target_os = "android"))]
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+#[cfg(not(target_os = "android"))]
+use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
 use tracing::Subscriber;
@@ -399,6 +403,31 @@ fn emit_sync(app: &AppHandle, event: sync_queue::Event) {
     }
 }
 
+#[cfg(not(target_os = "android"))]
+static RETRY_PENDING: AtomicBool = AtomicBool::new(false);
+#[cfg(not(target_os = "android"))]
+static RETRY_ATTEMPT: AtomicU32 = AtomicU32::new(0);
+
+#[cfg(not(target_os = "android"))]
+fn retry_delay(attempt: u32) -> Duration {
+    Duration::from_secs(30u64.saturating_mul(1 << attempt.min(10)).min(600))
+}
+
+#[cfg(not(target_os = "android"))]
+fn schedule_desktop_retry(app: &AppHandle) {
+    if RETRY_PENDING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let delay = retry_delay(RETRY_ATTEMPT.fetch_add(1, Ordering::SeqCst));
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(delay).await;
+        RETRY_PENDING.store(false, Ordering::SeqCst);
+        let engine = app.state::<Arc<YtEngine>>().inner().clone();
+        spawn_sync(&app, engine);
+    });
+}
+
 fn spawn_sync(app: &AppHandle, engine: Arc<YtEngine>) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -406,13 +435,19 @@ fn spawn_sync(app: &AppHandle, engine: Arc<YtEngine>) {
         let emit = move |event: sync_queue::Event| emit_sync(&emit_app, event);
         match engine.run(&emit).await {
             Some(sync_queue::Halt::Offline) => {
+                #[cfg(target_os = "android")]
                 let _ = android::schedule_retry();
+                #[cfg(not(target_os = "android"))]
+                schedule_desktop_retry(&app);
             }
             Some(sync_queue::Halt::SignIn) => {
                 let account = app.state::<Arc<google_auth::GoogleAuth>>().account();
                 let _ = app.emit("google-auth-changed", &account);
             }
-            _ => {}
+            None => {
+                #[cfg(not(target_os = "android"))]
+                RETRY_ATTEMPT.store(0, Ordering::SeqCst);
+            }
         }
     });
 }
@@ -1207,5 +1242,12 @@ mod tests {
             root.join("data/account-1/library.json")
         );
         assert_eq!(root.file_name().and_then(|name| name.to_str()), Some("com.hushio.app"));
+    }
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn desktop_retry_doubles_from_30_seconds_and_caps_at_ten_minutes() {
+        let steps: Vec<u64> = (0..8).map(|attempt| super::retry_delay(attempt).as_secs()).collect();
+        assert_eq!(steps, vec![30, 60, 120, 240, 480, 600, 600, 600]);
     }
 }

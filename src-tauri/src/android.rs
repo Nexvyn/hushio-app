@@ -181,10 +181,6 @@ mod bridge {
 
     pub fn init(_app: &tauri::AppHandle<tauri::Wry>) {}
 
-    pub fn schedule_retry() -> Result<(), String> {
-        Ok(())
-    }
-
     pub async fn pick_tree() -> Result<Option<String>, String> {
         Err(NOT_ANDROID.to_owned())
     }
