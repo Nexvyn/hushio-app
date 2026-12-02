@@ -219,19 +219,26 @@ function addTracks(name: string, tracks: PlaylistTrack[]): string {
 export function importPlaylistFile(text: string, fileName: string): string | null {
   const toast = useUI.getState().toast;
   const parsed = parsePlaylistFile(text, fileName);
-  if (parsed.tracks.length === 0) {
+  const songs = parsed.songs ?? [];
+  if (parsed.tracks.length === 0 && songs.length === 0) {
     toast("No songs found in that file", "error");
     return null;
   }
-  const id = addTracks(parsed.name, parsed.tracks);
-  const count = plural(parsed.tracks.length, "song", "songs");
+  const linked = parsed.tracks.length > 0 ? addTracks(parsed.name, parsed.tracks) : null;
+  const matching =
+    songs.length > 0
+      ? stageImport({ name: parsed.name, songs, total: songs.length, fromSpotify: false })
+      : null;
+  const dropped = parsed.skipped - songs.length;
+  const parts: string[] = [];
+  if (linked) parts.push(`Imported ${plural(parsed.tracks.length, "song", "songs")}`);
+  if (matching) parts.push(`${plural(songs.length, "song", "songs")} to match`);
+  const message = parts.join(". ");
   toast(
-    parsed.skipped > 0
-      ? `Imported ${count} (${parsed.skipped} without a YouTube link were skipped)`
-      : `Imported ${count}`,
+    dropped > 0 ? `${message} (${dropped} without a YouTube link were skipped)` : message,
     "success",
   );
-  return id;
+  return matching ?? linked;
 }
 
 export type ImportFile = { name: string; text: string };
@@ -328,7 +335,8 @@ async function importBatch(entries: BatchEntry[]): Promise<string | null> {
         continue;
       }
       const parsed = parsePlaylistFile(file.text, listNameOf(file.name));
-      skipped += parsed.skipped;
+      skipped += parsed.skipped - (parsed.songs ?? []).length;
+      if ((parsed.songs ?? []).length > 0) needsMatching += 1;
       if (parsed.tracks.length === 0) continue;
       lastId = addTracks(parsed.name, parsed.tracks);
       playlists += 1;

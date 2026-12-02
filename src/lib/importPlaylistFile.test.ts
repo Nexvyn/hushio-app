@@ -163,3 +163,22 @@ describe("parsePlaylistFile local files and optional fields", () => {
     expect(parsePlaylistFile(named(12), "fallback").name).toBe("fallback");
   });
 });
+
+describe("M3U entries without a YouTube link", () => {
+  it("keeps a titled local entry as a song to match and still takes the linked one", () => {
+    const parsed = parsePlaylistFile(`#EXTM3U
+https://youtu.be/${ID_A}
+#EXTINF:200,Artist - Song
+C:/music/song.mp3
+`, "x");
+    expect(parsed.tracks.map((track) => track.id)).toEqual([ID_A]);
+    expect(parsed.songs).toEqual([{ title: "Song", artist: "Artist", duration: 200 }]);
+    expect(parsed.skipped).toBe(1);
+  });
+
+  it("counts an entry with neither a link nor a title as skipped", () => {
+    const parsed = parsePlaylistFile("#EXTM3U\n/music/untitled.mp3\n", "x");
+    expect(parsed.songs).toEqual([]);
+    expect(parsed.skipped).toBe(1);
+  });
+});

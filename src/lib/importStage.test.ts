@@ -372,3 +372,12 @@ describe("loading toast", () => {
     expect(dismissToast).toHaveBeenCalledWith(7);
   });
 });
+
+describe("importing an M3U file with titled local entries", () => {
+  it("stages the titled entry for matching like a pasted list", () => {
+    const id = importPlaylistFile("#EXTM3U\n#EXTINF:200,Artist - Song\nC:/music/song.mp3\n", "Local");
+    expect(id).not.toBeNull();
+    expect(pendingImport(id ?? "")?.songs).toEqual([{ title: "Song", artist: "Artist", duration: 200 }]);
+    expect(toast).toHaveBeenCalledWith("1 song to match", "success");
+  });
+});

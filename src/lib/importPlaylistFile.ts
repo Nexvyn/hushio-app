@@ -1,5 +1,5 @@
 import { APP_SLUG } from "./app";
-import { clip, durationOf, MAX_SONGS } from "./importParse";
+import { clip, durationOf, MAX_SONGS, type ImportSong } from "./importParse";
 
 export const YT_ID = /^[A-Za-z0-9_-]{11}$/;
 const VIDEO_ID = /(?:[?&]v=|youtu\.be\/|\/shorts\/)([A-Za-z0-9_-]{11})/;
@@ -18,6 +18,7 @@ export type PlaylistTrack = {
 export type ParsedPlaylist = {
   name: string;
   tracks: PlaylistTrack[];
+  songs?: ImportSong[];
   skipped: number;
 };
 
@@ -89,6 +90,7 @@ function parseM3u(text: string, fallbackName: string): ParsedPlaylist {
   let name = fallbackName;
   let pending: { duration: number; artist: string; title: string } | null = null;
   const tracks: PlaylistTrack[] = [];
+  const songs: ImportSong[] = [];
   let skipped = 0;
 
   for (const raw of text.split(/\r?\n/)) {
@@ -107,16 +109,24 @@ function parseM3u(text: string, fallbackName: string): ParsedPlaylist {
     if (line.startsWith("#")) continue;
 
     const match = VIDEO_ID.exec(line);
-    if (match && tracks.length < MAX_SONGS) {
+    const room = tracks.length + songs.length < MAX_SONGS;
+    if (match && room) {
       tracks.push(
         trackFrom(match[1], pending?.title ?? "", pending?.artist ?? "", pending?.duration ?? 0),
       );
+    } else if (!match && pending?.title && room) {
+      songs.push({
+        title: clip(pending.title.trim()),
+        artist: clip(pending.artist.trim()),
+        duration: durationOf(pending.duration),
+      });
+      skipped += 1;
     } else {
       skipped += 1;
     }
     pending = null;
   }
-  return { name, tracks, skipped };
+  return { name, tracks, songs, skipped };
 }
 
 export function parsePlaylistFile(input: string, fallbackName: string): ParsedPlaylist {
