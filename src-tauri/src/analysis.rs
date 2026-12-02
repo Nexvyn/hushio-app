@@ -246,7 +246,11 @@ pub fn analyse(source: Box<dyn MediaSource>, extension: Option<&str>) -> Result<
 }
 
 async fn download(url: &str) -> Result<Vec<u8>, String> {
-    let mut response = reqwest::Client::new()
+    let client = reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(30))
+        .build()
+        .map_err(|error| error.to_string())?;
+    let mut response = client
         .get(url)
         .header(reqwest::header::RANGE, "bytes=0-")
         .send()
@@ -262,7 +266,13 @@ async fn download(url: &str) -> Result<Vec<u8>, String> {
         return Err("Stream is larger than 150 MiB".to_owned());
     }
     let mut bytes = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|error| error.to_string())? {
+    loop {
+        let next = tokio::time::timeout(std::time::Duration::from_secs(20), response.chunk())
+            .await
+            .map_err(|_| "Stream stalled".to_owned())?;
+        let Some(chunk) = next.map_err(|error| error.to_string())? else {
+            break;
+        };
         if bytes.len() + chunk.len() > MAX_BYTES {
             return Err("Stream is larger than 150 MiB".to_owned());
         }
