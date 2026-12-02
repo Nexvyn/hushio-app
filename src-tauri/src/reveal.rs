@@ -91,24 +91,37 @@ impl Folders {
                 Err(OUTSIDE.to_owned())
             };
         }
-        let target = resolve(path)?;
-        let inside = self
-            .roots()
-            .iter()
-            .filter_map(|root| resolve(root).ok())
-            .any(|root| target.starts_with(root));
-        if inside {
-            Ok(())
-        } else {
-            Err(OUTSIDE.to_owned())
-        }
+        within(path, self.roots())
+    }
+
+    pub fn check_removable(&self, path: &Path) -> Result<(), String> {
+        within(path, self.removable_roots())
     }
 
     fn roots(&self) -> Vec<PathBuf> {
-        let mut roots = vec![self.root.clone(), self.default_dir.clone()];
+        let mut roots = vec![self.root.clone()];
+        roots.extend(self.removable_roots());
+        roots
+    }
+
+    fn removable_roots(&self) -> Vec<PathBuf> {
+        let mut roots = vec![self.default_dir.clone()];
         roots.extend(self.export_dir.clone());
         roots.extend(self.user_dirs());
         roots
+    }
+}
+
+fn within(path: &Path, roots: Vec<PathBuf>) -> Result<(), String> {
+    let target = resolve(path)?;
+    let inside = roots
+        .iter()
+        .filter_map(|root| resolve(root).ok())
+        .any(|root| target.starts_with(root));
+    if inside {
+        Ok(())
+    } else {
+        Err(OUTSIDE.to_owned())
     }
 }
 
@@ -246,7 +259,7 @@ pub async fn approve_user_folder(app: &AppHandle, folders: &Folders, path: PathB
 
 pub fn remove_download(folders: &Folders, path: &str) -> Result<(), String> {
     let path = PathBuf::from(path);
-    folders.check(&path)?;
+    folders.check_removable(&path)?;
     match std::fs::remove_file(&path) {
         Ok(()) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -466,6 +479,17 @@ mod tests {
         assert!(outside.exists());
         remove_download(&folders, &inside.to_string_lossy()).expect("removed");
         assert!(!inside.exists());
+    }
+
+    #[tokio::test]
+    async fn remove_download_refuses_a_file_inside_the_data_root() {
+        let base = tempfile::tempdir().expect("temp dir");
+        let folders = folders_in(base.path()).await;
+        std::fs::create_dir_all(data_root(base.path())).expect("dir");
+        let store = data_root(base.path()).join("network-servers.json");
+        std::fs::write(&store, b"{}").expect("file");
+        assert!(remove_download(&folders, &store.to_string_lossy()).is_err());
+        assert!(store.exists());
     }
 
     #[tokio::test]
