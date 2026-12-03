@@ -7,6 +7,7 @@ type NavigatorWithWakeLock = Navigator & {
 };
 
 let sentinel: WakeLockSentinel | null = null;
+let wanted = false;
 
 function wakeLockApi(): NavigatorWithWakeLock["wakeLock"] | undefined {
   return (navigator as NavigatorWithWakeLock).wakeLock;
@@ -28,6 +29,7 @@ export async function setKeepAwake(on: boolean): Promise<void> {
     await playerKeepAwake(on).catch(() => {});
     return;
   }
+  wanted = on;
   if (!on) {
     await releaseSentinel();
     return;
@@ -35,7 +37,12 @@ export async function setKeepAwake(on: boolean): Promise<void> {
   const api = wakeLockApi();
   if (!api) return;
   try {
-    sentinel = await api.request("screen");
+    const next = await api.request("screen");
+    if (!wanted) {
+      await next.release().catch(() => {});
+      return;
+    }
+    sentinel = next;
   } catch {
     sentinel = null;
   }
