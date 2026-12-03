@@ -59,7 +59,10 @@ object WidgetRender {
             setTextViewText(R.id.widget_subtitle, view.subtitle)
             setImageViewResource(R.id.widget_toggle, icon)
             setContentDescription(R.id.widget_toggle, context.getString(label))
-            setOnClickPendingIntent(R.id.widget_toggle, actionPending(context, style, ACTION_TOGGLE))
+            setOnClickPendingIntent(
+                R.id.widget_toggle,
+                if (view.action == WidgetAction.OPEN) openPending(context) else actionPending(context, style, ACTION_TOGGLE),
+            )
             setOnClickPendingIntent(R.id.widget_body, openPending(context))
             if (style.cover) {
                 WidgetCover.bitmapFor(context, state.artwork)?.let { bitmap ->
