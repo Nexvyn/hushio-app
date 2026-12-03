@@ -815,12 +815,13 @@ export function LocalMusicView() {
   const downloads = useLibrary((state) => state.downloads);
   const phone = usePhone();
   const hasDownloads = Object.values(downloads).some((item) => item.status === "done");
+  const hasServers = useNetwork((state) => state.servers.length > 0);
 
   useEffect(() => {
     if (!loaded) void refresh();
   }, [loaded, refresh]);
 
-  if (!param && library.folders.length === 0 && opened.length === 0 && !hasDownloads) {
+  if (!param && library.folders.length === 0 && opened.length === 0 && !hasDownloads && !hasServers) {
     return (
       <div className={phone ? "" : "pb-14"}>
         <PageHeader title="Local music" />

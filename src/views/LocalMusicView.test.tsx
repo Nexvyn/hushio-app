@@ -40,7 +40,8 @@ import { useLocalLibrary } from "../stores/localLibrary";
 import { useLibrary, type DownloadItem } from "../stores/library";
 import { useNavigation } from "../stores/navigation";
 import { useUI } from "../stores/ui";
-import type { LocalTrack } from "../lib/bridge";
+import type { LocalTrack, NetworkServer } from "../lib/bridge";
+import { useNetwork } from "../stores/network";
 
 function track(overrides: Partial<LocalTrack> & Pick<LocalTrack, "path" | "title">): LocalTrack {
   return {
@@ -87,6 +88,7 @@ beforeEach(() => {
   player.shuffle = false;
   useUI.setState({ dialog: null, toasts: [] });
   useLibrary.setState({ downloads: {} });
+  useNetwork.setState({ servers: [] });
 });
 
 describe("LocalMusicView index", () => {
@@ -97,6 +99,31 @@ describe("LocalMusicView index", () => {
     expect(screen.getByText("Play your own files")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Choose a folder" }));
     expect(bridge.pickFolder).toHaveBeenCalledWith("Choose a music folder");
+  });
+
+  it("shows the network servers instead of the folder prompt when servers exist", () => {
+    const server: NetworkServer = {
+      id: "nas",
+      kind: "webDav",
+      kindLabel: "WebDAV",
+      name: "NAS",
+      url: "https://nas.local",
+      host: "nas.local",
+      share: "",
+      path: "/music",
+      username: "",
+      scannedAt: 0,
+      songCount: 0,
+      truncated: false,
+      scanning: false,
+      scanError: "",
+    };
+    useNetwork.setState({ servers: [server] });
+    useLocalLibrary.setState({ library: { folders: [], scannedAt: 0, tracks: [], unplayable: [] }, opened: [], loaded: true });
+    useNavigation.setState({ view: { name: "local" } });
+    render(<LocalMusicView />);
+    expect(screen.queryByText("Play your own files")).toBeNull();
+    expect(screen.getByRole("region", { name: "Network servers" })).toBeTruthy();
   });
 
   it("centers the empty prompt in the remaining phone page space", () => {
