@@ -124,3 +124,20 @@ describe("Playlist sort menu on phone", () => {
     expect(usePlayer.getState().index).toBe(0);
   });
 });
+
+describe("Playlist play button on phone when empty", () => {
+  it("disables the round Play button so it does nothing", async () => {
+    const user = userEvent.setup();
+    useLibrary.setState({ playlists: [{ ...playlist, tracks: [] }] });
+    render(
+      <>
+        <PlaylistView />
+        <ContextMenu />
+      </>,
+    );
+
+    expect((screen.getByRole("button", { name: "Play Road trip" }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Play Road trip" }));
+    expect(usePlayer.getState().queue).toEqual([]);
+  });
+});

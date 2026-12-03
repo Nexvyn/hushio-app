@@ -178,7 +178,12 @@ export function PlaylistView() {
       >
         {phone && (
           <>
-            <PlayRound phone aria-label={`Play ${playlist.name}`} onClick={() => playCollection(visibleTracks, playlist.id, false)} />
+            <PlayRound
+              phone
+              aria-label={`Play ${playlist.name}`}
+              disabled={empty}
+              onClick={() => playCollection(visibleTracks, playlist.id, false)}
+            />
             <button
               type="button"
               aria-label="Shuffle"
