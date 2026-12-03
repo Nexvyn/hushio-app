@@ -151,7 +151,7 @@ export function LikedView() {
                       current={track.id === currentId}
                       playing={playing}
                       menu={() => trackMenuItems(song)}
-                      onPlay={() => playFromRow(liked, index, LIKED_SOURCE)}
+                      onPlay={() => playAt(position)}
                     />
                   );
                 }

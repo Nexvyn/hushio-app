@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 const device = vi.hoisted(() => ({ phone: false }));
 const { audio, playStream, play, pause, seekTo, setVolume, setMuted } = vi.hoisted(() => ({
@@ -134,6 +135,17 @@ describe("Liked Songs with songs", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Play Liked Songs" }));
     expect(usePlayer.getState().queue.map((item) => item.id)).toEqual(["t3", "t2", "t1"]);
+    useTrackSort.setState({ sorts: {} });
+  });
+
+  it("phone rows play from the sorted list", async () => {
+    device.phone = true;
+    useTrackSort.setState({ sorts: { liked: { field: "title", direction: "desc", then: null } } });
+    render(<LikedView />);
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Play Track 3" }));
+    expect(usePlayer.getState().queue.map((item) => item.id)).toEqual(["t3", "t2", "t1"]);
+    expect(usePlayer.getState().index).toBe(0);
     useTrackSort.setState({ sorts: {} });
   });
 
