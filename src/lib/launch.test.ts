@@ -29,6 +29,7 @@ vi.mock("../stores/player", () => ({ usePlayer: { getState: () => ({ playTrack: 
 
 import { playlistBrowseId, routeLaunchAction, routeLaunchTarget, startLaunchActions } from "./launch";
 import { useNavigation } from "../stores/navigation";
+import { useUI } from "../stores/ui";
 
 async function flush() {
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -43,6 +44,7 @@ beforeEach(() => {
   hoisted.playerTakeLaunch.mockResolvedValue({});
   hoisted.listenPlayerEvent.mockResolvedValue(hoisted.unlisten);
   useNavigation.setState({ view: { name: "home" }, navPast: [], navFuture: [] });
+  useUI.setState({ toasts: [] });
 });
 
 describe("launch actions", () => {
@@ -72,6 +74,19 @@ describe("launch actions", () => {
     await flush();
     expect(hoisted.dropPaths).toHaveBeenCalledWith(["C:\a.mp3"]);
     expect(useNavigation.getState().view).toEqual({ name: "ytplaylist", param: "VLPL9" });
+    stop();
+  });
+
+  it("shows an error toast when a pending action cannot be opened", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    hoisted.take.mockResolvedValue([{ type: "file", path: "C:\broken.mp3" }]);
+    hoisted.dropPaths.mockRejectedValue(new Error("unreadable"));
+    const stop = startLaunchActions();
+    await flush();
+    await flush();
+    expect(useUI.getState().toasts.map((toast) => toast.message)).toEqual(["Couldn't open that file"]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("unreadable"));
+    warn.mockRestore();
     stop();
   });
 

@@ -12,6 +12,7 @@ import { launchTargetFor, type LaunchPayload, type LaunchTarget } from "./launch
 import { dropPaths } from "./localDrop";
 import { useNavigation } from "../stores/navigation";
 import { usePlayer } from "../stores/player";
+import { useUI } from "../stores/ui";
 import { adoptNativeItem } from "./androidEngine";
 
 const SHARED_VIDEO_TITLE = "Shared YouTube video";
@@ -87,7 +88,12 @@ export function startLaunchActions(): () => void {
     }
     void launchTake()
       .then((actions) => {
-        for (const action of actions) void routeLaunchAction(action);
+        for (const action of actions) {
+          routeLaunchAction(action).catch((error: unknown) => {
+            console.warn(`[hushio] launch action failed: ${String(error)}`);
+            useUI.getState().toast("Couldn't open that file", "error");
+          });
+        }
       })
       .catch(() => {});
   };
