@@ -90,7 +90,7 @@ export function PipApp() {
           return;
         case "ArrowRight":
           if (event.shiftKey) send({ type: "next" });
-          else if (shot) send({ type: "seek", sec: Math.min(shot.duration, shot.position + SEEK_STEP) });
+          else if (shot) send({ type: "seek", sec: shot.duration > 0 ? Math.min(shot.duration, shot.position + SEEK_STEP) : shot.position + SEEK_STEP });
           return;
         case "ArrowLeft":
           if (event.shiftKey) send({ type: "prev" });

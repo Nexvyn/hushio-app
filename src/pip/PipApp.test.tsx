@@ -111,6 +111,13 @@ describe("PipApp", () => {
     expect(bridge.pipSendCommand).toHaveBeenCalledWith({ type: "next" });
   });
 
+  it("seeks forward from the position while the duration is still unknown", async () => {
+    render(<PipApp />);
+    await mirror(playing({ position: 30, duration: 0 }));
+    fireEvent.keyDown(window, { code: "ArrowRight" });
+    expect(bridge.pipSendCommand).toHaveBeenCalledWith({ type: "seek", sec: 35 });
+  });
+
   it("ignores shortcuts that use Ctrl, Meta or Alt", async () => {
     render(<PipApp />);
     await mirror(playing());
