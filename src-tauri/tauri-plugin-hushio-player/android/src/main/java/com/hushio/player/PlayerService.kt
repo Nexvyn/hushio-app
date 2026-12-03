@@ -208,12 +208,18 @@ class PlayerService : MediaLibraryService() {
             @Suppress("DEPRECATION")
             val event = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT) ?: return false
             if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount != 0) return false
-            if (event.keyCode !in PLAY_PAUSE_KEYS) return false
-            handler.removeCallbacks(gestureTimeout)
-            when (buttonGestures.press(SystemClock.uptimeMillis())) {
-                MediaButtonGestures.Gesture.DOUBLE -> controls.seekToNext()
-                MediaButtonGestures.Gesture.SINGLE, null ->
-                    handler.postDelayed(gestureTimeout, MediaButtonGestures.WINDOW_MS)
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_MEDIA_PLAY -> setPlaying(true)
+                KeyEvent.KEYCODE_MEDIA_PAUSE -> setPlaying(false)
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK -> {
+                    handler.removeCallbacks(gestureTimeout)
+                    when (buttonGestures.press(SystemClock.uptimeMillis())) {
+                        MediaButtonGestures.Gesture.DOUBLE -> controls.seekToNext()
+                        MediaButtonGestures.Gesture.SINGLE, null ->
+                            handler.postDelayed(gestureTimeout, MediaButtonGestures.WINDOW_MS)
+                    }
+                }
+                else -> return false
             }
             return true
         }
@@ -775,12 +781,6 @@ class PlayerService : MediaLibraryService() {
             "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
         private const val VOLUME_RESTORE_MS = 500L
         private val LIKE_COMMAND = SessionCommand(LIKE_ACTION, Bundle.EMPTY)
-        private val PLAY_PAUSE_KEYS = setOf(
-            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
-            KeyEvent.KEYCODE_HEADSETHOOK,
-            KeyEvent.KEYCODE_MEDIA_PLAY,
-            KeyEvent.KEYCODE_MEDIA_PAUSE,
-        )
         private val OUTPUT_TYPES = setOf(
             AudioDeviceInfo.TYPE_WIRED_HEADSET,
             AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
