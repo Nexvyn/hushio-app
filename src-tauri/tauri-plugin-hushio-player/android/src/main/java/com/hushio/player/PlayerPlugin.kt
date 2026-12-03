@@ -28,6 +28,7 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
     private var eventSink: ((String, Map<String, Any?>) -> Unit)? = null
     @Volatile private var insets = InsetsCss.Sides(0f, 0f, 0f, 0f)
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var motionObserver: ContentObserver? = null
 
     override fun load(webView: WebView) {
         this.webView = webView
@@ -45,6 +46,9 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
 
     override fun onDestroy(activity: AppCompatActivity) {
         super.onDestroy(activity)
+        motionObserver?.let { activity.contentResolver.unregisterContentObserver(it) }
+        motionObserver = null
+        NativeTabBar.detach()
         val mine = eventSink ?: return
         if (PlayerEvents.sink === mine) PlayerEvents.sink = null
     }
@@ -330,6 +334,7 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
             override fun onChange(selfChange: Boolean) = pushMotionSetting(view)
         }
         val uri = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
+        motionObserver = observer
         activity.contentResolver.registerContentObserver(uri, false, observer)
         pushMotionSetting(view)
     }

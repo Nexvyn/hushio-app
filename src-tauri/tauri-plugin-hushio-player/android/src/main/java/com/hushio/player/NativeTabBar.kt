@@ -65,6 +65,11 @@ object NativeTabBar {
         PlayerEvents.emit("tab-long-press", mapOf("id" to "search"))
     }
 
+    fun detach() {
+        bar = null
+        tabs = emptyList()
+    }
+
     fun apply(activity: Activity, state: TabBarState.Snapshot) {
         density = activity.resources.displayMetrics.density
         val host = activity.findViewById<ViewGroup>(android.R.id.content)
