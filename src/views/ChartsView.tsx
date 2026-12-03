@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useTransform } from "motion/react";
 import { PageHeader } from "../components/PageHeader";
 import { Cover, focusRing } from "../components/HomeShelves";
@@ -22,6 +22,7 @@ import { browseMenuItems } from "../lib/browseActions";
 import { usePhone } from "../lib/usePhone";
 import { playFromRow, usePlayer } from "../stores/player";
 import { useNavigation } from "../stores/navigation";
+import { useUI } from "../stores/ui";
 
 const SHELF_ART = 148;
 
@@ -181,6 +182,8 @@ export function ChartsView() {
   const [status, setStatus] = useState<LoadStatus>(cached ? "loaded" : "loading");
   const [attempt, setAttempt] = useState(0);
   const [filter, setFilter] = useState("");
+  const shelvesRef = useRef(shelves);
+  shelvesRef.current = shelves;
   const visible = useMemo(() => filterShelves(shelves, filter), [shelves, filter]);
   const refresh = () => {
     chartsCache = null;
@@ -202,7 +205,9 @@ export function ChartsView() {
         setStatus("loaded");
       },
       () => {
-        if (live && !current) setStatus("failed");
+        if (!live) return;
+        if (shelvesRef.current.length > 0) useUI.getState().toast("Couldn't refresh charts", "error");
+        else setStatus("failed");
       },
     );
     return () => {
