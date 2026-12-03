@@ -103,7 +103,7 @@ class LocalAudioPlugin(private val activity: Activity) : Plugin(activity) {
                 if (read < 0) break
                 output.write(buffer, 0, read)
             }
-            output.toByteArray()
+            if (output.size() > MAX_IMAGE_BYTES) null else output.toByteArray()
         }
     } catch (error: Exception) {
         null
