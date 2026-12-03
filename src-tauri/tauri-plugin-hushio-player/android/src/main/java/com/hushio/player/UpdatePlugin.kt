@@ -66,7 +66,7 @@ class UpdatePlugin(private val activity: Activity) : Plugin(activity) {
         val apkUrl = args.getString("apkUrl")
         val apkName = args.getString("apkName")
         val sumsUrl = args.getString("sumsUrl")
-        if (apkUrl == null || apkName == null || sumsUrl == null) {
+        if (apkUrl.isNullOrBlank() || apkName.isNullOrBlank() || sumsUrl.isNullOrBlank()) {
             invoke.reject(INVALID)
             return
         }
@@ -88,7 +88,7 @@ class UpdatePlugin(private val activity: Activity) : Plugin(activity) {
                     return@Thread
                 }
                 invoke.resolve(JSObject().put("path", target.absolutePath))
-            } catch (error: IOException) {
+            } catch (error: Exception) {
                 invoke.reject(COULDNT_UPDATE)
             }
         }.start()
