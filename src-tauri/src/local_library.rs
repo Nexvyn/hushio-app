@@ -47,7 +47,8 @@ const NON_MUSIC_PATHS: [&str; 14] = [
     "podcasts",
     "audiobooks",
 ];
-const NON_MUSIC_NAMES: [&str; 8] = ["voice", "recording", "record_", "call_", "memo", "note", "audio_", "clip"];
+const NON_MUSIC_WORDS: [&str; 5] = ["voice", "recording", "memo", "note", "clip"];
+const NON_MUSIC_PREFIXES: [&str; 3] = ["record_", "call_", "audio_"];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -213,9 +214,10 @@ pub fn is_non_music(rel_path: &str, file_name: &str) -> bool {
         return true;
     }
     let name = file_name.to_lowercase();
-    NON_MUSIC_NAMES
-        .iter()
-        .any(|word| name.starts_with(word) || name.contains(&format!(" {word} ")))
+    if NON_MUSIC_PREFIXES.iter().any(|prefix| name.starts_with(prefix)) {
+        return true;
+    }
+    name.split(|c: char| !c.is_alphanumeric()).any(|token| NON_MUSIC_WORDS.contains(&token))
 }
 
 pub fn title_from_file(file_name: &str) -> (Option<String>, String) {

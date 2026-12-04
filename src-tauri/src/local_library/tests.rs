@@ -91,6 +91,13 @@ fn non_music_rules_match_paths_and_names() {
     assert!(is_non_music("Music/a.mp3", "a clip mix.mp3"));
     assert!(!is_non_music("Music/Album/Song.mp3", "Song.mp3"));
     assert!(!is_non_music("Music/Album/Some Song.mp3", "Some Song.mp3"));
+    assert!(!is_non_music("Music/a.mp3", "Memories.mp3"));
+    assert!(!is_non_music("Music/a.mp3", "Notebook.mp3"));
+    assert!(!is_non_music("Music/a.mp3", "Voices.mp3"));
+    assert!(!is_non_music("Music/a.mp3", "Clipping.mp3"));
+    assert!(is_non_music("Music/a.mp3", "voice memo 3.m4a"));
+    assert!(is_non_music("Music/a.mp3", "Recording 12.m4a"));
+    assert!(is_non_music("Music/a.mp3", "call_2024.m4a"));
 }
 
 #[test]
