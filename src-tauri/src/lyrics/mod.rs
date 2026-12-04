@@ -20,11 +20,11 @@ use tokio::task::JoinHandle;
 use tokio::time::timeout;
 use tracing::info;
 
-pub use choice::LyricsCandidate;
 use crate::{APP_NAME, APP_SLUG};
 
 const CACHE_CAP: usize = 400;
-const MISS_TTL: Duration = Duration::from_secs(600);
+const MISS_TTL: Duration = Duration::from_secs(120);
+const RESULT_TTL: Duration = Duration::from_secs(600);
 const SWEEP_CEILING: Duration = Duration::from_secs(12);
 const MAX_LOCAL_LRC_BYTES: u64 = 1024 * 1024;
 const SONG_END_SLACK: f64 = 15.0;
@@ -283,7 +283,8 @@ fn is_fresh(entry: &Entry, now: Instant) -> bool {
     {
         return true;
     }
-    now.duration_since(entry.at) < MISS_TTL
+    let ttl = if entry.result.is_some() { RESULT_TTL } else { MISS_TTL };
+    now.duration_since(entry.at) < ttl
 }
 
 pub struct Service {
@@ -333,10 +334,7 @@ impl Service {
         })
     }
 
-    pub async fn search(&self, query: &str, duration: Option<f64>) -> Result<Vec<LyricsCandidate>, String> {
-        choice::search(&self.inner, query, duration).await
-    }
-
+    #[cfg(test)]
     pub async fn pick(&self, song_id: &str, provider: &str, candidate_id: &str) -> Result<LyricsResult, String> {
         let result = choice::fetch_candidate(&self.inner, provider, candidate_id).await?;
         self.overrides
@@ -488,7 +486,10 @@ impl Service {
                     }
                 },
                 None if fallback.is_some() => continue,
-                None => run(self.inner.clone(), *source, query.clone()).await,
+                None => timeout(self.ceiling, run(self.inner.clone(), *source, query.clone()))
+                    .await
+                    .ok()
+                    .flatten(),
             };
             let Some(found) = found else {
                 continue;

@@ -547,9 +547,12 @@ pub async fn genius(inner: &Inner, query: &Query) -> Option<LyricsResult> {
         let Some(song) = best_genius(query, &songs) else {
             continue;
         };
-        let page = fetch(&inner.http, &song.url, &GENIUS_HEADERS, GENIUS_PAGE_TIMEOUT)
+        let Some(page) = fetch(&inner.http, &song.url, &GENIUS_HEADERS, GENIUS_PAGE_TIMEOUT)
             .await
-            .body()?;
+            .body()
+        else {
+            continue;
+        };
         return extract_lyrics(&page).map(|text| plain_result("Genius", text));
     }
     None

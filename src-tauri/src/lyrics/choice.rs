@@ -1,21 +1,31 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+#[cfg(test)]
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+#[cfg(test)]
+use super::Inner;
+#[cfg(test)]
 use super::parse::{parse_lrc, plain_result, timed_result};
+#[cfg(test)]
 use super::providers::{LRCLIB_TIMEOUT, Reply, fetch, with_query};
-use super::{Inner, LyricsResult};
+use super::LyricsResult;
 use crate::persist;
 
+#[cfg(test)]
 const PROVIDER: &str = "lrclib";
+#[cfg(test)]
 const SOURCE: &str = "LRCLIB";
+#[cfg(test)]
 const SEARCH_LIMIT: usize = 10;
+#[cfg(test)]
 const PREVIEW_LINES: usize = 2;
 const OWNER: &str = "guest";
 const STORE: &str = "lyrics-overrides";
 
+#[cfg(test)]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LyricsCandidate {
@@ -29,6 +39,7 @@ pub struct LyricsCandidate {
     pub preview: Vec<String>,
 }
 
+#[cfg(test)]
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Record {
@@ -41,14 +52,17 @@ struct Record {
     plain_lyrics: Option<String>,
 }
 
+#[cfg(test)]
 fn non_blank(text: Option<&str>) -> Option<&str> {
     text.filter(|value| !value.trim().is_empty())
 }
 
+#[cfg(test)]
 fn length(record: &Record) -> Option<f64> {
     record.duration.filter(|value| value.is_finite() && *value > 0.0)
 }
 
+#[cfg(test)]
 fn preview(record: &Record) -> Vec<String> {
     let lines: Vec<String> = match non_blank(record.synced_lyrics.as_deref()) {
         Some(synced) => parse_lrc(synced).into_iter().map(|line| line.text).collect(),
@@ -69,6 +83,7 @@ fn preview(record: &Record) -> Vec<String> {
         .collect()
 }
 
+#[cfg(test)]
 fn candidate(record: &Record) -> Option<LyricsCandidate> {
     let title = non_blank(record.track_name.as_deref())?.trim().to_owned();
     let synced = non_blank(record.synced_lyrics.as_deref()).is_some();
@@ -87,6 +102,7 @@ fn candidate(record: &Record) -> Option<LyricsCandidate> {
     })
 }
 
+#[cfg(test)]
 fn gap(candidate: &LyricsCandidate, wanted: Option<f64>) -> f64 {
     match (wanted, candidate.duration) {
         (Some(wanted), Some(actual)) => (actual - wanted).abs(),
@@ -94,6 +110,7 @@ fn gap(candidate: &LyricsCandidate, wanted: Option<f64>) -> f64 {
     }
 }
 
+#[cfg(test)]
 fn rank(records: &[Record], duration: Option<f64>) -> Vec<LyricsCandidate> {
     let wanted = duration.filter(|value| value.is_finite() && *value > 0.0);
     let mut found: Vec<LyricsCandidate> = records.iter().filter_map(candidate).collect();
@@ -102,6 +119,7 @@ fn rank(records: &[Record], duration: Option<f64>) -> Vec<LyricsCandidate> {
     found
 }
 
+#[cfg(test)]
 pub async fn search(inner: &Inner, query: &str, duration: Option<f64>) -> Result<Vec<LyricsCandidate>, String> {
     let text = query.trim();
     if text.is_empty() {
@@ -118,12 +136,14 @@ pub async fn search(inner: &Inner, query: &str, duration: Option<f64>) -> Result
     Ok(rank(&records, duration))
 }
 
+#[cfg(test)]
 fn lyrics_of(record: &Record) -> Option<LyricsResult> {
     non_blank(record.synced_lyrics.as_deref())
         .and_then(|synced| timed_result(SOURCE, parse_lrc(synced)))
         .or_else(|| non_blank(record.plain_lyrics.as_deref()).map(|plain| plain_result(SOURCE, plain.to_owned())))
 }
 
+#[cfg(test)]
 pub async fn fetch_candidate(inner: &Inner, provider: &str, candidate_id: &str) -> Result<LyricsResult, String> {
     let numeric = !candidate_id.is_empty() && candidate_id.bytes().all(|byte| byte.is_ascii_digit());
     if provider != PROVIDER || !numeric {
