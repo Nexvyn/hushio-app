@@ -721,11 +721,12 @@ impl Service {
         if artist.is_empty() || title.is_empty() {
             return;
         }
-        let Some(Credentials::LastFm(key)) = self.credentials_for(Target::LastFm) else {
-            return;
-        };
         let service = Arc::clone(self);
         tauri::async_runtime::spawn(async move {
+            let Some(Credentials::LastFm(key)) = service.credentials_for(Target::LastFm) else {
+                service.save().await;
+                return;
+            };
             if let Err(error) = lastfm::set_love(&service.http, &key, &artist, &title, loved).await {
                 tracing::warn!("Last.fm love not sent: {error:?}");
             }
