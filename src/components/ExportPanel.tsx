@@ -1,4 +1,6 @@
 import { useId, useState, type KeyboardEvent } from "react";
+import { CaretDown } from "@phosphor-icons/react";
+import { ActionMenu } from "./ActionMenu";
 import { ImportButton } from "./importControls";
 import { exportPlaylist } from "../lib/collectionActions";
 import { useLibrary } from "../stores/library";
@@ -10,12 +12,11 @@ const FORMATS: { id: Format; label: string }[] = [
   { id: "json", label: "JSON" },
 ];
 
-const SELECT =
-  "h-10 min-w-0 w-full rounded-[8px] border border-separator bg-surface px-3 text-body text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
+const PICKER =
+  "flex h-10 min-w-0 w-full items-center justify-between gap-2 rounded-[8px] border border-separator bg-surface px-3 text-body text-ink-1 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
 export function ExportPanel() {
   const playlists = useLibrary((state) => state.playlists);
-  const selectId = useId();
   const formatLabel = useId();
   const [choice, setChoice] = useState("");
   const [format, setFormat] = useState<Format>("m3u8");
@@ -33,22 +34,19 @@ export function ExportPanel() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={selectId} className="text-meta font-medium text-ink-2">
-          Playlist
-        </label>
-        <select
-          id={selectId}
-          value={picked?.id ?? ""}
+        <span className="text-meta font-medium text-ink-2">Playlist</span>
+        <ActionMenu
+          label="Playlist"
+          icon={CaretDown}
+          triggerText={picked?.name ?? ""}
+          triggerClass={PICKER}
           disabled={playlists.length === 0}
-          onChange={(event) => setChoice(event.target.value)}
-          className={SELECT}
-        >
-          {playlists.map((playlist) => (
-            <option key={playlist.id} value={playlist.id}>
-              {playlist.name}
-            </option>
-          ))}
-        </select>
+          items={playlists.map((playlist) => ({
+            label: playlist.name,
+            checked: playlist.id === picked?.id,
+            onSelect: () => setChoice(playlist.id),
+          }))}
+        />
       </div>
 
       <div className="flex flex-col gap-1.5">
