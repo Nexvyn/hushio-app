@@ -4,7 +4,7 @@ import { MusicNote } from "@phosphor-icons/react";
 import { PhoneIcon } from "./PhoneIcon";
 import { thumbArtwork } from "../../lib/artwork";
 import { artFitFor, type ArtFit } from "../../lib/artFit";
-import { coverSnapSpring, fade, phoneTween, reducedMotion } from "../../lib/motion";
+import { PHONE_MS, coverSnapSpring, fade, phoneTween, reducedMotion } from "../../lib/motion";
 import { haptic } from "../../lib/haptics";
 import { rubberBand } from "../../lib/gesturePhysics";
 import { swipeAxis, trackSwipeChange, type Axis, type TrackChange } from "../../lib/trackSwipe";
@@ -68,7 +68,7 @@ type CoverCustom = { instant: boolean };
 const coverVariants: Variants = {
   initial: ({ instant }: CoverCustom) => (instant ? { opacity: 1 } : { opacity: 0 }),
   animate: { opacity: 1, transition: fade },
-  exit: { opacity: 0, transition: phoneTween(160) },
+  exit: { opacity: 0, transition: phoneTween(PHONE_MS.scrim) },
 };
 
 type FaceProps = { track: Track; clip?: string | null; playing?: boolean; lead?: boolean; radius?: MotionValue<number> };

@@ -3,11 +3,11 @@ import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { Icon } from "./Icon";
 import type { SwipeDir } from "../lib/swipe";
 import { discPose, SIDEBAR_COMMIT_PX } from "../lib/swipeFeel";
+import { DURATION_MS } from "../lib/motion";
 
 const HIDDEN = -60;
 const REST = 22;
 const OVERSHOOT = 18;
-const FADE_MS = 340;
 const DISC_BASE_PX = 10;
 const OPACITY_RUN = 36;
 const EASE_TRACK = 0.64;
@@ -121,7 +121,7 @@ export const SwipeArrow = memo(function SwipeArrow() {
       to = Math.max(at, REST) + OVERSHOOT;
       scale = poseFor(1, dir === "back", true).scale;
       node.classList.add("is-on", "is-armed", "is-go");
-      fade = setTimeout(hide, FADE_MS);
+      fade = setTimeout(hide, DURATION_MS.swipeArrow);
       run();
     };
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { reducedMotion } from "./motion";
+import { DURATION_MS, reducedMotion } from "./motion";
 
-export const COUNT_UP_MS = 1100;
+export const COUNT_UP_MS = DURATION_MS.countUp;
 
 function easeOutQuartic(progress: number): number {
   return 1 - Math.pow(1 - progress, 4);

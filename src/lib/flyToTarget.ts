@@ -1,4 +1,4 @@
-import { DURATION_MS } from "./motion";
+import { DURATION_MS, EASE_OUT } from "./motion";
 
 export type Rect = { left: number; top: number; width: number; height: number };
 
@@ -20,8 +20,6 @@ export function flightKeyframes(plan: FlightPlan): Keyframe[] {
     { transform: `translate(${plan.dx}px, ${plan.dy}px) scale(${plan.scale})`, opacity: 0.3, offset: 1 },
   ];
 }
-
-const FLIGHT_MS = 420;
 
 const TARGET_SELECTOR = '[data-fly-target="queue"], [data-mini-cover]';
 
@@ -55,7 +53,7 @@ export function flyToQueue(from: Rect, art: string, reduced: boolean): void {
     transformOrigin: "center",
   });
   document.body.appendChild(ghost);
-  const flight = ghost.animate(flightKeyframes(plan), { duration: FLIGHT_MS, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" });
+  const flight = ghost.animate(flightKeyframes(plan), { duration: DURATION_MS.flight, easing: `cubic-bezier(${EASE_OUT.join(", ")})`, fill: "forwards" });
   flight.onfinish = () => {
     ghost.remove();
     target.animate(

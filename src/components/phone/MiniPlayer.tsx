@@ -17,9 +17,7 @@ import { playedFraction } from "../../lib/playbackProgress";
 import { RAIL_COMMIT_SHARE, railChange } from "../../lib/phoneGestures";
 import { haptic } from "../../lib/haptics";
 import { VelocityTracker } from "../../lib/velocity";
-import { glideSheet, handedOff, setPulling, sheetProgress, sheetY, textBlurOf, travelPx } from "./sheetTravel";
-
-const miniFadeOf = (openness: number) => 1 - Math.min(1, openness / 0.4);
+import { glideSheet, handedOff, miniFadeOf, setPulling, sheetProgress, sheetY, textBlurOf, travelPx } from "./sheetTravel";
 import { warmCover } from "./ArtCarousel";
 import { warmPalette } from "./useHeldPalette";
 import { paletteCoverFor } from "../AmbientBackdrop";

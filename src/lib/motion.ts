@@ -35,6 +35,9 @@ export const DURATION_MS = {
   progress: 300,
   toastOut: 160,
   introAppend: 180,
+  countUp: 400,
+  flight: 400,
+  swipeArrow: 340,
 } as const;
 
 export type DurationName = keyof typeof DURATION_MS;

@@ -30,7 +30,7 @@ import { viewportHeight, viewportWidth } from "../../lib/viewport";
 import { VelocityTracker } from "../../lib/velocity";
 import { useHeldPalette } from "./useHeldPalette";
 import { OnArtContext } from "../../lib/onArt";
-import { DURATION_MS, EASE_IN, MARQUEE, QUEUE_EASE, SPRING_SHEET, fade, gate, phoneSnappy, phoneTween, pressTap, reducedMotion, scrubSpring } from "../../lib/motion";
+import { DURATION_MS, EASE_IN, MARQUEE, PHONE_MS, QUEUE_EASE, SPRING_SHEET, fade, gate, phoneSnappy, phoneTween, pressTap, reducedMotion, scrubSpring } from "../../lib/motion";
 import { INSET_BOTTOM, INSET_TOP } from "../../lib/phoneNav";
 import { songOf, trackMenuItems } from "../../lib/trackActions";
 import { neighbourTracks, swipeAxis, type Axis } from "../../lib/trackSwipe";
@@ -170,7 +170,7 @@ function Control({
           )}
         </span>
       )}
-      {dot && <ActiveDot className={`absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full ${onArt ? "bg-current" : "bg-accent"}`} />}
+      {dot && <ActiveDot className={`absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full ${onArt ? "bg-current" : "bg-ink-1"}`} />}
     </motion.button>
   );
 }
@@ -817,7 +817,7 @@ function NowPlayingSheet() {
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
-                      transition={reduced ? fade : phoneTween(160)}
+                      transition={reduced ? fade : phoneTween(PHONE_MS.scrim)}
                     >
                       <p className="block">
                         <Marquee
