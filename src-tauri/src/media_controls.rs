@@ -531,6 +531,9 @@ mod mpris {
         if !is_image {
             return None;
         }
+        if response.content_length().is_some_and(|length| length > MAX_COVER_BYTES as u64) {
+            return None;
+        }
         let bytes = response.bytes().await.ok()?;
         (bytes.len() <= MAX_COVER_BYTES).then(|| bytes.to_vec())
     }
