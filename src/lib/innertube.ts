@@ -81,7 +81,6 @@ async function createSession({ location, lang }: Market): Promise<InnertubeSessi
   return { innertube, context: { visitorData, poToken, gl: location, hl: lang } };
 }
 
-// Search does not need a playback token or a downloaded player script.
 let searchSession: Promise<InnertubeSession> | null = null;
 export function getSearchSession(market: Market): Promise<InnertubeSession> {
   searchSession ??= Innertube.create({
