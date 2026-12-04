@@ -224,7 +224,7 @@ function Picker({ tracks, anchor: anchorProp }: { tracks: Track[]; anchor: Box |
                 >
                   <span
                     className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border ${
-                      checked ? "border-accent bg-accent text-on-accent" : "border-ink-1/30"
+                      checked ? "border-ink-1 bg-ink-1 text-base" : "border-ink-1/30"
                     } ${locked ? "opacity-60" : ""}`}
                   >
                     {checked && <Icon icon={Check} />}

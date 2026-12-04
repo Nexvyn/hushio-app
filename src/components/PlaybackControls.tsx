@@ -45,7 +45,7 @@ type TransportButtonProps = {
 export function TransportButton({ label, hint, icon, active = false, dot = true, smart = false, filled = false, pressed, disabled = false, onArt = false, motionKind, motionState, badge, flyTarget, onClick }: TransportButtonProps) {
   const tone = onArt
     ? active
-      ? "text-accent"
+      ? "text-art"
       : "text-art/[0.72] hover:text-art"
     : active
       ? "text-ink-1"
@@ -69,8 +69,8 @@ export function TransportButton({ label, hint, icon, active = false, dot = true,
       ) : (
         glyph
       )}
-      {active && dot && <ActiveDot className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-accent" />}
-      {smart && <span aria-hidden="true" className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-accent" />}
+      {active && dot && <ActiveDot className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-ink-1" />}
+      {smart && <span aria-hidden="true" className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-ink-2" />}
     </button>
   );
 }

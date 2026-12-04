@@ -121,7 +121,7 @@ export function OutputDeviceButton() {
                 >
                   <span className="min-w-0 flex-1 truncate">{choice.label}</span>
                   {choice.isDefault && note && <span className="truncate text-meta text-ink-2">{note}</span>}
-                  <span aria-hidden="true" className={checked ? "text-accent" : "invisible"}>
+                  <span aria-hidden="true" className={checked ? "text-ink-1" : "invisible"}>
                     <Icon icon={Check} />
                   </span>
                 </button>

@@ -54,7 +54,7 @@ function ModeButton({ label, icon, on, onPress }: { label: string; icon: Phospho
       title={label}
       aria-pressed={on}
       onClick={onPress}
-      className={`grid size-11 place-items-center rounded-full motion-safe:transition-colors motion-safe:duration-press ${on ? "text-accent" : "text-ink-2"} ${FOCUS}`}
+      className={`grid size-11 place-items-center rounded-full motion-safe:transition-colors motion-safe:duration-press ${on ? "text-ink-1" : "text-ink-2"} ${FOCUS}`}
     >
       <PhoneIcon icon={icon} />
     </button>

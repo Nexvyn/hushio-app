@@ -51,13 +51,13 @@ describe("PlaybackControls", () => {
     expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
   });
 
-  it("shows shuffle as pressed with an accent dot and cycles to smart shuffle and off", () => {
+  it("shows shuffle as pressed with an ink dot and cycles to smart shuffle and off", () => {
     usePlayer.setState({ shuffle: true });
     const { container } = render(<PlaybackControls />);
     const shuffle = screen.getByRole("button", { name: "Shuffle on" });
     expect(shuffle.getAttribute("aria-pressed")).toBe("true");
-    expect(shuffle.querySelector("span.bg-accent")).not.toBeNull();
-    expect(container.querySelectorAll("span.bg-accent")).toHaveLength(1);
+    expect(shuffle.querySelector("span.bg-ink-1")).not.toBeNull();
+    expect(container.querySelectorAll("span.bg-ink-1")).toHaveLength(1);
     fireEvent.click(shuffle);
     expect(usePlayer.getState().smartShuffle).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Smart shuffle on" }));
