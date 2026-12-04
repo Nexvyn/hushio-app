@@ -2,7 +2,7 @@ import { PlayRound } from "../components/PlayRound";
 import { Folder, FolderSimpleMinus, Playlist, Plus, Shuffle } from "@phosphor-icons/react";
 import { ActionMenu } from "../components/ActionMenu";
 import { Button } from "../components/Button";
-import { GHOST_ICON, SHUFFLE_PILL } from "../components/BrowseHero";
+import { GHOST_ICON, SHUFFLE_ROUND } from "../components/BrowseHero";
 import { CollectionHero } from "../components/CollectionHero";
 import { CoverStack, STACK_GRID } from "../components/CoverStack";
 import { EmptyState } from "../components/EmptyState";
@@ -67,7 +67,7 @@ export function FolderView() {
           title="Shuffle"
           disabled={empty}
           onClick={() => playCollection(tracks, folder.id, true)}
-          className={phone ? PHONE_SHUFFLE : SHUFFLE_PILL}
+          className={phone ? PHONE_SHUFFLE : SHUFFLE_ROUND}
         >
           <HeroIcon icon={Shuffle} />
         </button>

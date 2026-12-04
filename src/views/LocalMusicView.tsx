@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { CaretLeft, Warning, X, Cloud, Trash, DownloadSimple, FileAudio, FolderPlus, FolderOpen, MusicNote, PencilSimple, Playlist, ArrowClockwise, MagnifyingGlass, Shuffle, User } from "@phosphor-icons/react";
 import type { LocalFolderEntry, LocalTrack, NetworkServer, NetworkTrack } from "../lib/bridge";
 import { ActionMenu } from "../components/ActionMenu";
-import { GHOST_ICON, PILL, ROUND, SHUFFLE_PILL } from "../components/BrowseHero";
+import { GHOST_ICON, PILL, ROUND, SHUFFLE_ROUND } from "../components/BrowseHero";
 import { CollectionHero } from "../components/CollectionHero";
 import { CoverStack, STACK_GRID } from "../components/CoverStack";
 import { EmptyState } from "../components/EmptyState";
@@ -142,8 +142,8 @@ function LocalTrackRow({ track, onPlay, onRemove }: { track: LocalTrack; onPlay:
           <span className={`flex min-w-0 items-center gap-1.5 text-body text-ink-1 ${phone ? "leading-[22px]" : ""}`}>
             <span className="truncate">{track.title}</span>
             {downloaded && (
-              <span className="shrink-0 text-accent" title="Downloaded">
-                <Icon icon={DownloadSimple} size={16} fill="fill" />
+              <span className="shrink-0 text-ink-2" title="Downloaded">
+                <Icon icon={DownloadSimple} size={20} fill="fill" />
               </span>
             )}
           </span>
@@ -281,7 +281,7 @@ function IndexView({ onOpen }: { onOpen: (param: string) => void }) {
         <PlayRound phone={phone} disabled={device.length === 0} onClick={() => playTracks(device, 0, "Local music")} />
         <button
           type="button"
-          className={phone ? PHONE_SHUFFLE : SHUFFLE_PILL}
+          className={phone ? PHONE_SHUFFLE : SHUFFLE_ROUND}
           aria-label="Shuffle"
           title="Shuffle"
           disabled={device.length === 0}
@@ -581,7 +581,7 @@ function CollectionView({ param, onBack, onGone }: { param: string; onBack: () =
         <PlayRound phone={phone} disabled={list.length === 0} aria-label={`Play ${title}`} onClick={() => playTracks(list, 0, title)} />
         <button
           type="button"
-          className={phone ? PHONE_SHUFFLE : SHUFFLE_PILL}
+          className={phone ? PHONE_SHUFFLE : SHUFFLE_ROUND}
           aria-label="Shuffle"
           title="Shuffle"
           disabled={list.length === 0}
@@ -911,7 +911,7 @@ function NetworkCollectionView({ id, onBack }: { id: string; onBack: () => void 
         <PlayRound phone={phone} disabled={all.length === 0} aria-label={`Play ${from}`} onClick={() => playTracks(list, 0, from)} />
         <button
           type="button"
-          className={phone ? PHONE_SHUFFLE : SHUFFLE_PILL}
+          className={phone ? PHONE_SHUFFLE : SHUFFLE_ROUND}
           aria-label="Shuffle"
           title="Shuffle"
           disabled={all.length === 0}

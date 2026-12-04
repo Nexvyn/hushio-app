@@ -5,7 +5,7 @@ import { Artwork, BrowseCard, BrowseRow } from "../components/SearchRows";
 import { TrackRow } from "../components/TrackRow";
 import { Button } from "../components/Button";
 import { EmptyState } from "../components/EmptyState";
-import { BrowseGrid, DESKTOP_BROWSE } from "../components/BrowseGrid";
+import { PlayRound } from "../components/PlayRound";
 import { ErrorState } from "../components/ErrorState";
 import { Icon } from "../components/Icon";
 import { PhoneHeader } from "../components/phone/PhoneHeader";
@@ -183,10 +183,7 @@ function TopSongCard({ song, query }: { song: SearchSong; query: string }) {
         <p className="truncate text-card-title font-semibold text-ink-1">{song.title}</p>
         <p className="truncate text-meta text-ink-2">{normalizeCredit(song.artist)}</p>
         <div className="mt-3 flex gap-2">
-          <Button variant="primary" className="gap-1.5" onClick={() => playSong(song, query)}>
-            <Icon icon={Play} />
-            Play
-          </Button>
+          <PlayRound aria-label={`Play ${song.title}`} onClick={() => playSong(song, query)} />
           <Button className="gap-1.5" onClick={() => useUI.getState().openPlaylistPicker([song])}>
             <Icon icon={ListPlus} />
             Add to playlist
@@ -351,7 +348,6 @@ function IdleSearch() {
           {searches.length > 0 && <RecentSearches searches={searches} />}
         </>
       )}
-      <BrowseGrid items={DESKTOP_BROWSE} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { DownloadSimple, Play, ListPlus, Plus, ArrowClockwise, Shuffle } from "@phosphor-icons/react";
+import { DownloadSimple, ListPlus, Plus, ArrowClockwise, Shuffle } from "@phosphor-icons/react";
 import { PILL, ROUND } from "./BrowseHero";
+import { PlayRound } from "./PlayRound";
 import { ActionMenu } from "./ActionMenu";
 import { Button } from "./Button";
 import { CollectionHero } from "./CollectionHero";
@@ -126,16 +127,7 @@ function MatchedContent({ playlist, prefer, attempt, onRetry }: MatchedContentPr
         covers={covers}
         facts={facts}
       >
-        <button
-          type="button"
-          aria-label={`Play ${playlist.name}`}
-          disabled={matched.length === 0}
-          onClick={() => playAt(0)}
-          className={PILL}
-        >
-          <Icon icon={Play} />
-          Play
-        </button>
+        <PlayRound aria-label={`Play ${playlist.name}`} disabled={matched.length === 0} onClick={() => playAt(0)} />
         <button
           type="button"
           aria-label="Shuffle"

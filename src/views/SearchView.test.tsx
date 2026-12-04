@@ -170,7 +170,7 @@ describe("SearchView", () => {
     expect(await screen.findByRole("heading", { name: "Songs" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Artists" })).toBeTruthy();
     expect(screen.getAllByRole("heading", { name: "Top result" })).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Play Levitating" })).toBeTruthy();
   });
 
   it("runs the chosen filter as its own request", async () => {
@@ -294,12 +294,11 @@ describe("SearchView", () => {
     });
 
 
-    it("shows the full browse grid on desktop", () => {
+    it("shows no browse grid on desktop", () => {
       render(<SearchView />);
 
-      expect(screen.getByRole("heading", { name: "Browse all" })).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Charts" })).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Liked Songs" })).toBeTruthy();
+      expect(screen.queryByRole("heading", { name: "Browse all" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Charts" })).toBeNull();
     });
 
     it("hides the browse entries while a query is typed", async () => {
