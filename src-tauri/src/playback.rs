@@ -659,6 +659,8 @@ async fn spawn_session(app: &AppHandle, deck: u8) -> Result<Arc<Session>, String
         if let Err(error) = client.command(json!(["observe_property", id, name])).await {
             let _ = child.start_kill();
             let _ = child.wait().await;
+            #[cfg(unix)]
+            let _ = std::fs::remove_dir_all(&paths.socket_dir);
             return Err(error);
         }
     }
@@ -666,6 +668,8 @@ async fn spawn_session(app: &AppHandle, deck: u8) -> Result<Arc<Session>, String
         if let Err(error) = client.command(json!(["enable_event", name])).await {
             let _ = child.start_kill();
             let _ = child.wait().await;
+            #[cfg(unix)]
+            let _ = std::fs::remove_dir_all(&paths.socket_dir);
             return Err(error);
         }
     }
