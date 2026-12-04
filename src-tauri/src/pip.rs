@@ -450,6 +450,9 @@ pub fn pip_minimize(app: AppHandle, webview: Webview) -> Result<(), String> {
 #[tauri::command]
 pub fn pip_set_compact(app: AppHandle, webview: Webview, on: bool) -> Result<(), String> {
     require(&webview, &[LABEL])?;
+    if record(&app).is_none() {
+        return Err("Restore the mini player first.".to_owned());
+    }
     set_compact(&app, on).map_err(|error| error.to_string())
 }
 
