@@ -1,5 +1,5 @@
 import { useRef, type PointerEvent } from "react";
-import { animate, useMotionValue } from "motion/react";
+import { animate, useMotionValue, type AnimationPlaybackControls } from "motion/react";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { haptic } from "../../lib/haptics";
 import { phoneSnappy, reducedMotion } from "../../lib/motion";
@@ -19,6 +19,7 @@ type Session = { x0: number; y0: number; axis: Axis | null; tracker: VelocityTra
 export function useSwipeRow(swipeLeft: RowAction | undefined, swipeRight: RowAction | undefined, enabled: boolean) {
   const x = useMotionValue(0);
   const session = useRef<Session | null>(null);
+  const settle = useRef<AnimationPlaybackControls | null>(null);
   const actions = useRef({ swipeLeft, swipeRight });
   actions.current = { swipeLeft, swipeRight };
 
@@ -26,6 +27,7 @@ export function useSwipeRow(swipeLeft: RowAction | undefined, swipeRight: RowAct
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     if (!enabled || event.button !== 0) return;
+    settle.current?.stop();
     const tracker = new VelocityTracker();
     tracker.reset(event.timeStamp, event.clientX);
     session.current = { x0: event.clientX, y0: event.clientY, axis: null, tracker };
@@ -54,7 +56,7 @@ export function useSwipeRow(swipeLeft: RowAction | undefined, swipeRight: RowAct
       action.run();
     }
     if (reducedMotion()) x.set(0);
-    else animate(x, 0, { ...phoneSnappy, velocity });
+    else settle.current = animate(x, 0, { ...phoneSnappy, velocity });
   };
 
   return {
