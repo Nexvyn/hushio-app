@@ -432,6 +432,7 @@ async function communityEntries(ctx: LookupContext): Promise<CommunityEntry[]> {
   const now = ctx.now();
   if (communityIndex && now - communityIndex.fetchedAt < COMMUNITY_TTL_MS) return communityIndex.entries;
   const body = await getText(ctx, COMMUNITY_MANIFEST, { "User-Agent": BROWSER_UA });
+  if (body === null) return communityIndex?.entries ?? [];
   const parsed = parseCommunityManifest(parseJson(body));
   const entries = parsed.length > 0 ? parsed : (communityIndex?.entries ?? []);
   communityIndex = { entries, fetchedAt: now };
@@ -449,26 +450,44 @@ const SOURCES: { id: CanvasSourceId; find: (query: CanvasQuery, ctx: LookupConte
   { id: "community", find: findCommunity },
 ];
 
-function withTimeout<T>(work: Promise<T>, ms: number, fallback: T): Promise<T> {
+type SourceOutcome = { answered: true; urls: string[] | null } | { answered: false };
+
+function settleSource(work: Promise<string[] | null>, ms: number): Promise<SourceOutcome> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const limit = new Promise<T>((resolve) => {
-    timer = setTimeout(() => resolve(fallback), ms);
+  const limit = new Promise<SourceOutcome>((resolve) => {
+    timer = setTimeout(() => resolve({ answered: false }), ms);
   });
-  return Promise.race([work.catch(() => fallback), limit]).finally(() => clearTimeout(timer));
+  const answered = work.then(
+    (urls): SourceOutcome => ({ answered: true, urls }),
+    (): SourceOutcome => ({ answered: false }),
+  );
+  return Promise.race([answered, limit]).finally(() => clearTimeout(timer));
 }
 
-export async function findCanvasClip(query: CanvasQuery, options: CanvasLookupOptions): Promise<CanvasClip | null> {
+async function runCanvasLookup(
+  query: CanvasQuery,
+  options: CanvasLookupOptions,
+): Promise<{ clip: CanvasClip | null; complete: boolean }> {
   const ctx: LookupContext = {
     http: options.http ?? defaultHttp,
     now: options.now ?? Date.now,
     region: options.region ?? regionFromLocale(typeof navigator === "undefined" ? undefined : navigator.language),
   };
+  let complete = true;
   for (const source of SOURCES) {
-    const urls = await withTimeout(source.find(query, ctx), SOURCE_TIMEOUT_MS, null);
-    const url = urls?.find((candidate) => playableUrl(candidate, options.canPlayHls));
-    if (url) return { url };
+    const outcome = await settleSource(source.find(query, ctx), SOURCE_TIMEOUT_MS);
+    if (!outcome.answered) {
+      complete = false;
+      continue;
+    }
+    const url = outcome.urls?.find((candidate) => playableUrl(candidate, options.canPlayHls));
+    if (url) return { clip: { url }, complete: true };
   }
-  return null;
+  return { clip: null, complete };
+}
+
+export async function findCanvasClip(query: CanvasQuery, options: CanvasLookupOptions): Promise<CanvasClip | null> {
+  return (await runCanvasLookup(query, options)).clip;
 }
 
 const inflight = new Map<string, Promise<CanvasClip | null>>();
@@ -479,11 +498,11 @@ export function lookupCanvasClip(query: CanvasQuery, options: CanvasLookupOption
   if (canvasMissFor(query.id)) return Promise.resolve(null);
   const pending = inflight.get(query.id);
   if (pending) return pending;
-  const job = findCanvasClip(query, options).then((found) => {
+  const job = runCanvasLookup(query, options).then(({ clip, complete }) => {
     inflight.delete(query.id);
-    if (found) rememberCanvasClip(query.id, found);
-    else rememberCanvasMiss(query.id);
-    return found;
+    if (clip) rememberCanvasClip(query.id, clip);
+    else if (complete) rememberCanvasMiss(query.id);
+    return clip;
   });
   inflight.set(query.id, job);
   return job;

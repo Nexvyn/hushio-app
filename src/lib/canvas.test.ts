@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canvasClipFor, CANVAS_CACHE_LIMIT, rememberCanvasClip } from "./canvas";
+import { canvasClipFor, canvasMissFor, CANVAS_CACHE_LIMIT, CANVAS_MISS_TTL_MS, rememberCanvasClip, rememberCanvasMiss } from "./canvas";
 
 describe("canvas clip cache", () => {
   it("returns nothing for a song without a clip", () => {
@@ -19,5 +19,13 @@ describe("canvas clip cache", () => {
     }
     expect(canvasClipFor("canvas-oldest")).toBeNull();
     expect(canvasClipFor(`canvas-fill-${CANVAS_CACHE_LIMIT - 1}`)).toEqual({ url: `blob:${CANVAS_CACHE_LIMIT - 1}` });
+  });
+});
+
+describe("canvas miss cache", () => {
+  it("forgets a miss after thirty minutes", () => {
+    rememberCanvasMiss("expiring-miss", 1000);
+    expect(canvasMissFor("expiring-miss", 1000 + CANVAS_MISS_TTL_MS - 1)).toBe(true);
+    expect(canvasMissFor("expiring-miss", 1000 + CANVAS_MISS_TTL_MS)).toBe(false);
   });
 });

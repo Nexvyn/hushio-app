@@ -268,4 +268,26 @@ describe("findCanvasClip", () => {
     expect(await lookupCanvasClip(query, options)).toBeNull();
     expect(calls.length).toBe(requests);
   });
+
+  it("does not remember a miss when the network fails", async () => {
+    const calls: string[] = [];
+    const http: HttpGet = async (url) => {
+      calls.push(url);
+      throw new Error("offline");
+    };
+    const options = { canPlayHls: true, http, now: () => Date.now(), region: "US" };
+    const query = { ...blinding, id: "src-network-failed" };
+    expect(await lookupCanvasClip(query, options)).toBeNull();
+    const requests = calls.length;
+    expect(await lookupCanvasClip(query, options)).toBeNull();
+    expect(calls.length).toBeGreaterThan(requests);
+  });
+
+  it("retries the community manifest after a failed fetch", async () => {
+    const { http, calls } = fakeHttp({});
+    const options = { canPlayHls: true, http, now: () => Date.now(), region: "US" };
+    await lookupCanvasClip({ ...blinding, id: "src-manifest-first" }, options);
+    await lookupCanvasClip({ ...blinding, id: "src-manifest-second" }, options);
+    expect(calls.filter((url) => url.startsWith("https://vivimusicanvas")).length).toBe(2);
+  });
 });
