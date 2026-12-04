@@ -41,4 +41,19 @@ describe("AndroidUpdateControl", () => {
     await waitFor(() => expect(bridge.updateInstall).toHaveBeenCalledTimes(2));
     expect(bridge.updateInstall).toHaveBeenLastCalledWith("/cache/hushio-1.2.0.apk");
   });
+
+  it("brings Install back when the app is visible again after permission is granted", async () => {
+    render(<AndroidUpdateControl current="1.1.0" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Check for updates" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Update" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Install" }));
+    expect(await screen.findByRole("button", { name: "Open settings" })).toBeTruthy();
+
+    bridge.updateInstall.mockResolvedValueOnce({ state: "started" } as never);
+    document.dispatchEvent(new Event("visibilitychange"));
+
+    expect(await screen.findByRole("button", { name: "Install" })).toBeTruthy();
+    expect(bridge.updateInstall).toHaveBeenLastCalledWith("/cache/hushio-1.2.0.apk");
+  });
 });

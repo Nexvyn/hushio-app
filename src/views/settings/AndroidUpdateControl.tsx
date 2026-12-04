@@ -16,6 +16,8 @@ export function AndroidUpdateControl({ current }: { current: string | null }) {
   const [phase, setPhase] = useState<UpdatePhase>({ kind: "idle" });
   const offer = useRef<Offer | null>(null);
   const downloaded = useRef<string | null>(null);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
 
   useEffect(() => {
     let live = true;
@@ -30,6 +32,20 @@ export function AndroidUpdateControl({ current }: { current: string | null }) {
       live = false;
       stop?.();
     };
+  }, []);
+
+  useEffect(() => {
+    const recheckPermission = () => {
+      const path = downloaded.current;
+      if (document.visibilityState !== "visible" || phaseRef.current.kind !== "unknown-sources" || !path) return;
+      updateInstall(path)
+        .then((result) => {
+          if (result.state === "started" && offer.current) setPhase({ kind: "ready", version: offer.current.version });
+        })
+        .catch((error: unknown) => setPhase({ kind: "error", during: "update", message: errorMessage(error) }));
+    };
+    document.addEventListener("visibilitychange", recheckPermission);
+    return () => document.removeEventListener("visibilitychange", recheckPermission);
   }, []);
 
   async function check() {
