@@ -211,7 +211,7 @@ function nullable(check: SettingCheck): SettingCheck {
 const isBoolean: SettingCheck = (value) => typeof value === "boolean";
 const isString: SettingCheck = (value) => typeof value === "string";
 
-const SETTING_CHECKS: Record<string, SettingCheck> = {
+export const SETTING_CHECKS: Record<string, SettingCheck> = {
   theme: isThemeMode,
   reduceAnimation: isBoolean,
   reduceDynamicBlur: isBoolean,

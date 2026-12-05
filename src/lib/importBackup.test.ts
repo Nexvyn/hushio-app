@@ -344,11 +344,11 @@ describe("export and import entry points", () => {
     expect(toast).toHaveBeenCalledWith("Backup saved", "success");
   });
 
-  it("asks before importing and explains what is replaced", () => {
+  it("asks before importing and explains what is added and replaced", () => {
     confirmImportBackup();
     const dialog = useUI.getState().dialog;
     expect(dialog?.title).toBe("Import a backup?");
-    expect(dialog?.body).toBe("Your current library, playlists and history will be replaced by the backup's.");
+    expect(dialog?.body).toBe("Songs and playlists from the backup will be added, and its settings will replace yours.");
     expect(dialog?.confirmLabel).toBe("Choose file");
     expect(dialog?.danger).toBe(true);
   });

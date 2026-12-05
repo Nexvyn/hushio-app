@@ -1015,7 +1015,7 @@ function dataCategory(context: BuildContext): SettingsCategory {
             id: "export-data",
             icon: Export,
             title: "Export data",
-            note: "Write a backup of your library and history.",
+            note: "Write a backup of your library, playlists, history and settings (not downloaded files).",
             control: <Button onClick={() => exportBackup()}>Export</Button>,
           },
           {
@@ -1029,7 +1029,7 @@ function dataCategory(context: BuildContext): SettingsCategory {
             id: "reset-app-data",
             icon: Trash,
             title: "Reset app data (local)",
-            note: "Erase library, playlists, history and settings on this device. Downloads and YouTube data are kept.",
+            note: "Erase library, playlists, history and settings on this device. Downloads and YouTube data are kept. You stay signed in to Google.",
             control: (
               <Button variant="danger" onClick={() => useErase.getState().open("reset")}>
                 Reset

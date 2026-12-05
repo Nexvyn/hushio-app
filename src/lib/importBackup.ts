@@ -1,19 +1,14 @@
 import { APP_NAME, APP_SLUG } from "./app";
 import { replayExport, replayImport } from "./bridge";
 import { downloadText } from "./downloadText";
-import { isMatchLanguage } from "./importLanguage";
 import { importedAddonSources, parseAddonSources } from "./addons/registry";
 import type { Track } from "../types";
 import { DEFAULT_PINS, LIBRARY_VERSION, normalizePlaylist, useLibrary, type LibraryValues, type Playlist } from "../stores/library";
 import { usePlayer, type PlayerState } from "../stores/player";
 import { useRecents } from "../stores/recents";
 import {
-  CROSSFADE_LIMIT,
   DEVICE_SETTINGS_KEYS,
-  DOWNLOAD_QUALITIES,
-  LOUDNESS_LEVELS,
-  PLAYBACK_SPEED_RANGE,
-  STREAMING_QUALITIES,
+  SETTING_CHECKS,
   useSettings,
   type SettingsState,
   type SettingsValues,
@@ -138,27 +133,10 @@ export function parseBackup(text: string): BackupDoc {
 }
 
 function validSetting(key: string, value: unknown, current: unknown): boolean {
-  switch (key) {
-    case "theme":
-      return value === "dark" || value === "light" || value === "system";
-    case "streamingQuality":
-    case "mobileStreamingQuality":
-      return (STREAMING_QUALITIES as readonly unknown[]).includes(value);
-    case "loudnessLevel":
-      return (LOUDNESS_LEVELS as readonly unknown[]).includes(value);
-    case "downloadQuality":
-      return (DOWNLOAD_QUALITIES as readonly unknown[]).includes(value);
-    case "matchLanguage":
-      return isMatchLanguage(value);
-    case "crossfadeSeconds":
-      return typeof value === "number" && value >= 0 && value <= CROSSFADE_LIMIT;
-    case "playbackSpeed":
-      return typeof value === "number" && value >= PLAYBACK_SPEED_RANGE[0] && value <= PLAYBACK_SPEED_RANGE[1];
-    case "addonSources":
-      return parseAddonSources(value) !== null;
-    default:
-      return typeof value === typeof current;
-  }
+  const check = SETTING_CHECKS[key];
+  if (check) return check(value);
+  if (key === "addonSources") return parseAddonSources(value) !== null;
+  return typeof value === typeof current;
 }
 
 function settingsPatch(input: Json, current: SettingsState): Partial<SettingsValues> {
@@ -240,6 +218,7 @@ function pickBackupFile(): Promise<File | null> {
     input.type = "file";
     input.accept = ".json,application/json";
     input.onchange = () => resolve(input.files?.[0] ?? null);
+    input.addEventListener("cancel", () => resolve(null));
     input.click();
   });
 }
@@ -261,7 +240,7 @@ async function importBackupFromPicker(): Promise<void> {
 export function confirmImportBackup(): void {
   useUI.getState().openDialog({
     title: "Import a backup?",
-    body: "Your current library, playlists and history will be replaced by the backup's.",
+    body: "Songs and playlists from the backup will be added, and its settings will replace yours.",
     confirmLabel: "Choose file",
     danger: true,
     onConfirm: () => {
