@@ -83,7 +83,11 @@ export async function runErase(
 ): Promise<EraseOutcome> {
   if (options.scope === "reset") {
     const outcome = await execute("local", localPlan(steps, options, false), onStep);
-    await steps.resumeSync();
+    try {
+      await steps.resumeSync();
+    } catch (error) {
+      console.warn(`[hushio] sync resume after reset failed: ${String(error)}`);
+    }
     return outcome;
   }
   let stopped = false;

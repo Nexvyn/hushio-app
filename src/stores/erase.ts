@@ -62,8 +62,11 @@ export function bridgeSteps(): EraseSteps {
   };
 }
 
-function resetStore<T extends object>(store: StoreApi<T>) {
+type Persisted = { persist?: { clearStorage: () => void } };
+
+function resetStore<T extends object>(store: StoreApi<T> & Persisted) {
   store.setState(store.getInitialState(), true);
+  store.persist?.clearStorage();
 }
 
 export function resetStoresAfterErase(): void {
