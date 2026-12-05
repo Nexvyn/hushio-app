@@ -79,10 +79,12 @@ export async function resolvePlaySource(source: PlaySource, deps: PlayDeps): Pro
     case "artist-radio": {
       const bundle = await deps.bundle(source.artistId);
       if (!bundle || bundle.topSongs.length === 0) return null;
-      const related = await Promise.all(
+      const related = await Promise.allSettled(
         bundle.related.slice(0, RADIO_RELATED).map((artist) => deps.bundle(artist.id)),
       );
-      const relatedSongs = related.flatMap((found) => (found ? [found.topSongs] : []));
+      const relatedSongs = related.flatMap((found) =>
+        found.status === "fulfilled" && found.value ? [found.value.topSongs] : [],
+      );
       const tracks = artistRadioQueue(bundle.topSongs, relatedSongs, source.artistId, deps.now);
       return { tracks, from: source.name };
     }
