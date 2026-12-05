@@ -5,11 +5,11 @@ use tauri::{AppHandle, LogicalSize, Manager, Runtime, State, Window, WebviewWind
 use tauri::plugin::TauriPlugin;
 use tauri_plugin_window_state::{StateFlags, WindowExt};
 
-use crate::{persist, pip, tray, DataPaths};
+use crate::{pip, tray};
 
 pub const MAIN: &str = "main";
-const OWNER: &str = "guest";
-const SETTINGS: &str = "settings";
+pub const OWNER: &str = "guest";
+pub const SETTINGS: &str = "settings";
 const STATE_FILE: &str = "window-state.json";
 const STATE_FLAGS: StateFlags = StateFlags::SIZE.union(StateFlags::POSITION).union(StateFlags::MAXIMIZED);
 const DEFAULT_WIDTH: f64 = 1280.0;
@@ -92,6 +92,22 @@ fn keep_on_screen(window: &WebviewWindow) {
     }
     let _ = window.set_size(LogicalSize::new(DEFAULT_WIDTH, DEFAULT_HEIGHT));
     let _ = window.center();
+}
+
+pub struct CloseToTray(AtomicBool);
+
+impl CloseToTray {
+    pub fn new(on: bool) -> Self {
+        Self(AtomicBool::new(on))
+    }
+
+    pub fn get(&self) -> bool {
+        self.0.load(Ordering::Relaxed)
+    }
+
+    pub fn set(&self, on: bool) {
+        self.0.store(on, Ordering::Relaxed);
+    }
 }
 
 #[derive(Default)]
@@ -184,11 +200,10 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
         return;
     }
     let app = window.app_handle();
-    let (Some(tray), Some(paths)) = (app.try_state::<tray::Tray>(), app.try_state::<DataPaths>()) else {
+    let Some(tray) = app.try_state::<tray::Tray>() else {
         return;
     };
-    let settings = tauri::async_runtime::block_on(persist::read(&paths.root, OWNER, SETTINGS));
-    let close_to_tray = close_to_tray_setting(settings.as_ref());
+    let close_to_tray = app.try_state::<CloseToTray>().map_or(true, |value| value.get());
     if close_action(cfg!(target_os = "windows"), tray.quitting(), close_to_tray, tray.shown())
         == CloseAction::Tray
     {
@@ -201,6 +216,7 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::persist;
     use serde_json::json;
 
     #[test]
@@ -279,5 +295,14 @@ mod tests {
             .expect("write");
         let stored = persist::read(dir.path(), OWNER, SETTINGS).await;
         assert!(!close_to_tray_setting(stored.as_ref()));
+    }
+
+    #[test]
+    fn close_to_tray_cache_follows_the_written_setting() {
+        let cache = CloseToTray::new(true);
+        cache.set(close_to_tray_setting(Some(&json!({ "state": { "closeToTray": false } }))));
+        assert!(!cache.get());
+        cache.set(close_to_tray_setting(None));
+        assert!(cache.get());
     }
 }

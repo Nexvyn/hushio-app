@@ -151,17 +151,16 @@ async fn persist_read(
 #[tauri::command]
 async fn persist_write(
     state: State<'_, DataPaths>,
+    close: State<'_, window::CloseToTray>,
     name: String,
     data: serde_json::Value,
     owner: Option<String>,
 ) -> Result<bool, String> {
-    persist::write(
-        &state.root,
-        owner.as_deref().unwrap_or(persist::DEFAULT_OWNER),
-        &name,
-        &data,
-    )
-    .await?;
+    let owner = owner.as_deref().unwrap_or(persist::DEFAULT_OWNER);
+    persist::write(&state.root, owner, &name, &data).await?;
+    if owner == window::OWNER && name == window::SETTINGS {
+        close.set(window::close_to_tray_setting(Some(&data)));
+    }
     Ok(true)
 }
 
@@ -803,6 +802,7 @@ pub fn run() {
             };
             let stored_settings = tauri::async_runtime::block_on(persist::read(&root, "guest", "settings"));
             cache::set_limit_mb(cache::limit_mb_from_settings(stored_settings.as_ref()));
+            app.manage(window::CloseToTray::new(window::close_to_tray_setting(stored_settings.as_ref())));
             if cfg!(target_os = "android") {
                 let images = app.path().app_cache_dir()?.join("images");
                 tauri::async_runtime::spawn_blocking(move || {
