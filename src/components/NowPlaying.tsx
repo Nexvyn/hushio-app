@@ -11,7 +11,8 @@ import { SyncedLyrics } from "./SyncedLyrics";
 import { NowPlayingArtwork } from "./NowPlayingArtwork";
 import { StatsPanel } from "./StatsPanel";
 import { upgradeArtwork } from "../lib/artwork";
-import { platform, setFullScreen } from "../lib/bridge";
+import { platform } from "../lib/bridge";
+import { changeFullScreen } from "../lib/fullScreen";
 import { castFromNowPlaying } from "../lib/cast";
 import { submitSearch } from "../lib/searchActions";
 import { OnArtContext } from "../lib/onArt";
@@ -45,14 +46,6 @@ const MODES = [
   { id: "queue", label: "Queue" },
 ] as const;
 type Mode = (typeof MODES)[number]["id"];
-
-async function changeFullscreen(enabled: boolean) {
-  try {
-    await setFullScreen(enabled);
-  } catch {
-    useUI.getState().toast("Couldn't change full screen", "error");
-  }
-}
 
 function TopSearch() {
   const searchQuery = useUI((state) => state.searchQuery);
@@ -168,7 +161,7 @@ export function NowPlaying() {
       setHintVisible(true);
       hintTimer.current = window.setTimeout(() => setHintVisible(false), ESC_HINT_MS);
       enteredFullscreen.current = !useUI.getState().osFullscreen;
-      if (enteredFullscreen.current) void changeFullscreen(true);
+      if (enteredFullscreen.current) void changeFullScreen(true);
       runRoll(1, rollControls);
       return;
     }
@@ -178,7 +171,7 @@ export function NowPlaying() {
     setHintVisible(false);
     if (enteredFullscreen.current) {
       enteredFullscreen.current = false;
-      void changeFullscreen(false);
+      void changeFullScreen(false);
     }
     runRoll(0, rollControls);
     if (reducedMotion()) {

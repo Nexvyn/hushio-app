@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { CaretRight, type Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { CaretRight, MusicNote, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { thumbArtwork } from "../../lib/artwork";
 import type { Point } from "../../lib/touchGesture";
 import { PhoneIcon } from "./PhoneIcon";
@@ -7,6 +7,14 @@ import { PressRow } from "./PressRow";
 
 function CoverImage({ src }: { src: string }) {
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <span aria-hidden="true" className="grid size-full place-items-center bg-wash text-ink-2">
+        <PhoneIcon icon={MusicNote} />
+      </span>
+    );
+  }
   return (
     <img
       decoding="async"
@@ -14,6 +22,7 @@ function CoverImage({ src }: { src: string }) {
       alt=""
       loading="lazy"
       onLoad={() => setLoaded(true)}
+      onError={() => setFailed(true)}
       className={`size-full object-cover motion-safe:transition-opacity motion-safe:duration-reading ${loaded ? "opacity-100" : "opacity-0"}`}
     />
   );

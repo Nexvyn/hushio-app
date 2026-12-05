@@ -90,7 +90,12 @@ function PlaylistDetailsForm({ playlist, phone, onDone }: FormProps) {
   }
 
   async function removeCover() {
-    await playlistCoverRemove(playlist.id).catch(() => undefined);
+    try {
+      await playlistCoverRemove(playlist.id);
+    } catch (error) {
+      useUI.getState().toast(errorText(error), "error");
+      return;
+    }
     useLibrary.getState().editPlaylist(playlist.id, { coverPath: null });
   }
 

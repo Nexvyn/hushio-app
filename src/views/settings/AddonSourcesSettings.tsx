@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { t } from "../../lib/i18n";
 import { CaretDown, CaretUp, Trash, Plus, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { APP_NAME } from "../../lib/app";
@@ -124,9 +125,16 @@ export function AddonSourcesSettings() {
     });
   };
 
+  const [testingIds, setTestingIds] = useState<readonly string[]>([]);
+
   const test = async (source: AddonSource) => {
-    const health = await testAddon(source);
-    save(setAddonHealth(useSettings.getState().addonSources, source.id, health));
+    setTestingIds((ids) => [...ids, source.id]);
+    try {
+      const health = await testAddon(source);
+      save(setAddonHealth(useSettings.getState().addonSources, source.id, health));
+    } finally {
+      setTestingIds((ids) => ids.filter((id) => id !== source.id));
+    }
   };
 
   const remove = (source: AddonSource) => {
@@ -185,7 +193,9 @@ export function AddonSourcesSettings() {
                     disabled={index === ordered.length - 1}
                     onClick={() => save(moveAddonSource(useSettings.getState().addonSources, source.id, 1))}
                   />
-                  <Button onClick={() => void test(source)}>Test</Button>
+                  <Button disabled={testingIds.includes(source.id)} onClick={() => void test(source)}>
+                    Test
+                  </Button>
                   <IconButton label={`Remove ${source.name}`} icon={Trash} onClick={() => remove(source)} />
                 </span>
               </li>

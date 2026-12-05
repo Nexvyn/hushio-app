@@ -7,7 +7,7 @@ type SwitchProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onChange"> & {
   onCheckedChange: (checked: boolean) => void;
 };
 
-export function Switch({ checked, onCheckedChange, className = "", ...props }: SwitchProps) {
+export function Switch({ checked, onCheckedChange, onClick, className = "", ...props }: SwitchProps) {
   return (
     <button
       type="button"
@@ -17,7 +17,10 @@ export function Switch({ checked, onCheckedChange, className = "", ...props }: S
         checked ? "bg-ink-1" : "bg-ink-1/[0.5]"
       } ${className}`}
       {...props}
-      onClick={() => onCheckedChange(!checked)}
+      onClick={(event) => {
+        onClick?.(event);
+        onCheckedChange(!checked);
+      }}
     >
       <motion.span
         aria-hidden="true"

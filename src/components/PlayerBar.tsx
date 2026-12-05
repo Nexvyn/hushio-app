@@ -12,7 +12,7 @@ import { OutputDeviceButton } from "./OutputDeviceButton";
 import { LikeButton } from "./LikeButton";
 import { PlaybackControls, TransportButton } from "./PlaybackControls";
 import { PipButton } from "../pip/PipButton";
-import { setFullScreen } from "../lib/bridge";
+import { changeFullScreen } from "../lib/fullScreen";
 import { thumbArtwork } from "../lib/artwork";
 import { sleepMenuItems, sleepStatus } from "../lib/sleepActions";
 import { formatSleepLeft } from "../lib/sleepTimer";
@@ -203,7 +203,7 @@ function FullScreenButton() {
       label={t("player.fullScreen")}
       icon={CornersOut}
       pressed={osFullscreen}
-      onClick={() => void setFullScreen(!osFullscreen)}
+      onClick={() => void changeFullScreen(!osFullscreen)}
     />
   );
 }
