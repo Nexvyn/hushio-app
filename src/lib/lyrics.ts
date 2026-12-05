@@ -53,11 +53,6 @@ export function prefetchLyrics(track: Track): void {
   void requestLyrics(track, track.duration ?? 0);
 }
 
-export function replaceLyrics(trackId: string, result: LyricsResult): void {
-  retryAfter.delete(trackId);
-  cache.set(trackId, Promise.resolve(result));
-}
-
 export function forgetLyrics(trackId: string): void {
   retryAfter.delete(trackId);
   cache.delete(trackId);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rackLayout, rackNeighbours, rackSlotShown, rackSpan, rackStyle, rubberBandPosition, snapDirection } from "./vinylRack";
+import { rackLayout, rackNeighbours, rackSpan, rackStyle, rubberBandPosition, snapDirection } from "./vinylRack";
 import type { Track } from "../types";
 
 const track = (id: string): Track => ({ id, title: `Track ${id}`, artist: "A", thumb: null });
@@ -43,16 +43,6 @@ describe("rackLayout", () => {
     expect(layout.keys[2].opacity).toBe(0.55);
   });
 
-  it("hides a side cover whose size would fall below 96px", () => {
-    const narrow = rackLayout(200);
-    expect(rackSlotShown(narrow, -1)).toBe(false);
-    expect(rackSlotShown(narrow, -2)).toBe(false);
-    expect(rackSlotShown(narrow, 1)).toBe(false);
-    expect(rackSlotShown(narrow, 0)).toBe(true);
-    const wide = rackLayout(640);
-    expect(rackSlotShown(wide, -2)).toBe(true);
-    expect(rackSlotShown(wide, 1)).toBe(true);
-  });
 });
 
 describe("rackStyle", () => {

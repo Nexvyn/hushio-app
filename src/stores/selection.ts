@@ -45,7 +45,3 @@ export const useSelection = create<SelectionState>()((set) => ({
   clear: (listId) =>
     set((state) => (state.lists[listId] ? { lists: { ...state.lists, [listId]: undefined } } : state)),
 }));
-
-export function selectedIn(listId: string): string[] {
-  return useSelection.getState().lists[listId]?.ids ?? [];
-}

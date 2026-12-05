@@ -6,7 +6,6 @@ export type RackSlot = (typeof RACK_SLOTS)[number];
 const SLOT_FRACTION = 0.6;
 const SNAP_DISTANCE = 0.35;
 const FLICK_VELOCITY = 0.6;
-export const DRAG_START_PX = 6;
 const RUBBER_C = 0.55;
 
 const CENTRE_MAX = 420;
@@ -17,7 +16,6 @@ const ROTATE_DEG = 42;
 const PERSPECTIVE_PX = 1200;
 const NEAR_STRIP_PX = 70;
 const FAR_STRIP_PX = 40;
-const MIN_SIDE_PX = 96;
 
 type Keyframe = { x: number; scale: number; rotate: number; opacity: number; brightness: number; depth: number };
 export type RackLayout = { centre: number; keys: [Keyframe, Keyframe, Keyframe] };
@@ -131,8 +129,3 @@ export function slotPixels(rackWidth: number): number {
   return rackWidth * SLOT_FRACTION;
 }
 
-export function rackSlotShown(layout: RackLayout, slot: RackSlot): boolean {
-  if (slot === 0) return true;
-  const scale = Math.abs(slot) === 1 ? NEAR_SCALE : FAR_SCALE;
-  return layout.centre * scale >= MIN_SIDE_PX;
-}

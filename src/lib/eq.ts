@@ -1,5 +1,4 @@
 export const EQ_BANDS_HZ = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000] as const;
-export const EQ_BAND_LABELS = ["32", "64", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"] as const;
 export const EQ_RANGE = 12;
 const EQ_H = 160;
 const EQ_THUMB = 16;

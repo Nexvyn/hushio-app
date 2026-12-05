@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyRotation, dayBucket, daySeed, seededUnit } from "./seeded";
+import { dailyRotation, dayBucket, daySeed } from "./seeded";
 
 const DAY_MS = 86_400_000;
 
@@ -20,17 +20,6 @@ describe("daySeed", () => {
 
     expect(daySeed(morning)).toBe(daySeed(night));
     expect(daySeed(nextDay)).not.toBe(daySeed(morning));
-  });
-});
-
-describe("seededUnit", () => {
-  it("repeats for the same key and seed and stays in [0, 1)", () => {
-    const value = seededUnit("artist-1", 42);
-
-    expect(seededUnit("artist-1", 42)).toBe(value);
-    expect(value).toBeGreaterThanOrEqual(0);
-    expect(value).toBeLessThan(1);
-    expect(seededUnit("artist-2", 42)).not.toBe(value);
   });
 });
 

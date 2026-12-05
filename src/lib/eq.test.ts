@@ -5,7 +5,6 @@ import {
   clampEqGain,
   cleanPresetName,
   deleteEqPreset,
-  EQ_BAND_LABELS,
   EQ_BANDS_HZ,
   EQ_PRESET_LIMIT,
   EQ_PRESETS,
@@ -67,9 +66,8 @@ describe("gains", () => {
     expect(clampEqGain(Number.POSITIVE_INFINITY)).toBe(0);
   });
 
-  it("uses the 10 PRD centre frequencies and their short labels", () => {
+  it("uses the 10 PRD centre frequencies", () => {
     expect(EQ_BANDS_HZ).toEqual([32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]);
-    expect(EQ_BAND_LABELS).toEqual(["32", "64", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]);
   });
 
   it("clamps the knob position at the board edges", () => {
