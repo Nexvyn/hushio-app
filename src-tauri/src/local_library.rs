@@ -227,9 +227,13 @@ pub fn title_from_file(file_name: &str) -> (Option<String>, String) {
     };
     let cleaned = stem.replace('_', " ");
     let stem = cleaned.trim();
-    if let Some((index, separator)) = stem.char_indices().find(|(_, c)| *c == '-' || *c == '–') {
+    let split = [" - ", " – "]
+        .iter()
+        .filter_map(|separator| stem.find(*separator).map(|index| (index, separator.len())))
+        .min_by_key(|(index, _)| *index);
+    if let Some((index, width)) = split {
         let artist = stem[..index].trim();
-        let title = stem[index + separator.len_utf8()..].trim();
+        let title = stem[index + width..].trim();
         if !artist.is_empty() && !title.is_empty() {
             return (Some(artist.to_string()), title.to_string());
         }

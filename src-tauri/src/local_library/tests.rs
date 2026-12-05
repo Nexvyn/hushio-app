@@ -82,6 +82,15 @@ fn title_from_file_splits_artist_and_title() {
 }
 
 #[test]
+fn title_from_file_keeps_hyphens_inside_words() {
+    assert_eq!(title_from_file("Mid-Night.mp3"), (None, "Mid-Night".to_string()));
+    assert_eq!(
+        title_from_file("Jay-Z - Song.mp3"),
+        (Some("Jay-Z".to_string()), "Song".to_string())
+    );
+}
+
+#[test]
 fn non_music_rules_match_paths_and_names() {
     assert!(is_non_music("Recordings\\take.m4a", "take.m4a"));
     assert!(is_non_music("WhatsApp Voice Notes/clip.opus", "clip.opus"));
