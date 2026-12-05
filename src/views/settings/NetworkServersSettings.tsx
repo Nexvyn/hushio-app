@@ -183,9 +183,9 @@ export function NetworkServersSettings() {
               {draft.kind === "webDav" && field(t("network.address"), <input type="url" value={draft.url} placeholder="https://box.example/dav" onChange={(event) => setDraft({ ...draft, url: event.target.value })} className={FIELD} />)}
               {draft.kind === "smb" && (
                 <div className="grid gap-3 sm:grid-cols-3">
-                  {field("Host", <input type="text" value={draft.host} placeholder="192.168.1.10" onChange={(event) => setDraft({ ...draft, host: event.target.value })} className={FIELD} />)}
-                  {field("Share", <input type="text" value={draft.share} placeholder="music" onChange={(event) => setDraft({ ...draft, share: event.target.value })} className={FIELD} />)}
-                  {field("Folder", <input type="text" value={draft.path} placeholder="Albums" onChange={(event) => setDraft({ ...draft, path: event.target.value })} className={FIELD} />)}
+                  {field(t("network.host"), <input type="text" value={draft.host} placeholder="192.168.1.10" onChange={(event) => setDraft({ ...draft, host: event.target.value })} className={FIELD} />)}
+                  {field(t("network.share"), <input type="text" value={draft.share} placeholder="music" onChange={(event) => setDraft({ ...draft, share: event.target.value })} className={FIELD} />)}
+                  {field(t("network.folder"),<input type="text" value={draft.path} placeholder="Albums" onChange={(event) => setDraft({ ...draft, path: event.target.value })} className={FIELD} />)}
                 </div>
               )}
               {draft.kind === "subsonic" && (

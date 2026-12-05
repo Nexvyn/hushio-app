@@ -86,11 +86,18 @@ describe("NetworkServersSettings music server form", () => {
     expect(await screen.findByText("Couldn't connect. Wrong username or password.")).toBeTruthy();
   });
 
-  it("warns that plain http sends the password hash without encryption", () => {
+  it("warns under the address when the server address is plain http", () => {
     render(<NetworkServersSettings />);
     openForm();
     fill("Server address", "http://192.168.1.5:4533");
-    expect(screen.getByText(/sent as a hash without encryption/)).toBeTruthy();
+    expect(screen.getByText("This address isn't encrypted. Your login token can be read on this network.")).toBeTruthy();
+  });
+
+  it("does not show the plain http warning for an https address", () => {
+    render(<NetworkServersSettings />);
+    openForm();
+    fill("Server address", "https://music.example");
+    expect(screen.queryByText(/isn't encrypted/)).toBeNull();
   });
 
   it("saves without the password in the persisted store or local storage", async () => {

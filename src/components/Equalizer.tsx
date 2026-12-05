@@ -524,7 +524,7 @@ function Transport() {
     <div className="flex items-center gap-4">
       <button
         type="button"
-        aria-label={playing ? "Pause" : "Play"}
+        aria-label={playing ? t("playback.pause") : t("playback.play")}
         disabled={!track}
         onClick={() => toggle()}
         className="grid shrink-0 place-items-center bg-ink-1 text-[rgb(var(--base))] disabled:opacity-40 motion-safe:transition-transform motion-safe:active:scale-95"
@@ -605,7 +605,7 @@ export function Equalizer() {
           <NowCover thumb={track?.thumb ?? null} />
           <div className="min-w-0">
             <p className="truncate font-medium text-ink-1" style={{ fontSize: "clamp(15px, 2cqi, 20px)" }}>
-              {track?.title ?? "Nothing playing"}
+              {track?.title ?? t("playback.nothingPlaying")}
             </p>
             <p className="truncate text-ink-2" style={{ fontSize: "clamp(13px, 1.7cqi, 17px)" }}>
               {track?.artist ?? "Start a song to hear the change"}

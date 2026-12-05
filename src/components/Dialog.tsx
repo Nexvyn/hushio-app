@@ -126,7 +126,7 @@ function DialogFrame({ request, sheet, failure, panelRef, inputRef, onConfirm, o
                   : "bg-accent text-on-accent"
             }`}
           >
-            {request.confirmLabel ?? (request.danger ? "Delete" : "Confirm")}
+            {request.confirmLabel ?? (request.danger ? t("dialog.delete") : t("dialog.confirm"))}
           </button>
         </div>
       </motion.div>

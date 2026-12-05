@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+
 export type JournalEntry = {
   track: { id: string; title: string; artist: string; thumb: string | null };
   at: number;
@@ -141,7 +143,7 @@ const monthFormat = (year: number, month0: number, options: Intl.DateTimeFormatO
 export function periodLabel(period: ReplayPeriod, now: Date, months: string[]): string {
   switch (period) {
     case "week":
-      return "The last seven days";
+      return t("replay.lastSevenDays");
     case "month":
       return monthFormat(now.getFullYear(), now.getMonth(), { month: "long", year: "numeric" });
     case "lastMonth":
@@ -219,6 +221,6 @@ function sortByMs<T extends { ms: number }>(rows: T[]): T[] {
 }
 
 export function replayEmptyMessage(period: ReplayPeriod): string {
-  if (period === "week") return "Your week fills in as you listen. Play a few different songs and they will show up here.";
-  return "Play at least three different songs and Replay fills in with what you actually listen to.";
+  if (period === "week") return t("replay.emptyWeek");
+  return t("replay.emptyDefault");
 }

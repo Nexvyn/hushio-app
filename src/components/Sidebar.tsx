@@ -53,11 +53,9 @@ const VIEW_OPTIONS: Record<SidebarLayout, { labelKey: TKey; icon: PhosphorIcon }
   grid: { labelKey: "view.grid", icon: SquaresFour },
 };
 
-const SINGLE_SUBTITLE: Record<SingleRow, string> = {
-  liked: "",
-  spotify: "Connect your playlists",
-  downloads: "",
-  local: "On this device",
+const SINGLE_SUBTITLE: Partial<Record<SingleRow, TKey>> = {
+  spotify: "sidebar.connectPlaylists",
+  local: "sidebar.onDevice",
 };
 
 type RowInfo = { title: string; subtitle: string; view: View; icon: PhosphorIcon; thumb: string | null; round: boolean };
@@ -72,7 +70,8 @@ function describe(entry: RowEntry, counts: RowCounts, failed: FailedCovers): Row
   switch (entry.kind) {
     case "single": {
       const info = SINGLE_INFO[entry.single];
-      let subtitle = SINGLE_SUBTITLE[entry.single];
+      const subtitleKey = SINGLE_SUBTITLE[entry.single];
+      let subtitle = subtitleKey ? t(subtitleKey) : "";
       if (entry.single === "liked") subtitle = plural(counts.liked, "song", "songs");
       if (entry.single === "downloads") subtitle = plural(counts.downloaded, "song", "songs");
       return { title: t(info.labelKey), subtitle, view: info.view, icon: info.icon, thumb: null, round: false };
@@ -360,9 +359,9 @@ export function Sidebar({ mode = "full" }: { mode?: SidebarMode }) {
               <button
                 type="button"
                 onClick={() => setLibraryCollapsed(!libraryCollapsed)}
-                aria-label={rail ? "Expand your library" : "Collapse your library"}
+                aria-label={rail ? t("sidebar.expandLibrary") : t("sidebar.collapseLibrary")}
                 aria-expanded={!rail}
-                title={rail ? "Expand your library" : "Collapse your library"}
+                title={rail ? t("sidebar.expandLibrary") : t("sidebar.collapseLibrary")}
                 className={ICON_BUTTON}
               >
                 <Icon icon={rail ? CaretRight : CaretLeft} />

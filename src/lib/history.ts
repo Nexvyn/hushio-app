@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import type { JournalEntry } from "./replay";
 import type { Track } from "../types";
 
@@ -12,8 +13,8 @@ function dayKey(date: Date): string {
 }
 
 function labelFor(key: string, date: Date, today: string, yesterday: string): string {
-  if (key === today) return "Today";
-  if (key === yesterday) return "Yesterday";
+  if (key === today) return t("history.today");
+  if (key === yesterday) return t("history.yesterday");
   return date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 }
 
