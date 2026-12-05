@@ -108,8 +108,9 @@ pub async fn erase_revoke(
 
 #[tauri::command]
 pub fn erase_keyring(google: State<'_, Arc<GoogleAuth>>, tv: State<'_, Arc<Innertube>>) -> Result<(), String> {
-    google.forget();
-    tv.forget()
+    let google_result = google.forget();
+    let tv_result = tv.forget();
+    google_result.and(tv_result)
 }
 
 #[tauri::command]

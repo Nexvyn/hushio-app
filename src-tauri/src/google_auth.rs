@@ -174,9 +174,9 @@ impl Browser for SystemBrowser {
 
     fn await_redirect(&self) -> RedirectFuture<'_> {
         Box::pin(async {
-            crate::android::await_sign_in_redirect()
-                .await
-                .map_err(|_| MSG_CANCELLED.to_owned())
+            crate::android::await_sign_in_redirect().await.map_err(|error| {
+                if error.contains("cancelled") { MSG_CANCELLED } else { MSG_DIDNT_COMPLETE }.to_owned()
+            })
         })
     }
 }
@@ -515,7 +515,7 @@ impl GoogleAuth {
             }
             Access::Retry => Resume::Retry,
             Access::Rejected => {
-                self.forget();
+                let _ = self.forget();
                 Resume::SignedOut(self.account())
             }
         }
@@ -691,15 +691,15 @@ impl GoogleAuth {
         self.store.write(&raw)
     }
 
-    pub fn forget(&self) {
+    pub fn forget(&self) -> Result<(), String> {
         {
             let mut inner = self.lock();
             inner.session = None;
             inner.reconnect = false;
         }
-        if let Err(error) = self.store.clear() {
+        self.store.clear().inspect_err(|error| {
             tracing::warn!(%error, "could not delete the stored Google sign-in");
-        }
+        })
     }
 
     pub async fn youtube_token(&self, force: bool) -> Result<String, TokenError> {
@@ -712,7 +712,7 @@ impl GoogleAuth {
             Access::Token(token) => Ok(token),
             Access::Retry => Err(TokenError::Retry),
             Access::Rejected => {
-                self.forget();
+                let _ = self.forget();
                 Err(TokenError::SignedOut)
             }
         }
@@ -745,7 +745,7 @@ impl GoogleAuth {
                 .post_form(&self.config.revoke_url, &[("token", refresh_token.as_str())])
                 .await;
         }
-        self.forget();
+        let _ = self.forget();
         self.account()
     }
 }
