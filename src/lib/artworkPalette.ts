@@ -156,6 +156,10 @@ export class LruCache<K, V> {
     return this.entries.has(key);
   }
 
+  delete(key: K): void {
+    this.entries.delete(key);
+  }
+
   get(key: K): V | undefined {
     if (!this.entries.has(key)) return undefined;
     const value = this.entries.get(key) as V;
@@ -174,12 +178,21 @@ export class LruCache<K, V> {
   }
 }
 
+const IMAGE_TIMEOUT_MS = 8000;
+
 function loadImage(url: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const image = new Image();
+    const timer = setTimeout(() => resolve(null), IMAGE_TIMEOUT_MS);
     image.crossOrigin = "anonymous";
-    image.onload = () => resolve(image);
-    image.onerror = () => resolve(null);
+    image.onload = () => {
+      clearTimeout(timer);
+      resolve(image);
+    };
+    image.onerror = () => {
+      clearTimeout(timer);
+      resolve(null);
+    };
     image.src = url;
   });
 }
@@ -208,7 +221,10 @@ export function ambientFor(url: string): Promise<AmbientPair> {
   if (!url) return Promise.resolve(AMBIENT_FALLBACK);
   const cached = cache.get(url);
   if (cached) return cached;
-  const pending = readAmbient(url);
+  const pending = readAmbient(url).then((pair) => {
+    if (pair === AMBIENT_FALLBACK) cache.delete(url);
+    return pair;
+  });
   cache.set(url, pending);
   return pending;
 }

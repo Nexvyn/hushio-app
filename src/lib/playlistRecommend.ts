@@ -1,9 +1,12 @@
 import type { Track } from "../types";
 import { exclusionsFor, fetchSuggestions } from "./autoplay";
+import { onMemoryTrim } from "./memoryTrim";
 
 export const RECOMMEND_LIMIT = 10;
 const SEED_COUNT = 3;
+const SESSION_LIMIT = 50;
 const sessionCache = new Map<string, Track[]>();
+onMemoryTrim(() => sessionCache.clear());
 
 export function recommendationSeeds(tracks: readonly Track[], round = 0): string[] {
   if (tracks.length === 0) return [];
@@ -22,7 +25,12 @@ export function cachedRecommendations(playlistId: string): Track[] | undefined {
 }
 
 export function storeRecommendations(playlistId: string, rows: Track[]): void {
+  sessionCache.delete(playlistId);
   sessionCache.set(playlistId, rows);
+  if (sessionCache.size > SESSION_LIMIT) {
+    const oldest = sessionCache.keys().next().value;
+    if (oldest !== undefined) sessionCache.delete(oldest);
+  }
 }
 
 export function resetRecommendationCache(): void {
