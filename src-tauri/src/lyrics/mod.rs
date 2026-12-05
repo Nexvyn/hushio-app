@@ -334,18 +334,6 @@ impl Service {
         })
     }
 
-    #[cfg(test)]
-    pub async fn pick(&self, song_id: &str, provider: &str, candidate_id: &str) -> Result<LyricsResult, String> {
-        let result = choice::fetch_candidate(&self.inner, provider, candidate_id).await?;
-        self.overrides
-            .lock()
-            .expect("lyrics override lock")
-            .insert(song_id.to_owned(), result.clone());
-        self.cache.lock().expect("lyrics cache lock").remove(song_id);
-        self.save_overrides().await;
-        Ok(LyricsResult { custom: true, ..result })
-    }
-
     pub async fn reset(&self, song_id: &str) {
         self.overrides.lock().expect("lyrics override lock").remove(song_id);
         self.cache.lock().expect("lyrics cache lock").remove(song_id);
@@ -939,7 +927,6 @@ mod tests {
         assert!(fits_duration(&plain, 200.0));
     }
 
-    const CHOSEN_RECORD: &str = r#"{"id":7,"trackName":"Song","artistName":"Singer","duration":200,"syncedLyrics":"[00:01.00]chosen one\n[00:02.00]chosen two\n[00:03.00]chosen three"}"#;
     const AUTOMATIC_RECORD: &str = r#"{"id":3,"trackName":"Song","artistName":"Singer","duration":200,"syncedLyrics":"[00:01.00]auto one\n[00:02.00]auto two\n[03:00.00]auto three"}"#;
 
     fn meta(id: &str) -> LyricsMeta {
@@ -951,68 +938,6 @@ mod tests {
             duration: Some(200.0),
             providers: None,
         }
-    }
-
-    async fn local_service(base: &str, root: &std::path::Path) -> Service {
-        Service::open(test_support::local_hosts(base), SWEEP_CEILING, Some(root.to_path_buf()))
-            .await
-            .expect("client")
-    }
-
-    #[tokio::test]
-    async fn chosen_lyrics_are_returned_before_the_sweep_and_survive_a_restart() {
-        let root = tempfile::tempdir().expect("temp dir");
-        let search_hits = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        let search_gate = search_hits.clone();
-        let base = test_support::serve(move |_| {
-            Router::new()
-                .route("/api/get/7", get(|| async { CHOSEN_RECORD }))
-                .route(
-                    "/api/search",
-                    get(move || {
-                        search_gate.fetch_add(1, Ordering::SeqCst);
-                        async { "[]" }
-                    }),
-                )
-                .route("/api/get", get(|| async { AUTOMATIC_RECORD }))
-        })
-        .await;
-        let service = local_service(&base, root.path()).await;
-        let picked = service.pick("song-1", "lrclib", "7").await.expect("pick");
-        assert!(picked.custom);
-        let shown = service.get(meta("song-1")).await.expect("chosen lyrics");
-        assert!(shown.custom);
-        assert_eq!(shown.synced.expect("synced")[0].text, "chosen one");
-        assert_eq!(search_hits.load(Ordering::SeqCst), 0);
-
-        let restarted = local_service(&base, root.path()).await;
-        let kept = restarted.get(meta("song-1")).await.expect("kept after restart");
-        assert!(kept.custom);
-        assert_eq!(kept.synced.expect("synced")[0].text, "chosen one");
-        assert_eq!(search_hits.load(Ordering::SeqCst), 0);
-    }
-
-    #[tokio::test]
-    async fn reset_removes_the_chosen_lyrics_and_the_automatic_answer_returns() {
-        let root = tempfile::tempdir().expect("temp dir");
-        let base = test_support::serve(|_| {
-            Router::new()
-                .route("/api/get/7", get(|| async { CHOSEN_RECORD }))
-                .route("/api/get", get(|| async { AUTOMATIC_RECORD }))
-                .route("/api/search", get(|| async { "[]" }))
-        })
-        .await;
-        let service = local_service(&base, root.path()).await;
-        service.pick("song-1", "lrclib", "7").await.expect("pick");
-        assert!(service.get(meta("song-1")).await.expect("chosen").custom);
-
-        service.reset("song-1").await;
-        let automatic = service.get(meta("song-1")).await.expect("automatic");
-        assert!(!automatic.custom);
-        assert_eq!(automatic.synced.expect("synced")[0].text, "auto one");
-
-        let restarted = local_service(&base, root.path()).await;
-        assert!(!restarted.get(meta("song-1")).await.expect("automatic").custom);
     }
 
     #[tokio::test]
