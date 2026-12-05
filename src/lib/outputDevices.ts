@@ -116,8 +116,8 @@ export function audioOutputWatch(deps: Pick<OutputWatchDeps, "isPlaying" | "paus
   };
 }
 
-export function startOutputWatch(deps: OutputWatchDeps): void {
-  if (!navigator.mediaDevices) return;
+export function startOutputWatch(deps: OutputWatchDeps): () => void {
+  if (!navigator.mediaDevices) return () => undefined;
   let previous: OutputDevice[] | null = null;
   let lastAddedGroup: string | undefined;
 
@@ -145,5 +145,7 @@ export function startOutputWatch(deps: OutputWatchDeps): void {
 
   const run = () => check().catch((error: unknown) => console.warn(`[hushio] output check failed: ${String(error)}`));
   void run();
-  navigator.mediaDevices.addEventListener("devicechange", () => void run());
+  const onDeviceChange = () => void run();
+  navigator.mediaDevices.addEventListener("devicechange", onDeviceChange);
+  return () => navigator.mediaDevices.removeEventListener("devicechange", onDeviceChange);
 }

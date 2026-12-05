@@ -251,13 +251,19 @@ export type BackGestureHandlers = {
 };
 
 export async function listenBackGesture(handlers: BackGestureHandlers): Promise<() => void> {
-  const stops = await Promise.all([
+  const results = await Promise.allSettled([
     listenPlayerEvent<{ progress: number; swipeEdge: "left" | "right" }>("back-progress", ({ progress, swipeEdge }) =>
       handlers.onProgress(progress, swipeEdge),
     ),
     listenPlayerEvent<Record<string, never>>("back-cancel", () => handlers.onCancel()),
     listenPlayerEvent<Record<string, never>>("back-commit", () => handlers.onCommit()),
   ]);
+  const stops = results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
+  const failed = results.find((result): result is PromiseRejectedResult => result.status === "rejected");
+  if (failed) {
+    stops.forEach((stop) => stop());
+    throw failed.reason;
+  }
   return () => stops.forEach((stop) => stop());
 }
 

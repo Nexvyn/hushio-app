@@ -30,7 +30,7 @@ export function FileDrop() {
     }).then((unlisten) => {
       if (active) stop = unlisten;
       else unlisten();
-    });
+    }).catch((error: unknown) => console.warn(`[hushio] file drop unavailable: ${String(error)}`));
     return () => {
       active = false;
       stop?.();

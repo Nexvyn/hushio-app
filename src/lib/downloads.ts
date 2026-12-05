@@ -293,7 +293,11 @@ export async function listenForDownloadProgress(): Promise<() => void> {
   const stopNetwork = subscribeNetworkType(handleNetworkChange);
   const stopSettings = useSettings.subscribe(releaseWaitingDownloads);
   releaseWaitingDownloads();
-  const unlisten = await listenDownloadEvents(handleDownloadEvent);
+  const unlisten = await listenDownloadEvents(handleDownloadEvent).catch((error: unknown) => {
+    stopNetwork();
+    stopSettings();
+    throw error;
+  });
   return () => {
     stopNetwork();
     stopSettings();

@@ -45,8 +45,9 @@ function mountPip() {
 }
 if (platform === "macos") {
   const onOutput = audioOutputWatch({ isPlaying: () => usePlayer.getState().playing, pause });
-  void listenAudioOutputChanged(onOutput);
-  void audioOutputState().then(onOutput);
+  const logOutputError = (error: unknown) => console.warn(`[hushio] audio output watch unavailable: ${String(error)}`);
+  void listenAudioOutputChanged(onOutput).catch(logOutputError);
+  void audioOutputState().then(onOutput).catch(logOutputError);
 }
 
 function mountMain() {

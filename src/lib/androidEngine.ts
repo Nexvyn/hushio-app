@@ -303,7 +303,7 @@ export function startAndroidEngine(dispatch: (type: MediaEvent | "ended") => voi
     if (document.visibilityState === "visible") void syncNativeState();
   });
   subscribe<unknown>("player-ended", () => dispatch("ended"));
-  subscribe<PlayerAction>("player-action", (event) => void handlePlayerAction(event.action));
+  subscribe<PlayerAction>("player-action", (event) => void handlePlayerAction(event.action).catch(report("player action")));
   subscribe<BrowsePick>("player-browse-pick", (event) => void playBrowsePick(event));
   subscribe<TrackChanged>("player-track-changed", (event) => {
     syncNativeTrack(event).catch(report("track sync"));
