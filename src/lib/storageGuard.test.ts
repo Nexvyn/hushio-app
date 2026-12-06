@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fs, SRC_DIR } from "./testFiles";
 
 const WEBVIEW_STORAGE = /\b(localStorage|sessionStorage|indexedDB|openDatabase)\b|\bcaches\.|\bdocument\.cookie\b|\bnavigator\.storage\b/;
-const ALLOWED = new Set(["lib/streamTrace.ts"]);
+const ALLOWED = new Set<string>();
 
 function sourceFiles(dir: string): string[] {
   return fs.readdirSync(dir).flatMap((name) => {

@@ -93,7 +93,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  localStorage.removeItem("hushio.debugStream");
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -124,7 +124,7 @@ describe("track menu (PRD 32.10.1 A)", () => {
   it("shows Copy log only when the debug stream flag is on", () => {
     expect(labelsOf(trackMenuItems(song))).not.toContain("Copy log");
 
-    localStorage.setItem("hushio.debugStream", "1");
+    vi.stubEnv("VITE_STREAM_TRACE", "1");
 
     expect(labelsOf(trackMenuItems(song))).toContain("Copy log");
   });

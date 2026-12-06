@@ -1,13 +1,7 @@
-const FLAG = "hushio.debugStream";
-
 let origin = 0;
 
 export function traceOn(): boolean {
-  try {
-    return localStorage.getItem(FLAG) === "1";
-  } catch {
-    return false;
-  }
+  return import.meta.env.VITE_STREAM_TRACE === "1";
 }
 
 export function traceMark(label: string, detail = ""): void {
