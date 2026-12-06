@@ -45,9 +45,6 @@
   animation: bt-fade-in var(--dur-fade) var(--ease-out) both;
 }
 
-.animate-pop-in {
-  animation: bt-pop-in var(--dur-swap) var(--ease-out) both;
-}
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -85,10 +82,6 @@
   width: 60%;
   background: linear-gradient(90deg, transparent, var(--sheen) 50%, transparent);
   animation: bt-sheen var(--dur-sheen) var(--ease-in-out) infinite;
-}
-
-.bt-ambient-in {
-  animation: bt-fade-in var(--dur-settle) var(--ease-out) both;
 }
 
 @keyframes bt-page-in {

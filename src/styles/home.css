@@ -15,11 +15,6 @@
 .home-shelf-skeleton-line { display: block; width: 100%; height: 14px; margin-top: 8px; border-radius: 4px; background: rgb(var(--wash)); }
 .home-shelf-skeleton-line-short { width: 60%; margin-top: 6px; }
 .home-feed-footer p { margin-bottom: 12px; }
-.home-loading { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.home-loading-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-@media (prefers-reduced-motion: no-preference) {
-  :root:not(.reduce-motion) .home-loading-dot { animation: bt-fade-in var(--dur-spin) ease-in-out infinite alternate; }
-}
 @media (max-width: 700px) { .home-sections { margin-top: 12px; gap: 28px; } }
 .shelf-row { scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
 .shelf-row > * { scroll-snap-align: start; scroll-snap-stop: normal; }

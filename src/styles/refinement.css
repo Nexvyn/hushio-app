@@ -11,7 +11,6 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   :root:not(.reduce-motion) .social-panel { animation: bt-page-in var(--dur-pageIn) var(--ease-out) both; }
   :root:not(.reduce-motion) .social-track { transition: background-color var(--dur-quick) var(--ease-out); }
-  :root:not(.reduce-motion) .social-tabs > button { transition: color var(--dur-quick) var(--ease-out); }
 }
 
 @supports (backdrop-filter: blur(16px)) {
