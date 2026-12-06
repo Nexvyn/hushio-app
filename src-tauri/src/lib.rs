@@ -149,6 +149,11 @@ async fn persist_read(
 }
 
 #[tauri::command]
+fn persist_corrupt_list(state: State<'_, DataPaths>) -> Vec<persist::CorruptCopy> {
+    persist::list_corrupt(&state.root, persist::DEFAULT_OWNER)
+}
+
+#[tauri::command]
 async fn persist_write(
     state: State<'_, DataPaths>,
     close: State<'_, window::CloseToTray>,
@@ -933,6 +938,7 @@ pub fn run() {
             audio_output::audio_output_state,
             persist_read,
             persist_write,
+            persist_corrupt_list,
             import_read::import_read_text,
             menu::menu_set_playback_state,
             stream_proxy_port,

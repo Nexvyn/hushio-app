@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use serde::Serialize;
 use serde_json::Value;
 use tokio::io::AsyncWriteExt;
 
@@ -17,6 +18,33 @@ const READ_BACKOFF_MS: [u64; 3] = [50, 100, 200];
 const KEPT_CORRUPT_COPIES: usize = 3;
 const DIGITS: &[u8; 36] = b"0123456789abcdefghijklmnopqrstuvwxyz";
 static UNREADABLE: LazyLock<Mutex<HashSet<PathBuf>>> = LazyLock::new(Mutex::default);
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CorruptCopy {
+    pub name: String,
+    pub at_ms: u128,
+}
+
+pub fn list_corrupt(root: &Path, owner: &str) -> Vec<CorruptCopy> {
+    let dir = root.join("data").join(sanitize(owner, DEFAULT_OWNER));
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut copies: Vec<CorruptCopy> = entries
+        .filter_map(|entry| entry.ok())
+        .filter_map(|entry| {
+            let file_name = entry.file_name().into_string().ok()?;
+            let (name, millis) = file_name.split_once(".json.corrupt-")?;
+            let at_ms = millis.parse::<u128>().ok()?;
+            Some(CorruptCopy {
+                name: name.to_string(),
+                at_ms,
+            })
+        })
+        .collect();
+    copies.sort_by(|a, b| b.at_ms.cmp(&a.at_ms).then_with(|| a.name.cmp(&b.name)));
+    copies
+}
 
 pub fn store_path(root: &Path, owner: &str, name: &str) -> PathBuf {
     root.join("data")
@@ -679,6 +707,33 @@ mod tests {
             read(root.path(), "guest", "player").await,
             Some(json!({ "volume": 0.9 }))
         );
+    }
+
+    #[test]
+    fn corrupt_listing_returns_names_and_times_newest_first() {
+        let root = temp_root();
+        let dir = root.path().join("data").join("guest");
+        std::fs::create_dir_all(&dir).expect("dirs");
+        std::fs::write(dir.join("player.json.corrupt-100"), b"old").expect("old");
+        std::fs::write(dir.join("library.json.corrupt-300"), b"new").expect("new");
+        std::fs::write(dir.join("player.json"), b"{}").expect("live");
+        std::fs::write(dir.join("player.json.unread-900"), b"copy").expect("unread");
+        std::fs::write(dir.join("odd.json.corrupt-soon"), b"bad").expect("bad");
+        std::fs::create_dir_all(root.path().join("data").join("1234567890")).expect("other");
+        std::fs::write(
+            root.path().join("data").join("1234567890").join("x.json.corrupt-5"),
+            b"other",
+        )
+        .expect("other copy");
+
+        assert_eq!(
+            list_corrupt(root.path(), "guest"),
+            vec![
+                CorruptCopy { name: "library".into(), at_ms: 300 },
+                CorruptCopy { name: "player".into(), at_ms: 100 },
+            ]
+        );
+        assert_eq!(list_corrupt(root.path(), "missing").len(), 0);
     }
 
     #[tokio::test]

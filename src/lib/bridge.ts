@@ -9,6 +9,7 @@ import type { PipCommand, PipSnapshot } from "../pip/types";
 import type { PlayerQueueItem, PlayerSnapshot } from "./androidPlayback";
 import type { LaunchPayload } from "./launchLink";
 import type { AudioOutputState } from "./outputDevices";
+import type { CorruptCopy } from "./corruptStore";
 import type { JournalEntry, ReplayData } from "./replay";
 import type { DesktopScheme } from "./theme";
 import type { UpdateState } from "./updates";
@@ -92,6 +93,10 @@ export function persistRead<T>(name: string, owner: string): Promise<T | null> {
 
 export function persistWrite(name: string, data: unknown, owner: string): Promise<boolean> {
   return call<boolean>("persist_write", { name, data, owner });
+}
+
+export function persistCorruptList(): Promise<CorruptCopy[]> {
+  return call<CorruptCopy[]>("persist_corrupt_list");
 }
 
 export function readImportText(path: string): Promise<string> {

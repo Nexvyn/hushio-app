@@ -23,6 +23,7 @@ import { TopBar } from "./components/TopBar";
 import { platform, watchFullScreen } from "./lib/bridge";
 import { listenForDownloadProgress } from "./lib/downloads";
 import { startLaunchActions } from "./lib/launch";
+import { startCorruptStoreNotice } from "./lib/corruptStore";
 import { railFor, shellFor, sidebarFor, useShortSide, useViewportWidth } from "./lib/layoutTier";
 import { startWindowGlass } from "./lib/windowGlass";
 import { nowPlayingRoll, rollHeight } from "./lib/nowPlayingRoll";
@@ -85,6 +86,7 @@ export default function App() {
   useEffect(() => startWindowGlass(), []);
   useEffect(() => startLaunchActions(), []);
   useEffect(() => startUpdates(), []);
+  useEffect(() => startCorruptStoreNotice(), []);
 
   useEffect(() => {
     let stop: (() => void) | undefined;
