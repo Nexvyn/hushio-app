@@ -90,7 +90,7 @@ export function DaylistView() {
   const empty = <EmptyState title="Your Daylist is getting started" message="Like a few songs or listen to music. Your daylist will grow with you." icon={MusicNote} action={{ label: "Find music", onClick: () => navigate({ name: "search" }) }} />;
 
   return <div className="social-page">
-    <div key="daylist" role="tabpanel" aria-label="Daylist" tabIndex={0} className="social-panel">
+    <div key="daylist" aria-label="Daylist" tabIndex={0} className="social-panel">
       <CollectionHero
         title={daily.title}
         eyebrow="Daylist"

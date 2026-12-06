@@ -26,6 +26,12 @@ export function CrashLogs() {
     void fetchCrashes();
   }, [fetchCrashes]);
 
+  useEffect(() => {
+    if (copied === null) return;
+    const timer = setTimeout(() => setCopied(null), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
   async function copy(index: number, log: CrashLog) {
     try {
       await navigator.clipboard.writeText(crashText(log));
@@ -42,6 +48,10 @@ export function CrashLogs() {
         note="Recent crashes recorded by Hushio. Copy one to share it, or clear them when you are done."
         onBack={() => navigate({ name: "settings", param: "about" })}
       />
+
+      <p role="status" aria-live="polite" className="sr-only">
+        {copied !== null ? "Crash log copied" : ""}
+      </p>
 
       {!loaded ? (
         <p className="py-3 text-body text-ink-2">Loading crash logs...</p>

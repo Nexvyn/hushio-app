@@ -10,7 +10,7 @@ export function LyricsTiming({ trackId, className = "" }: { trackId: string; cla
   const adjust = useLyricsNudge((state) => state.nudge);
   const resetNudge = useLyricsNudge((state) => state.resetNudge);
   const nudged = nudge !== 0;
-  const visibility = nudged ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100";
+  const visibility = nudged ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100";
 
   return (
     <div

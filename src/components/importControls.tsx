@@ -1,5 +1,5 @@
 import { X } from "@phosphor-icons/react";
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, type ButtonHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { motion, type Transition } from "motion/react";
 import { DURATION_MS, EASE_OUT, fade, reducedMotion } from "../lib/motion";
 import { usePhone } from "../lib/usePhone";
@@ -54,9 +54,29 @@ function DesktopModal({ title, onClose, children }: { title: string; onClose: ()
   const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const target = panel.current?.querySelector<HTMLElement>("input, textarea") ?? panel.current;
     target?.focus();
+    return () => {
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
   }, []);
+
+  function trapTab(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Tab" || !panel.current) return;
+    const items = Array.from(panel.current.querySelectorAll<HTMLElement>('button:not([disabled]), input, textarea, select, [href], [tabindex]:not([tabindex="-1"])'));
+    if (items.length === 0) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || active === panel.current)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
 
   const reduced = reducedMotion();
   return (
@@ -76,6 +96,7 @@ function DesktopModal({ title, onClose, children }: { title: string; onClose: ()
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
+        onKeyDown={trapTab}
         className="glass-strong relative flex max-h-[80vh] w-[min(520px,calc(100vw-48px))] flex-col rounded-2xl p-6 outline-none"
         initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
         animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1 }}
