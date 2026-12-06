@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 
 const { useCanvasClip } = vi.hoisted(() => ({ useCanvasClip: vi.fn((): string | null => null) }));
 
@@ -37,6 +37,16 @@ beforeEach(() => {
 });
 
 afterEach(cleanup);
+
+it("allows the full upcoming title to be read on the track button", () => {
+  const title = "A very long song title in the Autoplay queue that has to fit within the right rail";
+  usePlayer.setState({ queue: [track, { ...track, id: "t1", title, suggested: true }], index: 0 });
+  render(<RightRail />);
+
+  const button = screen.getByRole("button", { name: new RegExp(title) });
+  expect(button.getAttribute("title")).toBe(`${title} · Artist 0`);
+  expect(screen.getByText(title).className).toContain("truncate");
+});
 
 describe("animated cover in the right rail", () => {
   it("asks for the clip only when animated covers are on and data saver is off", () => {

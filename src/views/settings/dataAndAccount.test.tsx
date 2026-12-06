@@ -59,9 +59,10 @@ function row(id: SettingsCategory["id"], rowId: string): RowSpec {
   return found;
 }
 
-describe("Account erase row", () => {
+describe("Your data erase row", () => {
   it("is neutral: no danger title, and a right-hand button whose only red is the label", () => {
-    const erase = row("account", "disconnect-erase");
+    expect(category("account").groups.flatMap((group) => group.rows).some((item) => item.id === "disconnect-erase")).toBe(false);
+    const erase = row("data", "disconnect-erase");
     expect(erase.danger).toBeFalsy();
     render(<>{erase.control}</>);
     const button = screen.getByRole("button", { name: "Erase" });
@@ -75,7 +76,7 @@ describe("Account erase row", () => {
 describe("Your data", () => {
   it("uses headings for its groups so they read differently from body text", () => {
     const groups = category("data").groups;
-    expect(groups.map((group) => group.title)).toEqual(["Privacy", "Backup and reset"]);
+    expect(groups.map((group) => group.title)).toEqual(["Privacy", "Backup", "Delete data"]);
   });
 
   it("keeps Reset as a neutral button on the right, without a danger title", () => {

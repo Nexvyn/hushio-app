@@ -341,14 +341,14 @@ describe("export and import entry points", () => {
     expect(JSON.parse(text).listening.state.buckets[0].month).toBe("2026-11");
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(click).toHaveBeenCalledTimes(1);
-    expect(toast).toHaveBeenCalledWith("Backup saved", "success");
+    expect(toast).toHaveBeenCalledWith("Backup download started", "success");
   });
 
-  it("asks before importing and explains what is added and replaced", () => {
+  it("asks before importing and explains what is replaced and kept", () => {
     confirmImportBackup();
     const dialog = useUI.getState().dialog;
-    expect(dialog?.title).toBe("Import a backup?");
-    expect(dialog?.body).toBe("Songs and playlists from the backup will be added, and its settings will replace yours.");
+    expect(dialog?.title).toBe("Replace data from a backup?");
+    expect(dialog?.body).toBe("Library lists, playlists, queue, history and settings included in the backup replace the corresponding data on this device. Downloaded files and sign-ins are kept. There’s no undo. Export your current data first if you want a copy.");
     expect(dialog?.confirmLabel).toBe("Choose file");
     expect(dialog?.danger).toBe(true);
   });

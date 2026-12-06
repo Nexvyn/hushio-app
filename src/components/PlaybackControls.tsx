@@ -75,18 +75,26 @@ export function TransportButton({ label, hint, icon, active = false, dot = true,
   );
 }
 
-function PlayButton({ playing, buffering, onArt = false, onClick }: { playing: boolean; buffering: boolean; onArt?: boolean; onClick: () => void }) {
+export function PlayButton({ playing, buffering, onArt = false, compact = false, disabled = false, onClick }: {
+  playing: boolean;
+  buffering: boolean;
+  onArt?: boolean;
+  compact?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
   useT();
   const label = playing ? t("playback.pause") : t("playback.play");
   const reduced = reducedMotion();
   return (
     <motion.button
       type="button"
-      title={`${label} (Space)`}
+      title={compact ? label : `${label} (Space)`}
+      disabled={disabled}
       aria-label={label}
       onClick={onClick}
       whileTap={pressTap(reduced)}
-      className={`grid ${onArt ? "h-16 w-16" : "h-9 w-9"} shrink-0 place-items-center rounded-full ${onArt ? "bg-art text-base" : "bg-primary text-on-primary"} ${FOCUS}`}
+      className={`grid ${compact ? "size-10 [@media(pointer:coarse)]:size-11" : onArt ? "h-16 w-16" : "h-9 w-9"} shrink-0 place-items-center rounded-full ${onArt ? "bg-art text-base" : "bg-primary text-on-primary"} disabled:opacity-[var(--disabled-opacity)] ${FOCUS}`}
     >
       {buffering ? (
         <span className="grid place-items-center bt-spin">

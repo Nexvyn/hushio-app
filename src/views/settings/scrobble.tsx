@@ -1,4 +1,5 @@
 import { CheckCircle, LinkSimple, SignOut } from "@phosphor-icons/react";
+import { t } from "../../lib/i18n";
 import { Button } from "../../components/Button";
 import type { SettingRowProps } from "../../components/SettingRow";
 import { useUI } from "../../stores/ui";
@@ -16,9 +17,6 @@ export type ScrobbleContext = {
 };
 
 export type ScrobbleRowSpec = SettingRowProps & { id: string };
-
-const TOKEN_HELP =
-  "Open your ListenBrainz settings page, copy the user token, then paste it here.";
 
 export function scrobbleRows(context: ScrobbleContext): ScrobbleRowSpec[] {
   return [...lastfmRows(context), ...listenbrainzRows(context)];
@@ -73,17 +71,12 @@ function lastfmRows(context: ScrobbleContext): ScrobbleRowSpec[] {
       id: "lastfm-connect",
       icon: LinkSimple,
       title: "Last.fm",
-      note: status.lastfm.reconnect
-        ? "Sign in again to reconnect Last.fm."
-        : status.lastfm.available
-          ? "Opens a browser page where you allow access."
-          : "Last.fm isn't set up in this build.",
-      disabled: !status.lastfm.available || busy,
-      control: (
-        <Button disabled={!status.lastfm.available || busy} onClick={context.beginLastfm}>
-          Connect
-        </Button>
-      ),
+      note: status.lastfm.available
+        ? t(status.lastfm.reconnect ? "settings.scrobble.lastfmReconnect" : "settings.scrobble.lastfmConnect")
+        : undefined,
+      control: status.lastfm.available
+        ? <Button disabled={busy} onClick={context.beginLastfm}>{t("settings.action.connect")}</Button>
+        : <span className="text-right text-meta text-ink-2">{t("settings.scrobble.unavailable")}</span>,
     },
   ];
 }
@@ -123,12 +116,12 @@ function listenbrainzRows(context: ScrobbleContext): ScrobbleRowSpec[] {
       icon: LinkSimple,
       title: "ListenBrainz",
       note: status.listenbrainz.reconnect
-        ? "Sign in again to reconnect ListenBrainz."
-        : "Paste the user token from your ListenBrainz settings page.",
+        ? t("settings.scrobble.listenbrainzReconnect")
+        : t("settings.scrobble.listenbrainzConnect"),
       disabled: busy,
       control: (
         <Button disabled={busy} onClick={() => openTokenDialog(context)}>
-          Connect
+          {t("settings.action.connect")}
         </Button>
       ),
     },
@@ -137,12 +130,13 @@ function listenbrainzRows(context: ScrobbleContext): ScrobbleRowSpec[] {
 
 function openTokenDialog(context: ScrobbleContext): void {
   useUI.getState().openDialog({
-    title: "Connect ListenBrainz",
-    body: TOKEN_HELP,
+    title: t("settings.scrobble.tokenTitle"),
+    body: t("settings.scrobble.tokenHelp"),
+    sensitive: true,
     initialValue: "",
-    placeholder: "User token",
-    confirmLabel: "Connect",
-    validate: (value) => (value.trim() ? null : "Paste your user token first."),
+    placeholder: t("settings.scrobble.token"),
+    confirmLabel: t("settings.action.connect"),
+    validate: (value) => (value.trim() ? null : t("settings.scrobble.tokenRequired")),
     onConfirm: (value) => context.connectListenbrainz(value),
   });
 }

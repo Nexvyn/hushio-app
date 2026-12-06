@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { APP_NAME, APP_SLUG } from "./app";
 import { replayExport, replayImport } from "./bridge";
 import { downloadText } from "./downloadText";
@@ -206,7 +207,7 @@ export async function exportBackup(now: Date = new Date()): Promise<void> {
   try {
     const listening = await replayExport();
     downloadText(backupFileName(now), serializeBackup(buildBackup(now, listening)), "application/json");
-    toast("Backup saved", "success");
+    toast(t("settings.backup.downloadStarted"), "success");
   } catch (error) {
     toast(messageOf(error, "Couldn't save the backup."), "error");
   }
@@ -239,9 +240,9 @@ async function importBackupFromPicker(): Promise<void> {
 
 export function confirmImportBackup(): void {
   useUI.getState().openDialog({
-    title: "Import a backup?",
-    body: "Songs and playlists from the backup will be added, and its settings will replace yours.",
-    confirmLabel: "Choose file",
+    title: t("settings.backup.importTitle"),
+    body: t("settings.backup.importConfirm"),
+    confirmLabel: t("settings.backup.chooseFile"),
     danger: true,
     onConfirm: () => {
       void importBackupFromPicker();

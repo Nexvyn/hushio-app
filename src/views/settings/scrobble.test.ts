@@ -1,3 +1,4 @@
+import { isValidElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { scrobbleRows, type ScrobbleContext } from "./scrobble";
@@ -41,16 +42,17 @@ describe("scrobbling rows", () => {
     expect(rows.map((item) => item.id)).toContain("listenbrainz-connect");
   });
 
-  it("disables Last.fm when the build has no key", () => {
+  it("shows a status for Last.fm when the build has no key", () => {
     const lastfm = row(context(), "lastfm-connect");
-    expect(lastfm.disabled).toBe(true);
-    expect(lastfm.note).toBe("Last.fm isn't set up in this build.");
+    const { control } = lastfm;
+    expect(isValidElement<{ children: string }>(control) && control.type === "span" && control.props.children).toBe("Unavailable in this build");
   });
 
   it("enables Last.fm once a key is present", () => {
     const ctx = context();
     ctx.status.lastfm.available = true;
-    expect(row(ctx, "lastfm-connect").disabled).toBe(false);
+    const { control } = row(ctx, "lastfm-connect");
+    expect(isValidElement<{ disabled: boolean }>(control) && control.props.disabled).toBe(false);
   });
 
   it("asks for the browser approval when a sign-in is pending", () => {
@@ -79,7 +81,7 @@ describe("scrobbling rows", () => {
     ctx.status.lastfm.reconnect = true;
     ctx.status.listenbrainz.reconnect = true;
     expect(row(ctx, "lastfm-connect").note).toBe("Sign in again to reconnect Last.fm.");
-    expect(row(ctx, "listenbrainz-connect").note).toBe("Sign in again to reconnect ListenBrainz.");
+    expect(row(ctx, "listenbrainz-connect").note).toBe("Reconnect using your ListenBrainz user token.");
   });
 
   it("turns a service on through the switch", () => {

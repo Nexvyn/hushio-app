@@ -47,7 +47,16 @@ body {
 
 .app-shell { --content-gutter: 24px; }
 .app-main .app-view-content { padding: 16px var(--content-gutter) 32px; max-width: 1440px; margin-inline: auto; }
-.app-main .app-view-content.settings-view-content { max-width: none; margin-inline: 0; }
+.app-main .settings-view-content { max-width: 728px; margin-inline: 0; }
+#view-scroll > .grid:has(.desktop-settings-layout) { height: 100%; grid-template-rows: minmax(0, 1fr); }
+.app-main .settings-view-content:has(.desktop-settings-layout) { min-height: 0; max-width: none; padding-bottom: 0; }
+.settings-content { container: settings / inline-size; }
+.settings-content .app-control { border-radius: 12px; white-space: normal; }
+.settings-scroll { scrollbar-color: rgb(var(--ink-1) / .35) transparent; }
+@container settings (max-width: 32rem) {
+  .settings-row-multi { flex-direction: column; align-items: stretch; gap: 4px; }
+  .settings-row-multi > .settings-row-controls { max-width: 100%; }
+}
 .app-page-header { min-height: 64px; }
 .app-shell .home-sections { margin-top: 16px; gap: 24px; }
 .app-shell .home-feature { padding-bottom: 0; }

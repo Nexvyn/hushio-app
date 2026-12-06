@@ -1,8 +1,9 @@
-import { t } from "../lib/i18n";
+import { t, useT } from "../lib/i18n";
 import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { animate } from "motion/react";
-import { CircleNotch, DotsThree, MusicNote, Pause, Play, type Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { DotsThree, MusicNote, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { Icon } from "./Icon";
+import { PlayButton } from "./PlaybackControls";
 import { PhoneIcon } from "./phone/PhoneIcon";
 import {
   addEqPreset,
@@ -41,7 +42,7 @@ import {
   type Point,
 } from "../lib/eqCurve";
 import { fmtTime } from "../lib/format";
-import { reducedMotion } from "../lib/motion";
+import { DURATION_MS, reducedMotion } from "../lib/motion";
 import { usePhone } from "../lib/usePhone";
 import { currentTrack, usePlayer } from "../stores/player";
 import { useSettings } from "../stores/settings";
@@ -66,9 +67,9 @@ function validName(raw: string, current?: string): string | null {
 
 function openSave() {
   useUI.getState().openDialog({
-    title: "Save preset",
-    placeholder: "Preset name",
-    initialValue: "My preset",
+    title: t("settings.eq.savePreset"),
+    placeholder: t("settings.eq.presetName"),
+    initialValue: t("settings.eq.myPreset"),
     confirmLabel: t("dialog.save"),
     onConfirm: (value) => {
       const name = validName(value);
@@ -81,10 +82,10 @@ function openSave() {
 
 function openRename(from: string, onRenamed: (name: string) => void) {
   useUI.getState().openDialog({
-    title: "Rename preset",
-    placeholder: "Preset name",
+    title: t("settings.eq.renamePreset"),
+    placeholder: t("settings.eq.presetName"),
     initialValue: from,
-    confirmLabel: "Rename",
+    confirmLabel: t("settings.eq.rename"),
     onConfirm: (value) => {
       const name = validName(value, from);
       if (name === null) return;
@@ -128,15 +129,15 @@ function presetItems(ctx: PresetCtx): MenuItem[] {
 
 function manageItems(ctx: PresetCtx): MenuItem[] {
   const items: MenuItem[] = [
-    { label: "Save as preset", separatorBefore: true, disabled: !ctx.enabled || ctx.anyMatch, onSelect: openSave },
-    { label: "Reset to flat", disabled: sameGains(useSettings.getState().eqGains, flatGains()), onSelect: () => ctx.applyMood("Flat") },
+    { label: t("settings.eq.saveAs"), separatorBefore: true, disabled: !ctx.enabled || ctx.anyMatch, onSelect: openSave },
+    { label: t("settings.eq.resetFlat"), disabled: sameGains(useSettings.getState().eqGains, flatGains()), onSelect: () => ctx.applyMood("Flat") },
   ];
   const own = ctx.selected === null ? undefined : ctx.presets.find((preset) => preset.name === ctx.selected);
   if (own) {
     items.push(
-      { label: "Rename preset", separatorBefore: true, onSelect: () => openRename(own.name, ctx.setSelected) },
+      { label: t("settings.eq.renamePreset"), separatorBefore: true, onSelect: () => openRename(own.name, ctx.setSelected) },
       {
-        label: "Update to current curve",
+        label: t("settings.eq.updateCurve"),
         disabled: sameGains(own.gains, useSettings.getState().eqGains),
         onSelect: () => {
           const { eqPresets, eqGains, setValue } = useSettings.getState();
@@ -144,7 +145,7 @@ function manageItems(ctx: PresetCtx): MenuItem[] {
         },
       },
       {
-        label: "Delete preset",
+        label: t("settings.eq.deletePreset"),
         danger: true,
         separatorBefore: true,
         onSelect: () => {
@@ -162,7 +163,7 @@ function NowCover({ thumb }: { thumb: string | null }) {
   return (
     <span
       className="grid shrink-0 place-items-center overflow-hidden bg-wash text-ink-2"
-      style={{ width: "clamp(44px, 9.2cqi, 92px)", height: "clamp(44px, 9.2cqi, 92px)", borderRadius: "clamp(12px, 1.8cqi, 18px)" }}
+      style={{ width: "clamp(44px, 9.2cqi, 64px)", height: "clamp(44px, 9.2cqi, 64px)", borderRadius: "12px" }}
     >
       {thumb ? <img loading="lazy" decoding="async" src={thumb} alt="" className="h-full w-full object-cover" /> : <EqGlyph icon={MusicNote} />}
     </span>
@@ -174,7 +175,7 @@ function Segment({ active, children, ...props }: ButtonHTMLAttributes<HTMLButton
     <button
       type="button"
       aria-pressed={active}
-      className={`h-8 rounded-[8px] px-3 text-meta font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus motion-safe:transition-colors ${active ? "bg-ink-1 text-[rgb(var(--base))]" : "text-ink-2 hover:bg-hover hover:text-ink-1"}`}
+      className={`min-h-10 [@media(pointer:coarse)]:min-h-11 rounded-[10px] px-3 text-meta font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus motion-safe:transition-colors ${active ? "bg-ink-1 text-[rgb(var(--base))]" : "text-ink-2 hover:bg-hover hover:text-ink-1"}`}
       {...props}
     >
       {children}
@@ -253,7 +254,8 @@ function drawCurve(ctx: CanvasRenderingContext2D, width: number, height: number,
 
 type Drag = { index: number; pointerId: number; offset: number };
 
-function EqPlot({ display, enabled, onBandChange }: { display: readonly number[]; enabled: boolean; onBandChange: (index: number, gain: number) => void }) {
+function EqPlot({ display, onBandChange }: { display: readonly number[]; onBandChange: (index: number, gain: number) => void }) {
+  useT();
   const plotRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const handleRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -286,7 +288,7 @@ function EqPlot({ display, enabled, onBandChange }: { display: readonly number[]
       const handle = handleRefs.current[index];
       if (handle) handle.style.top = `${gainToFraction(gain) * 100}%`;
       const value = valueRefs.current[index];
-      if (value) value.textContent = formatEqGain(Math.round(gain));
+      if (value) value.textContent = t("settings.eq.db", { gain: formatEqGain(Math.round(gain)) });
     });
   };
 
@@ -325,7 +327,7 @@ function EqPlot({ display, enabled, onBandChange }: { display: readonly number[]
     }
     const controls = animate(0, 1, {
       type: "spring",
-      visualDuration: 0.35,
+      visualDuration: DURATION_MS.settle / 1000,
       bounce: 0,
       onUpdate: (t) => {
         shown.current = lerpGains(from, display, t);
@@ -375,7 +377,7 @@ function EqPlot({ display, enabled, onBandChange }: { display: readonly number[]
   }
 
   return (
-    <div className={`flex flex-col motion-safe:transition-opacity motion-safe:duration-quick ${enabled ? "" : "opacity-50"}`}>
+    <div className="flex flex-col">
       <div ref={plotRef} className="relative w-full touch-none select-none" style={{ aspectRatio: EQ_PLOT_ASPECT }}>
         <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full text-ink-1" />
         {DISPLAY_HZ.map((hz, index) => {
@@ -394,7 +396,7 @@ function EqPlot({ display, enabled, onBandChange }: { display: readonly number[]
               aria-valuemax={EQ_RANGE}
               aria-valuenow={clampEqGain(gain)}
               aria-valuetext={eqValueText(hz, gain)}
-              className="absolute grid size-11 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize place-items-center rounded-full"
+              className="absolute grid size-11 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               style={{ left: `${bandFraction(index, DISPLAY_HZ.length) * 100}%`, top: `${gainToFraction(gain) * 100}%` }}
               onPointerDown={(event) => startDrag(event, index)}
               onPointerMove={(event) => moveDrag(event, index)}
@@ -410,9 +412,9 @@ function EqPlot({ display, enabled, onBandChange }: { display: readonly number[]
                 aria-hidden="true"
                 className={`flex items-center justify-center rounded-[9px] font-medium tabular-nums motion-safe:transition-transform motion-safe:duration-quick ${HANDLE}`}
                 style={{
-                  width: "clamp(46px, 5.8cqi, 58px)",
+                  width: "clamp(34px, 8cqi, 58px)",
                   height: "clamp(28px, 3.4cqi, 34px)",
-                  fontSize: "clamp(12px, 1.6cqi, 16px)",
+                  fontSize: "clamp(10px, 2.1cqi, 14px)",
                   borderRadius: "clamp(7px, 0.9cqi, 9px)",
                 }}
               />
@@ -431,6 +433,7 @@ function EqPlot({ display, enabled, onBandChange }: { display: readonly number[]
           </span>
         ))}
       </div>
+      <p className="mt-1 text-center text-meta text-ink-2">{t("settings.eq.frequency")}</p>
     </div>
   );
 }
@@ -466,12 +469,12 @@ function SeekBar({ position, duration, onSeek }: { position: number; duration: n
       ref={ref}
       role="slider"
       tabIndex={max ? 0 : -1}
-      aria-label="Seek"
+      aria-label={t("settings.eq.seek")}
       aria-disabled={!max || undefined}
       aria-valuemin={0}
       aria-valuemax={max}
       aria-valuenow={Math.round(current)}
-      aria-valuetext={`${fmtTime(current)} of ${fmtTime(max)}`}
+      aria-valuetext={t("settings.eq.seekValue", { position: fmtTime(current), duration: fmtTime(max) })}
       className="relative min-w-0 flex-1 cursor-pointer touch-none select-none disabled:cursor-default"
       style={{ height: 26 }}
       onPointerDown={(event) => {
@@ -519,28 +522,20 @@ function Transport() {
 
   return (
     <div className="flex items-center gap-4">
-      <button
-        type="button"
-        aria-label={playing ? t("playback.pause") : t("playback.play")}
-        disabled={!track}
-        onClick={() => toggle()}
-        className="grid shrink-0 place-items-center bg-ink-1 text-[rgb(var(--base))] disabled:opacity-40 motion-safe:transition-transform motion-safe:active:scale-[0.97]"
-        style={{ width: "clamp(44px, 5.2cqi, 52px)", height: "clamp(44px, 5.2cqi, 52px)", borderRadius: "clamp(10px, 1.2cqi, 12px)" }}
-      >
-        {buffering ? <EqGlyph icon={CircleNotch} /> : <EqGlyph icon={playing ? Pause : Play} />}
-      </button>
-      <span className="shrink-0 tabular-nums text-ink-2" style={{ fontSize: "clamp(12px, 1.6cqi, 16px)" }}>
+      <PlayButton compact playing={playing} buffering={buffering} disabled={!track} onClick={() => toggle()} />
+      <span className="shrink-0 tabular-nums text-ink-2" style={{ fontSize: "clamp(10px, 2.1cqi, 14px)" }}>
         {fmtTime(shownPosition)}
       </span>
       <SeekBar position={shownPosition} duration={max} onSeek={seek} />
-      <span className="shrink-0 tabular-nums text-ink-2" style={{ fontSize: "clamp(12px, 1.6cqi, 16px)" }}>
+      <span className="shrink-0 tabular-nums text-ink-2" style={{ fontSize: "clamp(10px, 2.1cqi, 14px)" }}>
         {fmtTime(max)}
       </span>
     </div>
   );
 }
 
-export function Equalizer() {
+export function Equalizer({ active }: { active?: boolean } = {}) {
+  useT();
   const enabled = useSettings((state) => state.eqEnabled);
   const gains = useSettings((state) => state.eqGains);
   const presets = useSettings((state) => state.eqPresets);
@@ -582,10 +577,11 @@ export function Equalizer() {
     setDisplay(engineToDisplay(next));
   }
 
+  const audible = active ?? enabled;
   const mood = moodMatching(display);
   const engineMatch = presetMatching(gains, presets);
   const ctx: PresetCtx = {
-    enabled,
+    enabled: audible,
     anyMatch: mood !== null || engineMatch !== null,
     engineMatch,
     selected,
@@ -596,21 +592,19 @@ export function Equalizer() {
   };
 
   return (
-    <div className="flex flex-col gap-8" style={{ containerType: "inline-size" }}>
+    <div className="flex min-w-0 flex-col gap-3" style={{ containerType: "inline-size" }}>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-[clamp(10px,2.4cqi,24px)]">
-          <NowCover thumb={track?.thumb ?? null} />
-          <div className="min-w-0">
-            <p className="truncate font-medium text-ink-1" style={{ fontSize: "clamp(15px, 2cqi, 20px)" }}>
-              {track?.title ?? t("playback.nothingPlaying")}
-            </p>
-            <p className="truncate text-ink-2" style={{ fontSize: "clamp(13px, 1.7cqi, 17px)" }}>
-              {track?.artist ?? "Start a song to hear the change"}
-            </p>
+        {audible && track && (
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <NowCover thumb={track.thumb} />
+            <div className="min-w-0">
+              <p title={track.title} className="truncate text-body font-medium text-ink-1">{track.title}</p>
+              <p title={track.artist} className="truncate text-meta text-ink-2">{track.artist}</p>
+            </div>
           </div>
-        </div>
+        )}
         <div className="flex max-w-full items-center gap-2">
-          <div role="group" aria-label="Presets" className="flex min-w-0 flex-wrap items-center gap-1">
+          <div role="group" aria-label={t("settings.eq.presets")} className="flex min-w-0 flex-wrap items-center gap-1">
             {MOOD_NAMES.map((name) => (
               <Segment key={name} active={mood === name} onClick={() => applyMood(name)}>
                 {name}
@@ -619,17 +613,17 @@ export function Equalizer() {
           </div>
           <button
             type="button"
-            aria-label="Preset actions"
+            aria-label={t("settings.eq.presetActions")}
             aria-haspopup="menu"
             onClick={(event) => openUnder(event.currentTarget, [...presetItems(ctx), ...manageItems(ctx)])}
-            className="grid size-9 shrink-0 place-items-center rounded-[8px] text-ink-2 hover:bg-hover hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            className="grid size-10 [@media(pointer:coarse)]:size-11 shrink-0 place-items-center rounded-[8px] text-ink-2 hover:bg-hover hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             <EqGlyph icon={DotsThree} />
           </button>
         </div>
       </div>
-      <EqPlot display={display} enabled={enabled} onBandChange={changeBand} />
-      <Transport />
+      <EqPlot display={display} onBandChange={changeBand} />
+      {audible && track && <Transport />}
     </div>
   );
 }

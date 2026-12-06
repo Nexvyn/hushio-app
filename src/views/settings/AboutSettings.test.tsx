@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { AboutHeader, AboutMaker, GITHUB_URL, WEBSITE_URL } from "./AboutSettings";
+import { AboutHeader, AboutMaker, GITHUB_URL, LICENSE_URL, WEBSITE_URL } from "./AboutSettings";
 
 afterEach(cleanup);
 
@@ -14,11 +14,7 @@ describe("About links", () => {
 describe("AboutMaker", () => {
   it("shows the maker text", () => {
     render(<AboutMaker onOpen={() => {}} onWebsite={() => {}} />);
-    expect(
-      screen.getByText(
-        "Made by Nexvyn. A free, calm music player with no ads and no servers. Built because music apps got too noisy.",
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText("Hushio is made by Nexvyn.")).toBeTruthy();
   });
 
   it("opens the GitHub repository through the handler", () => {
@@ -40,13 +36,17 @@ describe("AboutMaker", () => {
 
 describe("AboutHeader", () => {
   it("shows the app name, version and licence", () => {
-    render(<AboutHeader version="2.0.0" />);
+    const onLicense = vi.fn();
+    render(<AboutHeader version="2.0.0" onLicense={onLicense} />);
     expect(screen.getByText("Version 2.0.0")).toBeTruthy();
-    expect(screen.getByText("Free and open source under GPL-3.0")).toBeTruthy();
+    const license = screen.getByRole("link", { name: "Free and open source under GPL-3.0" });
+    expect(license.getAttribute("href")).toBe(LICENSE_URL);
+    fireEvent.click(license);
+    expect(onLicense).toHaveBeenCalledOnce();
   });
 
   it("omits the version line while the version is unknown", () => {
-    render(<AboutHeader version={null} />);
+    render(<AboutHeader version={null} onLicense={() => {}} />);
     expect(screen.queryByText(/^Version/)).toBeNull();
   });
 });

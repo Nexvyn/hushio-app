@@ -1,7 +1,7 @@
 import { useRef, type KeyboardEvent } from "react";
 import { SETTINGS_RADIUS, SETTINGS_SIZE, SETTINGS_TYPE } from "../lib/settingsDesign";
 
-export type RadioOption<T extends string> = { value: T; label: string };
+export type RadioOption<T extends string> = { value: T; label: string; fontFamily?: string };
 
 type RadioGroupProps<T extends string> = {
   label: string;
@@ -36,8 +36,8 @@ export function RadioGroup<T extends string>({ label, options, value, onChange, 
       aria-label={label}
       className={
         chips
-          ? "no-scrollbar -mx-1 flex max-w-full gap-2 overflow-x-auto px-1"
-          : `flex shrink-0 gap-0.5 bg-wash ${SETTINGS_RADIUS.control} ${SETTINGS_SIZE.control}`
+          ? "flex max-w-full flex-wrap gap-1"
+          : `flex max-w-full shrink-0 flex-wrap gap-0.5 bg-wash ${SETTINGS_RADIUS.control} ${SETTINGS_SIZE.control}`
       }
     >
       {options.map((option, index) => {
@@ -52,6 +52,7 @@ export function RadioGroup<T extends string>({ label, options, value, onChange, 
             role="radio"
             aria-checked={checked}
             tabIndex={checked ? 0 : -1}
+            style={{ fontFamily: option.fontFamily }}
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={`${SETTINGS_TYPE.segment} ${SETTINGS_RADIUS.segment} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus motion-safe:transition-colors motion-safe:duration-quick motion-safe:ease-out ${

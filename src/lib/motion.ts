@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import type { Transition } from "motion/react";
 
 export const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -85,6 +86,7 @@ export function gate<T extends Transition>(reduced: boolean, t: T): Transition {
   return reduced ? instant : t;
 }
 
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 let mediaFn: typeof window.matchMedia | undefined;
 let mediaList: MediaQueryList | null = null;
 
@@ -92,7 +94,7 @@ function systemReducesMotion(): boolean {
   if (typeof window.matchMedia !== "function") return false;
   if (window.matchMedia !== mediaFn) {
     mediaFn = window.matchMedia;
-    mediaList = window.matchMedia("(prefers-reduced-motion: reduce)") ?? null;
+    mediaList = window.matchMedia(REDUCED_MOTION_QUERY) ?? null;
   }
   return mediaList?.matches ?? false;
 }
@@ -101,6 +103,21 @@ export function reducedMotion(): boolean {
   return document.documentElement.classList.contains("reduce-motion") || systemReducesMotion();
 }
 
+
+function subscribeReducedMotion(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  const media = window.matchMedia?.(REDUCED_MOTION_QUERY);
+  media?.addEventListener?.("change", onChange);
+  return () => {
+    observer.disconnect();
+    media?.removeEventListener?.("change", onChange);
+  };
+}
+
+export function useMotionReduced(): boolean {
+  return useSyncExternalStore(subscribeReducedMotion, reducedMotion);
+}
 
 export const phoneSnappy: Transition = SPRING_CONTROL;
 export const phoneSmooth: Transition = SPRING_GESTURE;

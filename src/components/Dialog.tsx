@@ -92,7 +92,9 @@ function DialogFrame({ request, sheet, failure, panelRef, inputRef, onConfirm, o
               ref={(node) => {
                 inputRef.current = node;
               }}
-              type="text"
+              type={request.sensitive ? "password" : "text"}
+              aria-label={request.sensitive ? request.placeholder : undefined}
+              autoComplete={request.sensitive ? "off" : undefined}
               defaultValue={request.initialValue}
               placeholder={request.placeholder}
               aria-invalid={failure?.request === request || undefined}
@@ -160,11 +162,16 @@ export function Dialog({ sheet = false }: { sheet?: boolean }) {
     const active = request;
     if (!active) return;
 
+    function close() {
+      if (active?.sensitive && inputRef.current) inputRef.current.value = "";
+      closeDialog();
+    }
+
     function onKeyDown(event: KeyboardEvent) {
       if (!active) return;
       if (event.key === "Escape") {
         event.stopPropagation();
-        closeDialog();
+        close();
         return;
       }
       if (event.key === "Tab") {
@@ -202,7 +209,7 @@ export function Dialog({ sheet = false }: { sheet?: boolean }) {
         active.initialValue !== undefined
           ? inputRef.current?.value ?? active.initialValue
           : "";
-      commit(active, value, (message) => setFailure({ request: active, message }), closeDialog);
+      commit(active, value, (message) => setFailure({ request: active, message }), close);
     }
 
     window.addEventListener("keydown", onKeyDown, true);
@@ -222,6 +229,11 @@ export function Dialog({ sheet = false }: { sheet?: boolean }) {
     };
   }, [request, closeDialog]);
 
+  const dismiss = () => {
+    if (request?.sensitive && inputRef.current) inputRef.current.value = "";
+    closeDialog();
+  };
+
   const confirm = () => {
     if (!request) return;
     const hasInput = request.initialValue !== undefined;
@@ -232,7 +244,7 @@ export function Dialog({ sheet = false }: { sheet?: boolean }) {
       (message) => {
         setFailure({ request, message });
       },
-      closeDialog,
+      dismiss,
     );
   };
 
@@ -247,7 +259,7 @@ export function Dialog({ sheet = false }: { sheet?: boolean }) {
           panelRef={panelRef}
           inputRef={inputRef}
           onConfirm={confirm}
-          onDismiss={closeDialog}
+          onDismiss={dismiss}
           keyboardInset={keyboardInset}
         />
       )}

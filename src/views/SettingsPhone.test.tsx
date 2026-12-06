@@ -90,6 +90,29 @@ describe("phone settings", () => {
     expect(useNavigation.getState().view).toEqual({ name: "settings" });
   });
 
+  it("shows animated covers off under Data saver and restores the saved preference", async () => {
+    useSettings.setState({ animatedCovers: true, dataSaver: true });
+    render(<SettingsView />);
+    await userEvent.setup().click(screen.getByRole("button", { name: /Display/ }));
+
+    const covers = screen.getByRole("switch", { name: "Animated covers" });
+    expect(covers.hasAttribute("disabled")).toBe(true);
+    expect(covers.getAttribute("aria-checked")).toBe("false");
+    expect(useSettings.getState().animatedCovers).toBe(true);
+
+    fireEvent.click(screen.getByRole("switch", { name: "Data saver" }));
+    expect(covers.hasAttribute("disabled")).toBe(false);
+    expect(covers.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("keeps folder management available from the Library category", async () => {
+    const user = userEvent.setup();
+    render(<SettingsView />);
+    await user.click(screen.getByRole("button", { name: "Library" }));
+    await user.click(screen.getByRole("button", { name: "Manage folders" }));
+    expect(useNavigation.getState().view).toEqual({ name: "local" });
+  });
+
   it("hides the desktop-only Display rows on Android", async () => {
     render(<SettingsView />);
     await userEvent.setup().click(screen.getByRole("button", { name: /Display/ }));

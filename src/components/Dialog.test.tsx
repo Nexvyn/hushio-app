@@ -80,6 +80,22 @@ describe("Dialog validation", () => {
   });
 });
 
+it("masks a sensitive input and clears it after handing its value to the action", () => {
+  render(<Dialog />);
+  act(() => {
+    useUI.getState().openDialog({ title: "Connect service", initialValue: "", placeholder: "User token", sensitive: true, onConfirm });
+  });
+
+  const input = screen.getByLabelText("User token");
+  expect(input.getAttribute("type")).toBe("password");
+  fireEvent.change(input, { target: { value: "test-value" } });
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+
+  expect(onConfirm).toHaveBeenCalledWith("test-value");
+  expect(input).toHaveProperty("value", "");
+  expect(useUI.getState().dialog).toBeNull();
+});
+
 describe("Dialog Enter on a focused button", () => {
   it("leaves Enter on Cancel to the button instead of confirming", () => {
     render(<Dialog />);

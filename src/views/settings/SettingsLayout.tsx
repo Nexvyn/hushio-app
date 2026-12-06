@@ -1,3 +1,4 @@
+import { useT } from "../../lib/i18n";
 import { CaretLeft } from "@phosphor-icons/react";
 import { Icon } from "../../components/Icon";
 import { SettingRow } from "../../components/SettingRow";
@@ -8,37 +9,31 @@ import type { SettingsGroup } from "./categories";
 
 export function GroupView({ group }: { group: SettingsGroup }) {
   const phone = usePhone();
-  if (group.plain) {
-    return <section>{group.body}</section>;
-  }
   const heading = (
     <>
       {group.title && <h2 className={`${SETTINGS_SPACE.heading} ${SETTINGS_TYPE.heading}`}>{group.title}</h2>}
       {group.note && <p className={`${SETTINGS_SPACE.heading} ${SETTINGS_TYPE.note}`}>{group.note}</p>}
     </>
   );
+  const rows = group.rows.map((row) => <SettingRow key={row.id} {...row} compact={group.compact} />);
   if (group.box && !phone) {
     return (
       <section>
         {heading}
-        <div data-group-box="" className="flex flex-col gap-2 rounded-[12px] [corner-shape:squircle] bg-wash p-2">
-          {group.rows.map((row) => (
-            <SettingRow key={row.id} {...row} />
-          ))}
+        <div data-group-box="" className="flex flex-col gap-1 rounded-[12px] [corner-shape:squircle] bg-wash px-4 py-2">
+          {rows}
           {group.body}
         </div>
       </section>
     );
   }
   return (
-    <section className={!phone && group.rows.length > 0 ? "rounded-[12px] [corner-shape:squircle] bg-wash/70 p-4" : undefined}>
+    <section>
       {heading}
       {group.rows.length > 0 ? (
         <>
           <div className={`flex flex-col ${SETTINGS_SPACE.rows}`}>
-            {group.rows.map((row) => (
-              <SettingRow key={row.id} {...row} />
-            ))}
+            {rows}
           </div>
           {group.body && <div className="mt-4">{group.body}</div>}
         </>
@@ -56,12 +51,14 @@ type PageHeaderProps = {
   backLabel?: string;
 };
 
-export function PageHeader({ title, note, onBack, backLabel = "Back to settings" }: PageHeaderProps) {
+export function PageHeader({ title, note, onBack, backLabel }: PageHeaderProps) {
   const phone = usePhone();
+  const t = useT();
+  const back = backLabel ?? t("settings.profile.back");
   if (phone) {
     return (
       <>
-        <PhoneHeader title={title} onBack={onBack} backLabel={backLabel} />
+        <PhoneHeader title={title} onBack={onBack} backLabel={back} />
         {note && <p className={`mb-4 ${SETTINGS_TYPE.note}`}>{note}</p>}
       </>
     );
@@ -71,15 +68,15 @@ export function PageHeader({ title, note, onBack, backLabel = "Back to settings"
       {onBack && (
         <button
           type="button"
-          aria-label={backLabel}
+          aria-label={back}
           onClick={onBack}
-          className={`hit-area -ml-2 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-[12px] [corner-shape:squircle] text-ink-1 motion-safe:transition-colors hover:bg-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus`}
+          className={`-ml-2 -mt-1 flex size-10 shrink-0 items-center justify-center rounded-[12px] [corner-shape:squircle] text-ink-1 motion-safe:transition-colors hover:bg-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus`}
         >
           <Icon icon={CaretLeft} />
         </button>
       )}
       <div className="min-w-0">
-        <h1 className="text-section text-ink-1">{title}</h1>
+        <h1 className="text-section font-semibold text-ink-1">{title}</h1>
         {note && <p className={`mt-1 ${SETTINGS_TYPE.note}`}>{note}</p>}
       </div>
     </header>

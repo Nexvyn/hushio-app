@@ -70,7 +70,7 @@ function NowPanel() {
   const clipUrl = useCanvasClip(track, animatedCovers && !dataSaver);
   if (!track) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4">
         <Cover thumb={null} className="aspect-square w-full rounded-[8px] bg-ink-1/[0.04]" />
         <p className="text-meta text-ink-2">Play something and it shows up here.</p>
         <UpcomingQueue tab="queue" />
@@ -78,16 +78,16 @@ function NowPanel() {
     );
   }
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       <section aria-label="Now playing" className="flex flex-col gap-4">
-        <div className="relative mx-auto aspect-square w-full max-w-[260px] overflow-hidden rounded-[8px]">
+        <div className="relative aspect-square w-full min-w-0 overflow-hidden rounded-[8px]">
           <Cover thumb={track.thumb} className="h-full w-full" />
           {clipUrl && <CanvasVideo key={clipUrl} src={clipUrl} playing={playing} className="absolute inset-0 h-full w-full object-cover" />}
         </div>
         <div className="flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <p className="truncate text-body font-semibold text-ink-1">{track.title}</p>
-            <p className="truncate text-meta text-ink-2">{normalizeCredit(track.artist)}</p>
+          <div tabIndex={0} className="group/current min-w-0 flex-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+            <p title={track.title} className="truncate text-body font-semibold text-ink-1 group-focus-visible/current:whitespace-normal group-focus-visible/current:[overflow-wrap:anywhere]">{track.title}</p>
+            <p title={normalizeCredit(track.artist)} className="truncate text-meta text-ink-2 group-focus-visible/current:whitespace-normal group-focus-visible/current:[overflow-wrap:anywhere]">{normalizeCredit(track.artist)}</p>
           </div>
           <LikeButton track={track} className={`hit-area grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-2 hover:text-ink-1 ${PRESS} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus`} />
         </div>
@@ -121,7 +121,7 @@ function TrackRow({ track, onPlay, remove, onDontPlay, menu, at, rowProps }: Tra
     <li
       {...rowProps}
       data-queue-at={at}
-      className={`group relative flex h-14 items-center gap-1 rounded-[6px] px-2 ${ink.hover}`}
+      className={`group relative flex min-h-14 min-w-0 items-center gap-1 rounded-[6px] px-2 ${ink.hover}`}
       onContextMenu={menu ? (event) => openMenuAtPointer(event, menu) : undefined}
       onKeyDown={(event) => {
         rowProps?.onKeyDown(event);
@@ -132,15 +132,16 @@ function TrackRow({ track, onPlay, remove, onDontPlay, menu, at, rowProps }: Tra
       <button
         type="button"
         onClick={onPlay}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-[6px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        title={`${track.title} · ${normalizeCredit(track.artist)}`}
+        className="group/track flex min-w-0 flex-1 items-center gap-3 rounded-[6px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Cover thumb={track.thumb} tone={ink.faint} className={`h-10 w-10 shrink-0 rounded-[4px] ${ink.tint}`} />
         <span className="min-w-0 flex-1">
-          <span className={`block truncate text-[14px] leading-5 ${ink.primary}`}>{track.title}</span>
-          <span className={`flex min-w-0 items-center gap-2 text-meta ${ink.secondary}`}>
-            <span className="truncate">{normalizeCredit(track.artist)}</span>
+          <span className={`block truncate text-[14px] leading-5 group-focus-visible/track:whitespace-normal group-focus-visible/track:[overflow-wrap:anywhere] ${ink.primary}`}>{track.title}</span>
+          <span className={`flex min-w-0 items-center gap-2 group-focus-visible/track:flex-wrap text-meta ${ink.secondary}`}>
+            <span className="truncate group-focus-visible/track:whitespace-normal group-focus-visible/track:[overflow-wrap:anywhere]">{normalizeCredit(track.artist)}</span>
             {recommended && (
-              <span className="flex shrink-0 items-center gap-1 text-caption">
+              <span className="flex min-w-0 shrink-0 items-center gap-1 text-caption">
                 <Icon icon={Sparkle} />
                 Recommended
               </span>
@@ -211,7 +212,7 @@ function UpcomingQueue({ tab }: { tab?: QueueTab }) {
     if (offset >= 0) removeAt(playing + 1 + offset);
   };
   const queueActions = (
-    <div className="flex shrink-0 items-center gap-3">
+    <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1">
       {queue.length > 0 && (
         <button type="button" onClick={() => saveQueueAsPlaylist(queue.slice(index))} className={`text-meta ${ink.secondary} ${PRESS} ${ink.hoverText}`}>
           Save as playlist
@@ -245,7 +246,7 @@ function UpcomingQueue({ tab }: { tab?: QueueTab }) {
             <Fragment key={row.key}>
               {(offset === 0 || rows[offset - 1].section !== row.section) && (
                 <li role="presentation" className="px-2 pb-1 pt-4 first:pt-0">
-                  <div className="flex min-w-0 items-center justify-between gap-3">
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <h3 className={`min-w-0 truncate text-meta font-semibold ${ink.secondary}`}>{sectionHeading(row.section, playingFrom, playlists)}</h3>
                     {tab && offset === 0 && queueActions}
                   </div>
@@ -384,7 +385,7 @@ export function RightRail({ mode = "column" }: { mode?: "column" | "sheet" }) {
       aria-label="Now playing panel"
       className={
         sheet
-          ? "fixed inset-y-3 right-3 z-30 flex w-[328px] flex-col overflow-hidden rounded-2xl bg-surface shadow-float"
+          ? "fixed bottom-20 right-3 top-3 z-30 flex w-[min(328px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl bg-surface shadow-float"
           : "shell-rail relative flex w-[328px] shrink-0 flex-col overflow-hidden"
       }
       initial={reduced ? false : { opacity: 0, x: RAIL_PX }}
@@ -417,8 +418,8 @@ export function RightRail({ mode = "column" }: { mode?: "column" | "sheet" }) {
           </button>
         </div>
       </header>
-      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-        <div className="grid">
+      <div className="overlay-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pb-4">
+        <div className="grid grid-cols-[minmax(0,1fr)]">
           <AnimatePresence mode="sync" initial={false}>
             <motion.div
               key={bodyKey}
@@ -426,7 +427,7 @@ export function RightRail({ mode = "column" }: { mode?: "column" | "sheet" }) {
               animate={{ opacity: 1 }}
               exit={reduced ? undefined : { opacity: 0, transition: pickerOut }}
               transition={reduced ? instant : quick}
-              className="col-start-1 row-start-1"
+              className="col-start-1 row-start-1 min-w-0"
             >
               {panel === "queue" && queueTab === "recent" ? <QueuePanel tab="recent" /> : <NowPanel />}
             </motion.div>

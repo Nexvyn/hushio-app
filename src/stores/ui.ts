@@ -57,6 +57,7 @@ export type DialogRequest = {
   danger?: boolean;
   notice?: boolean;
   multiline?: boolean;
+  sensitive?: boolean;
   validate?: (value: string) => string | null;
   onConfirm: (value: string) => void;
 };

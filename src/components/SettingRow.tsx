@@ -17,14 +17,11 @@ export type SettingRowProps = {
   disabled?: boolean;
   danger?: boolean;
   stacked?: boolean;
+  compact?: boolean;
 };
 
-function isSlider(control: ReactNode): boolean {
-  return isValidElement(control) && control.type === Slider;
-}
-
-function isSegmented(control: ReactNode): boolean {
-  return isValidElement(control) && control.type === RadioGroup;
+function isMultiControl(control: ReactNode): boolean {
+  return isValidElement(control) && (control.type === Slider || control.type === RadioGroup);
 }
 
 export function SettingRow({
@@ -36,23 +33,26 @@ export function SettingRow({
   disabled = false,
   danger = false,
   stacked = false,
+  compact = false,
 }: SettingRowProps) {
   const titleId = useId();
+  const noteId = useId();
   const phone = usePhone();
-  const column = stacked || (phone && (isSlider(control) || isSegmented(control)));
-  const tone = danger ? "text-danger-text" : disabled ? "text-ink-3" : "text-ink-1";
+  const multiControl = isMultiControl(control);
+  const column = stacked || (phone && multiControl);
+  const tone = danger ? "text-danger-text" : disabled ? "text-ink-2" : "text-ink-1";
 
   const controls = (
     <div
-      className={`flex items-center ${SETTINGS_SPACE.controls} ${
+      className={`settings-row-controls flex items-center ${SETTINGS_SPACE.controls} ${
         column
-          ? "w-full [&_[role=radiogroup]]:max-w-full [&_[role=radiogroup]]:flex-wrap [&_input[type=range]]:w-auto [&_input[type=range]]:flex-1"
-          : "shrink-0"
+          ? `w-full ${phone ? "" : "justify-end"} [&_input[type=range]]:w-auto`
+          : "max-w-[65%] shrink-0 flex-wrap justify-end"
       }`}
     >
       {value && <span className={column ? SETTINGS_TYPE.valueStacked : SETTINGS_TYPE.value}>{value}</span>}
       {toggle ? (
-        <Switch checked={toggle.checked} disabled={disabled} aria-labelledby={titleId} onCheckedChange={toggle.onChange} />
+        <Switch checked={toggle.checked} disabled={disabled} aria-labelledby={titleId} aria-describedby={note ? noteId : undefined} onCheckedChange={toggle.onChange} />
       ) : (
         control
       )}
@@ -68,15 +68,15 @@ export function SettingRow({
   return (
     <div
       onClick={onRowClick}
-      className={`flex ${SETTINGS_SIZE.row} py-2 ${
+      className={`${multiControl && !column ? "settings-row-multi " : ""}flex ${compact && !phone ? "min-h-10" : SETTINGS_SIZE.row} ${compact ? "py-0.5" : "py-1.5"} ${
         column ? `flex-col items-stretch ${SETTINGS_SPACE.rows}` : `items-center ${SETTINGS_SPACE.row}`
       } ${toggle && !disabled ? "cursor-pointer" : ""}`}
     >
       <div className={`min-w-0 ${column ? "" : "flex-1"}`}>
-        <p id={titleId} className={`${SETTINGS_TYPE.body} ${tone}`}>
+        <p id={titleId} className={`${SETTINGS_TYPE.body} [overflow-wrap:anywhere] ${tone}`}>
           {title}
         </p>
-        {note && <p className={`mt-0.5 ${SETTINGS_TYPE.note}`}>{note}</p>}
+        {note && <p id={noteId} className={`mt-1 max-w-[52ch] break-words ${SETTINGS_TYPE.note}`}>{note}</p>}
       </div>
       {controls}
     </div>

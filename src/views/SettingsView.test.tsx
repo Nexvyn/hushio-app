@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.hoisted(() => {
@@ -80,7 +80,7 @@ describe("settings categories", () => {
     await openCategory("About");
 
     expect(screen.getByText("About the maker")).toBeTruthy();
-    expect(screen.getByText(/Made by Nexvyn\./)).toBeTruthy();
+    expect(screen.getByText(/made by Nexvyn\./)).toBeTruthy();
     expect(screen.getByRole("button", { name: "GitHub" })).toBeTruthy();
     expect(await screen.findByText("Version 1.1.1")).toBeTruthy();
   });
@@ -95,7 +95,7 @@ describe("settings search", () => {
     await user.type(search, "Streaming");
 
     expect(screen.getByRole("heading", { name: "Sound" })).toBeTruthy();
-    expect(screen.getByText("Wi-Fi quality")).toBeTruthy();
+    expect(screen.getByText("Streaming quality")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Account" })).toBeNull();
 
     await user.keyboard("{Escape}");
@@ -139,7 +139,20 @@ describe("settings rows", () => {
     await openCategory("Playback");
 
     expect(screen.getByText("Off")).toBeTruthy();
-    expect(screen.getByText("1.25x")).toBeTruthy();
+    expect(screen.getByText("1.25×")).toBeTruthy();
+  });
+
+  it("resets playback speed with a labelled action and exposes its value", async () => {
+    useSettings.setState({ playbackSpeed: 1.25 });
+    render(<SettingsView />);
+    await openCategory("Playback");
+
+    const slider = screen.getByRole("slider", { name: "Playback speed" });
+    expect(slider.getAttribute("aria-valuetext")).toBe("1.25×");
+    fireEvent.click(screen.getByRole("button", { name: "Reset Playback speed" }));
+
+    expect(useSettings.getState().playbackSpeed).toBe(1);
+    expect(slider.getAttribute("aria-valuetext")).toBe("1×");
   });
 
   it("moves through a radio group with the arrow keys and wraps at the ends", async () => {

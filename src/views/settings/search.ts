@@ -12,7 +12,7 @@ export function filterCategories(categories: SettingsCategory[], query: string):
     if (includes(category.label, needle)) return [category];
 
     const groups = category.groups.flatMap((group) => {
-      if (includes(group.title, needle)) return [group];
+      if (includes(group.title, needle) || group.searchTerms?.some((term) => includes(term, needle))) return [group];
       const rows = group.rows.filter((row) =>
         [row.title, row.note, row.value, ...(row.searchTerms ?? [])].some((text) => includes(text, needle)),
       );

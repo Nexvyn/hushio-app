@@ -39,7 +39,7 @@ describe("spotifyStatusText", () => {
   });
 
   it("says why sign-in is unavailable when no Client ID is configured", () => {
-    expect(spotifyStatusText({ ...DISCONNECTED, configured: false }, false)).toBe("Add a Client ID under Use your own Spotify app to connect.");
+    expect(spotifyStatusText({ ...DISCONNECTED, configured: false }, false)).toBe("No built-in Spotify app in this build. Set up your own app to connect.");
   });
 
   it("asks for a new sign-in after a refresh failure", () => {

@@ -27,7 +27,7 @@ describe("SettingRow", () => {
     const value = screen.getByText("0.95x");
     expect(value.className).toContain("text-left");
     expect(value.className).not.toContain("text-right");
-    expect(value.className).toContain("min-w-[3.5rem]");
+    expect(value.className).toContain("w-24");
     expect(value.className).toContain("tabular-nums");
   });
 
@@ -135,8 +135,8 @@ describe("SettingRow", () => {
     expect(value.className).toContain("text-right");
   });
 
-  it("gives an unchecked switch's title the tertiary text colour when disabled", () => {
+  it("keeps a disabled switch title legible with secondary text contrast", () => {
     render(<SettingRow icon={Trash} title="Gapless" disabled toggle={{ checked: false, onChange: () => {} }} />);
-    expect(screen.getByText("Gapless").className).toContain("text-ink-3");
+    expect(screen.getByText("Gapless").className).toContain("text-ink-2");
   });
 });

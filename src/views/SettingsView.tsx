@@ -1,7 +1,7 @@
 import { useT } from "../lib/i18n";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { DURATION_MS, EASE_IN_OUT, fade, gate, reducedMotion } from "../lib/motion";
+import { DURATION_MS, EASE_IN_OUT, fade, gate, reducedMotion, useMotionReduced } from "../lib/motion";
 import { CaretRight, X, MagnifyingGlass } from "@phosphor-icons/react";
 import { Icon } from "../components/Icon";
 import { PhoneIcon } from "../components/phone/PhoneIcon";
@@ -58,6 +58,7 @@ function useAppVersion() {
 }
 
 function SearchBox({ value, onChange, phone = false }: { value: string; onChange: (value: string) => void; phone?: boolean }) {
+  const t = useT();
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key !== "Escape") return;
     event.preventDefault();
@@ -72,8 +73,8 @@ function SearchBox({ value, onChange, phone = false }: { value: string; onChange
       <input
         id="settings-filter"
         type="text"
-        aria-label="Search settings"
-        placeholder="Search settings"
+        aria-label={t("settings.search.label")}
+        placeholder={t("settings.search.label")}
         spellCheck={false}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -85,7 +86,7 @@ function SearchBox({ value, onChange, phone = false }: { value: string; onChange
       {value && (
         <button
           type="button"
-          aria-label="Clear search"
+          aria-label={t("settings.search.clear")}
           onClick={() => onChange("")}
           className={`hit-area absolute right-0 top-1/2 flex ${SETTINGS_SIZE.tap} -translate-y-1/2 items-center justify-center ${SETTINGS_RADIUS.control} [corner-shape:squircle] text-ink-2 motion-safe:transition-colors hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus`}
         >
@@ -103,6 +104,7 @@ type CategoryNavProps = {
 };
 
 function CategoryNav({ categories, active, onSelect }: CategoryNavProps) {
+  const t = useT();
   const buttons = useRef(new Map<CategoryId, HTMLButtonElement>());
   const [light, setLight] = useState({ top: 0, height: 0 });
   const reduced = reducedMotion();
@@ -132,7 +134,7 @@ function CategoryNav({ categories, active, onSelect }: CategoryNavProps) {
   }
 
   return (
-    <nav aria-label="Settings categories" className="relative flex flex-col gap-0.5">
+    <nav aria-label={t("settings.search.categories")} className="relative flex flex-col gap-0.5">
       {light.height > 0 && (
         <motion.span
           aria-hidden="true"
@@ -157,7 +159,7 @@ function CategoryNav({ categories, active, onSelect }: CategoryNavProps) {
             aria-current={current ? "page" : undefined}
             onClick={() => onSelect(category.id)}
             onKeyDown={(event) => onKeyDown(event, index)}
-            className={`relative flex ${SETTINGS_SIZE.tap} w-full items-center gap-3 rounded-[12px] [corner-shape:squircle] px-3 py-2.5 text-left ${SETTINGS_TYPE.body} font-medium motion-safe:transition-colors ${
+            className={`relative flex ${SETTINGS_SIZE.tap} w-full items-center gap-3 rounded-[12px] [corner-shape:squircle] px-3 py-2.5 text-left ${SETTINGS_TYPE.body} font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus motion-safe:transition-colors ${
               current ? "text-ink-1" : "text-ink-2 hover:text-ink-1"
             }`}
           >
@@ -206,6 +208,7 @@ function PhoneSettings({
   onOpen,
   onBack,
 }: PhoneSettingsProps) {
+  const t = useT();
   const searching = query.trim() !== "";
   const [pane, setPane] = useState<{ id: CategoryId | undefined; direction: NavDirection }>({
     id: open?.id,
@@ -216,7 +219,7 @@ function PhoneSettings({
   }
 
   const signedIn = account.mode === "google";
-  const name = signedIn ? (account.name ?? account.email ?? "Google account") : "Not signed in";
+  const name = signedIn ? (account.name ?? account.email ?? t("settings.profile.google")) : t("settings.profile.signedOut");
   const groups = PHONE_GROUPS.map((ids) =>
     ids.flatMap((id) => categories.filter((category) => category.id === id)),
   ).filter((items) => items.length > 0);
@@ -225,7 +228,7 @@ function PhoneSettings({
   if (!searching && open) {
     content = (
       <div className="pb-6">
-        <PhoneHeader title={open.label} onBack={onBack} backLabel="Back to settings" />
+        <PhoneHeader title={open.label} onBack={onBack} backLabel={t("settings.profile.back")} />
         <div className={SETTINGS_SPACE.groups}>
           {open.groups.map((group, index) => (
             <GroupView key={group.title ?? index} group={group} />
@@ -236,12 +239,12 @@ function PhoneSettings({
   } else {
     content = (
       <div className="pb-6">
-        <PhoneHeader title="Profile" onBack={() => backOr({ name: "home" })} />
+        <PhoneHeader title={t("settings.profile.title")} onBack={() => backOr({ name: "home" })} />
         <div className="mb-6">
           <SearchBox value={query} onChange={onQueryChange} phone />
         </div>
         {searching && results.length === 0 && (
-          <p className={`pt-4 ${SETTINGS_TYPE.body} text-ink-2`}>No settings match “{query.trim()}”</p>
+          <p className={`pt-4 ${SETTINGS_TYPE.body} text-ink-2`}>{t("settings.search.empty", { query: query.trim() })}</p>
         )}
         {searching && results.map((category) => (
           <section key={category.id} className="mt-8 first:mt-0">
@@ -260,7 +263,7 @@ function PhoneSettings({
           <span className="min-w-0 flex-1">
             <span className="block truncate font-title text-card-title font-semibold leading-[22px] tracking-[-0.02em] text-ink-1">{name}</span>
             <span className={`block truncate ${SETTINGS_TYPE.note}`}>
-              {signedIn ? "Signed in with Google" : "Sign in to sync playlists and likes"}
+              {t(signedIn ? "settings.profile.signedIn" : "settings.profile.sync")}
             </span>
           </span>
           <span aria-hidden="true" className="shrink-0 text-ink-2">
@@ -310,11 +313,13 @@ function backToSettingsList(): void {
 }
 
 export function SettingsView() {
-  useT();
+  const t = useT();
+  const desktopScroll = useRef<HTMLDivElement>(null);
   const view = useNavigation((state) => state.view);
   const replaceView = useNavigation((state) => state.replaceView);
   const navigate = useNavigation((state) => state.navigate);
   const settings = useSettings();
+  const motionReduced = useMotionReduced();
   const version = useAppVersion();
   const updateState = useUpdates((store) => store.state);
   const account = useAuth((state) => state.account);
@@ -343,6 +348,7 @@ export function SettingsView() {
     version,
     platform,
     nativeAudio: usesNativeAudio,
+    motionReduced,
     navigate,
     updates: {
       state: updateState,
@@ -392,6 +398,10 @@ export function SettingsView() {
   const current = categories.find((category) => category.id === active);
   const phone = usePhone();
 
+  useLayoutEffect(() => {
+    if (desktopScroll.current) desktopScroll.current.scrollTop = 0;
+  }, [active, searching]);
+
   if (view.param === "home-sections") {
     return <HomeSectionsSettings />;
   }
@@ -430,47 +440,49 @@ export function SettingsView() {
   }
 
   return (
-    <div className="grid h-[calc(100vh-11rem)] min-h-[360px] grid-cols-[220px_minmax(0,1fr)] gap-8">
-      <aside className="no-scrollbar flex min-h-0 flex-col gap-3 overflow-y-auto">
+    <div className="desktop-settings-layout grid h-full min-h-0 grid-cols-[clamp(9rem,24%,13.75rem)_minmax(0,1fr)] gap-[clamp(1rem,4%,2rem)]">
+      <aside className="overlay-scroll flex min-h-0 flex-col gap-3 overflow-y-auto">
         <SearchBox value={query} onChange={setQuery} />
         <CategoryNav categories={categories} active={active} onSelect={select} />
       </aside>
 
-      <div className="no-scrollbar min-h-0 min-w-0 overflow-y-auto pr-4">
-        {searching ? (
-          results.length > 0 ? (
-            <div className={SETTINGS_SPACE.groups}>
-              {results.map((category) => (
-                <section key={category.id}>
-                  <SectionHeader title={category.label} />
-                  <div className={SETTINGS_SPACE.groups}>
-                    {category.groups.map((group, index) => (
-                      <GroupView key={group.title ?? index} group={group} />
-                    ))}
-                  </div>
-                </section>
-              ))}
-            </div>
-          ) : (
-            <p className={`pt-2 ${SETTINGS_TYPE.body} text-ink-2`}>No settings match “{query.trim()}”</p>
-          )
-        ) : (
-          current && (
-            <motion.div
-              key={current.id}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={gate(reduced, fade)}
-            >
-              <PageHeader title={current.label} />
+      <div ref={desktopScroll} className="settings-scroll overlay-scroll min-h-0 min-w-0 overflow-x-hidden overflow-y-auto pr-2">
+        <div className="settings-content max-w-[680px] pb-5 pl-1">
+          {searching ? (
+            results.length > 0 ? (
               <div className={SETTINGS_SPACE.groups}>
-                {current.groups.map((group, index) => (
-                  <GroupView key={group.title ?? index} group={group} />
+                {results.map((category) => (
+                  <section key={category.id}>
+                    <SectionHeader title={category.label} />
+                    <div className={SETTINGS_SPACE.groups}>
+                      {category.groups.map((group, index) => (
+                        <GroupView key={group.title ?? index} group={group} />
+                      ))}
+                    </div>
+                  </section>
                 ))}
               </div>
-            </motion.div>
-          )
-        )}
+            ) : (
+              <p className={`pt-2 ${SETTINGS_TYPE.body} text-ink-2`}>{t("settings.search.empty", { query: query.trim() })}</p>
+            )
+          ) : (
+            current && (
+              <motion.div
+                key={current.id}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={gate(reduced, fade)}
+              >
+                <PageHeader title={current.label} />
+                <div className={SETTINGS_SPACE.groups}>
+                  {current.groups.map((group, index) => (
+                    <GroupView key={group.title ?? index} group={group} />
+                  ))}
+                </div>
+              </motion.div>
+            )
+          )}
+        </div>
       </div>
     </div>
   );

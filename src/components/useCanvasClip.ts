@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { canvasClipFor } from "../lib/canvas";
 import { canPlayHlsNatively, lookupCanvasClip } from "../lib/canvasSources";
-import { reducedMotion } from "../lib/motion";
+import { useMotionReduced } from "../lib/motion";
 import type { Track } from "../types";
 
 type Settled = { id: string; url: string | null };
@@ -12,7 +12,8 @@ export function useCanvasClip(track: Track | null | undefined, enabled: boolean)
   const artist = track?.artist ?? "";
   const album = track?.album ?? null;
   const duration = track?.duration ?? null;
-  const active = enabled && id !== null && !reducedMotion();
+  const motionReduced = useMotionReduced();
+  const active = enabled && id !== null && !motionReduced;
   const [settled, setSettled] = useState<Settled | null>(null);
 
   useEffect(() => {

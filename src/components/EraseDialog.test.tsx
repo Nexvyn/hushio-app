@@ -38,9 +38,9 @@ describe("EraseDialog", () => {
     const { steps } = fakeSteps();
     open("google");
     render(<EraseDialog steps={steps} onErased={vi.fn()} />);
-    expect(screen.getByRole("dialog", { name: "Disconnect and erase Hushio data?" })).toBeTruthy();
-    expect(screen.getByText(/This signs Hushio out of your Google account/)).toBeTruthy();
-    const youtube = screen.getByLabelText("Also delete playlists Hushio created on YouTube") as HTMLInputElement;
+    expect(screen.getByRole("dialog", { name: "Disconnect Google and erase device data?" })).toBeTruthy();
+    expect(screen.getByText(/Hushio signs out of Google and YouTube/)).toBeTruthy();
+    const youtube = screen.getByLabelText("Also delete playlists linked to YouTube") as HTMLInputElement;
     const downloads = screen.getByLabelText("Also delete downloaded files") as HTMLInputElement;
     expect(youtube.checked).toBe(false);
     expect(downloads.checked).toBe(false);
@@ -61,26 +61,26 @@ describe("EraseDialog", () => {
     const onErased = vi.fn();
     open("google");
     render(<EraseDialog steps={steps} onErased={onErased} />);
-    fireEvent.click(screen.getByLabelText("Also delete playlists Hushio created on YouTube"));
-    fireEvent.click(screen.getByRole("button", { name: "Disconnect & erase" }));
+    fireEvent.click(screen.getByLabelText("Also delete playlists linked to YouTube"));
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect Google and erase device data" }));
     await waitFor(() => expect(onErased).toHaveBeenCalledTimes(1));
     expect(calls).toContain("deleteYoutubePlaylists");
     expect(calls.indexOf("revokeTokens")).toBeLessThan(calls.indexOf("wipeLocal"));
   });
 
-  it("shows the remote error, erases nothing locally, and Try again reruns the remote steps", async () => {
+  it("shows the remote error, erases nothing locally, and Retry reruns the remote steps", async () => {
     const { steps, calls, failing } = fakeSteps();
     const onErased = vi.fn();
     failing.current = "revokeTokens";
     open("google");
     render(<EraseDialog steps={steps} onErased={onErased} />);
-    fireEvent.click(screen.getByRole("button", { name: "Disconnect & erase" }));
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect Google and erase device data" }));
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "Couldn't reach Google. Your local data is untouched. Try again.",
+      "Couldn’t reach Google. Your device data is still there. Try again.",
     );
     expect(calls).not.toContain("wipeLocal");
     failing.current = null;
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(onErased).toHaveBeenCalledTimes(1));
     expect(calls.filter((call) => call === "revokeTokens")).toHaveLength(2);
   });
@@ -90,7 +90,7 @@ describe("EraseDialog", () => {
     failing.current = "revokeTokens";
     open("google");
     render(<EraseDialog steps={steps} onErased={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Disconnect & erase" }));
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect Google and erase device data" }));
     await screen.findByRole("alert");
     failing.current = null;
     const before = calls.length;
@@ -105,9 +105,9 @@ describe("EraseDialog", () => {
     failing.current = "wipeLocal";
     open("google");
     render(<EraseDialog steps={steps} onErased={onErased} />);
-    fireEvent.click(screen.getByRole("button", { name: "Disconnect & erase" }));
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect Google and erase device data" }));
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "Disconnected, but some local data could not be removed.",
+      "Some device data could not be removed.",
     );
     failing.current = null;
     const before = calls.length;
@@ -121,8 +121,8 @@ describe("EraseDialog", () => {
     const onErased = vi.fn();
     open("guest");
     render(<EraseDialog steps={steps} onErased={onErased} />);
-    expect(screen.queryByLabelText("Also delete playlists Hushio created on YouTube")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Erase all local data" }));
+    expect(screen.queryByLabelText("Also delete playlists linked to YouTube")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Erase device data" }));
     await waitFor(() => expect(onErased).toHaveBeenCalledTimes(1));
     expect(calls).toEqual(["stopSync", "removeKeyring", "wipeLocal"]);
   });
@@ -132,7 +132,7 @@ describe("EraseDialog", () => {
     open("reset");
     render(<EraseDialog steps={steps} onErased={vi.fn()} />);
     expect(screen.queryByRole("checkbox")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Reset app data" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset this device" }));
     await waitFor(() => expect(calls).toContain("resumeSync"));
     expect(calls).toEqual(["stopSync", "wipeLocal", "resumeSync"]);
   });

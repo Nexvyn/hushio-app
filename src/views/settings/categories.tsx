@@ -1,9 +1,8 @@
 import { LANGUAGES, t } from "../../lib/i18n";
-import { VinylRecord, Warning, ChartBar, Waveform, ChartLine, CloudArrowDown, Cloud, Copy, Gauge, Database, Trash, DownloadSimple, Drop, Export, FileArrowDown, FunnelSimple, Flashlight, Lightning, FolderPlus, FolderSimple, FolderOpen, CornersOut, GameController, Globe, Infinity, Info, LinkSimple, SignOut, ArrowsOut, DeviceMobile, List, Microphone, MusicNote, PaintBrush, PlayCircle, Radio, ArrowClockwise, Repeat, SidebarSimple, SlidersHorizontal, Sparkle, SpeakerHigh, TextT, Timer, Translate, User, VideoCamera, SpeakerX, WifiHigh, CircleHalf, CaretDown, type Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { VinylRecord, Warning, ChartBar, Waveform, ChartLine, CloudArrowDown, Cloud, Copy, Gauge, Database, Trash, DownloadSimple, Drop, Export, FileArrowDown, FunnelSimple, Flashlight, Lightning, FolderSimple, FolderOpen, GameController, Globe, Infinity, Info, LinkSimple, SignOut, ArrowsOut, DeviceMobile, List, Microphone, MusicNote, PaintBrush, PlayCircle, Radio, ArrowClockwise, Repeat, SidebarSimple, SlidersHorizontal, Sparkle, SpeakerHigh, TextT, Timer, Translate, User, VideoCamera, SpeakerX, WifiHigh, CircleHalf, CaretDown, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import type { ThemeMode } from "../../lib/theme";
 import { Button } from "../../components/Button";
-import { AboutHeader, AboutMaker, GITHUB_URL, WEBSITE_URL } from "./AboutSettings";
+import { AboutHeader, AboutMaker, GITHUB_URL, LICENSE_URL, WEBSITE_URL } from "./AboutSettings";
 import { Equalizer } from "../../components/Equalizer";
 import { AndroidUpdateControl } from "./AndroidUpdateControl";
 import { SpotifySettings } from "./SpotifySettings";
@@ -14,10 +13,10 @@ import { ActionMenu } from "../../components/ActionMenu";
 import type { SettingRowProps } from "../../components/SettingRow";
 import { YouTubeMusicPrompt } from "../../components/YouTubeMusicPrompt";
 import { Slider } from "../../components/Slider";
-import { APP_NAME, APP_SLUG } from "../../lib/app";
+import { APP_NAME } from "../../lib/app";
 import type { GoogleAccount, Platform, YtSyncStatus, YtTvCode } from "../../lib/bridge";
-import { APP_FONTS, isAppFont } from "../../lib/fonts";
-import { deviceNoun } from "../../lib/desktopPlatform";
+import { APP_FONTS, fontStack, isAppFont } from "../../lib/fonts";
+import { exclusiveActive } from "../../lib/exclusive";
 import { DOWNLOAD_PAGE, RELEASES_PAGE, actionLabel, updateCopy, type UpdateState } from "../../lib/updates";
 import { MATCH_LANGUAGE_OPTIONS } from "../../lib/importLanguage";
 import { failedText, quotaText, syncStatusText } from "../../lib/ytSync";
@@ -28,15 +27,8 @@ import { useLocalLibrary } from "../../stores/localLibrary";
 import type { View } from "../../stores/navigation";
 import { scrobbleRows, type ScrobbleContext } from "./scrobble";
 import type { DiscordContext } from "./discord";
-import type {
-  DownloadQuality,
-  LoudnessLevel,
-  LyricsTextSize,
-  SettingsState,
-  SettingsValues,
-  StreamingQuality,
-} from "../../stores/settings";
-import { LYRICS_PROVIDERS, toggleLyricsProvider } from "../../stores/settings";
+import type { SettingsState, SettingsValues } from "../../stores/settings";
+import { CROSSFADE_LIMIT, DOWNLOAD_QUALITIES, LOUDNESS_LEVELS, LYRICS_OFFSET_LIMIT, LYRICS_PROVIDERS, LYRICS_TEXT_SIZES, PLAYBACK_SPEED_RANGE, STREAMING_QUALITIES, toggleLyricsProvider } from "../../stores/settings";
 
 export const CATEGORY_IDS = [
   "account",
@@ -56,10 +48,11 @@ export type RowSpec = SettingRowProps & { id: string };
 export type SettingsGroup = {
   title?: string;
   note?: string;
+  searchTerms?: string[];
   rows: RowSpec[];
   body?: ReactNode;
-  plain?: boolean;
   box?: boolean;
+  compact?: boolean;
 };
 
 export type SettingsCategory = {
@@ -113,46 +106,21 @@ export type BuildContext = {
   scrobble?: ScrobbleContext;
   discord?: DiscordContext;
   nativeAudio?: boolean;
+  motionReduced?: boolean;
 };
 
 type BooleanKey = {
   [K in keyof SettingsValues]-?: SettingsValues[K] extends boolean ? K : never;
 }[keyof SettingsValues];
 
-const UNLIMITED_SYNC_NOTE =
-  "Unofficial. Uses YouTube web calls for every change. It can stop working, and it can put your Google account at risk. Off uses the official YouTube API, and switches to the unofficial calls only when the daily quota runs out.";
+const THEME_OPTIONS = ["system", "light", "dark"] as const;
 
-const STREAMING_OPTIONS: RadioOption<StreamingQuality>[] = [
-  { value: "low", label: "Low" },
-  { value: "medium", label: "Medium" },
-  { value: "high", label: "High" },
-  { value: "lossless", label: "Lossless" },
-];
+type Choice = (typeof THEME_OPTIONS | typeof STREAMING_QUALITIES | typeof DOWNLOAD_QUALITIES
+  | typeof LOUDNESS_LEVELS | typeof LYRICS_TEXT_SIZES)[number];
 
-const LOUDNESS_OPTIONS: RadioOption<LoudnessLevel>[] = [
-  { value: "off", label: "Off" },
-  { value: "quiet", label: "Quiet" },
-  { value: "normal", label: "Normal" },
-  { value: "loud", label: "Loud" },
-];
-
-const DOWNLOAD_OPTIONS: RadioOption<DownloadQuality>[] = [
-  { value: "standard", label: "Standard" },
-  { value: "high", label: "High" },
-  { value: "lossless", label: "Lossless" },
-];
-
-const THEME_OPTIONS: RadioOption<ThemeMode>[] = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-];
-
-const LYRICS_SIZE_OPTIONS: RadioOption<LyricsTextSize>[] = [
-  { value: "small", label: "Small" },
-  { value: "medium", label: "Medium" },
-  { value: "large", label: "Large" },
-];
+function choices<T extends Choice>(values: readonly T[]): RadioOption<T>[] {
+  return values.map((value) => ({ value, label: t(`settings.choice.${value}`) }));
+}
 
 function flag(settings: SettingsState, key: BooleanKey) {
   return {
@@ -162,18 +130,18 @@ function flag(settings: SettingsState, key: BooleanKey) {
 }
 
 function formatSpeed(speed: number) {
-  return `${Number(speed.toFixed(2))}x`;
+  return t("settings.value.speed", { speed: Number(speed.toFixed(2)) });
 }
 
 function formatLyricsShift(offset: number) {
-  if (offset === 0) return "In sync";
+  if (offset === 0) return t("settings.value.seconds", { seconds: 0 });
   const amount = Number(Math.abs(offset).toFixed(2));
-  return `${amount} s ${offset > 0 ? "later" : "earlier"}`;
+  return t(offset > 0 ? "settings.value.later" : "settings.value.earlier", { seconds: amount });
 }
 
-function crossfadeValue(settings: SettingsState) {
-  if (settings.crossfadeSeconds > 0) return `${settings.crossfadeSeconds}s`;
-  return settings.smartFade ? "Auto" : "Off";
+function crossfadeValue(seconds: number) {
+  if (seconds > 0) return t("settings.value.seconds", { seconds });
+  return t("settings.value.off");
 }
 
 function tvRows(visible: boolean, tv: TvContext): RowSpec[] {
@@ -183,8 +151,8 @@ function tvRows(visible: boolean, tv: TvContext): RowSpec[] {
       {
         id: "tv-disconnect",
         icon: SignOut,
-        title: "Disconnect YouTube account",
-        control: <Button onClick={tv.disconnect}>Disconnect</Button>,
+        title: t("settings.row.disconnectYouTube"),
+        control: <Button onClick={tv.disconnect}>{t("settings.action.disconnect")}</Button>,
       },
     ];
   }
@@ -192,18 +160,17 @@ function tvRows(visible: boolean, tv: TvContext): RowSpec[] {
     {
       id: "tv-connect",
       icon: LinkSimple,
-      title: "Connect YouTube account",
+      title: t("settings.row.connectYouTube"),
       control: (
         <Button disabled={tv.busy} onClick={tv.connect}>
-          Connect
+          {t("settings.action.connect")}
         </Button>
       ),
     },
   ];
 }
 
-function accountCategory({ settings: s, auth, sync, platform }: BuildContext): SettingsCategory {
-  const device = deviceNoun(platform);
+function accountCategory({ settings: s, auth, sync }: BuildContext): SettingsCategory {
   const signedIn = auth.account.mode === "google";
   const running = sync.status.state === "running";
   const syncNote = [
@@ -214,10 +181,9 @@ function accountCategory({ settings: s, auth, sync, platform }: BuildContext): S
     .join(" ");
   const keyringNote = auth.account.keyringAvailable
     ? undefined
-    : `No keyring found, so ${APP_NAME} can't keep you signed in. Install GNOME Keyring or KWallet, then sign in again.`;
+    : t("settings.note.keyring");
   const firstGroup: SettingsGroup = signedIn
     ? {
-        note: keyringNote,
         rows: [],
         body: (
           <GoogleAccountCard
@@ -235,17 +201,17 @@ function accountCategory({ settings: s, auth, sync, platform }: BuildContext): S
             {
               id: "sign-in",
               icon: User,
-              title: "Sign in with Google",
+              title: t("settings.row.googleSignIn"),
               note: auth.signingIn
-                ? "Waiting for Google…"
-                : `Syncs your playlists and Liked Songs to your YouTube account. Everything else stays on this ${device}.`,
+                ? t("settings.note.waitGoogle")
+                : t("settings.note.googleSync"),
               control: auth.signingIn ? (
                 <Button onClick={auth.cancelSignIn}>
-                  Cancel
+                  {t("dialog.cancel")}
                 </Button>
               ) : (
                 <Button onClick={auth.signIn}>
-                  Sign in
+                  {t("settings.action.signIn")}
                 </Button>
               ),
             },
@@ -257,35 +223,35 @@ function accountCategory({ settings: s, auth, sync, platform }: BuildContext): S
             {
               id: "guest",
               icon: User,
-              title: `Using ${APP_NAME} as a guest`,
-              note: `Your library stays on this ${device}. Google sign-in isn't available in this build.`,
+              title: t("settings.row.guest"),
+              note: t("settings.note.guest"),
             },
           ],
         };
 
-  const groups: SettingsGroup[] = [firstGroup, { title: "Connected services", rows: [], body: <SpotifySettings /> }];
+  const groups: SettingsGroup[] = [firstGroup, { title: t("settings.group.connectedServices"), searchTerms: ["Spotify"], rows: [], body: <SpotifySettings /> }];
   if (signedIn) {
     groups.push({
-      title: "Sync",
+      title: t("settings.group.sync"),
       note: syncNote,
       rows: [
         {
           id: "sync-now",
           icon: ArrowClockwise,
-          title: "Sync now",
+          title: t("settings.action.syncNow"),
           note: quotaText(sync.status),
           disabled: running,
           control: (
             <Button disabled={running} onClick={sync.syncNow}>
-              Sync now
+              {t("settings.action.syncNow")}
             </Button>
           ),
         },
         {
           id: "unlimited-sync",
           icon: Infinity,
-          title: "Unlimited sync (unofficial)",
-          note: UNLIMITED_SYNC_NOTE,
+          title: t("settings.row.unlimitedSync"),
+          note: t("settings.note.unlimitedSync"),
           toggle: flag(s, "unlimitedSync"),
         },
         ...tvRows(s.unlimitedSync, sync.tv),
@@ -310,34 +276,16 @@ function accountCategory({ settings: s, auth, sync, platform }: BuildContext): S
         {
           id: "sign-out",
           icon: SignOut,
-          title: "Sign out",
-          note: `Sync stops. Your data stays on this ${device} and in your Google account.`,
-          control: <Button onClick={auth.requestSignOut}>Sign out</Button>,
+          title: t("settings.action.signOut"),
+          note: t("settings.note.signOut"),
+          control: <Button onClick={auth.requestSignOut}>{t("settings.action.signOut")}</Button>,
         },
       ],
     });
   }
-  groups.push({
-    rows: [
-      {
-        id: "disconnect-erase",
-        icon: Trash,
-        title: signedIn ? "Disconnect & erase" : "Erase all local data",
-        note: signedIn
-          ? `Removes this ${device}'s Google sign-in and erases ${APP_NAME}'s data on this ${device}. Your YouTube playlists and Liked Songs are kept unless you choose otherwise.`
-          : `Deletes everything ${APP_NAME} stores on this ${device}. This can't be undone.`,
-        control: (
-          <Button variant="danger" onClick={() => useErase.getState().open(signedIn ? "google" : "guest")}>
-            {signedIn ? "Disconnect & erase" : "Erase"}
-          </Button>
-        ),
-      },
-    ],
-  });
-
   return {
     id: "account",
-    label: "Account",
+    label: t("settings.category.account"),
     icon: User,
     groups,
   };
@@ -345,17 +293,24 @@ function accountCategory({ settings: s, auth, sync, platform }: BuildContext): S
 
 function playbackCategory(context: BuildContext): SettingsCategory {
   const { settings: s, platform } = context;
-  const rows: RowSpec[] = [
+  const exclusive = exclusiveActive(s.exclusiveOutput, context.nativeAudio ?? false);
+  const gaplessBlocked = exclusive || s.smartFade || s.crossfadeSeconds > 0;
+  const gaplessReason = exclusive ? t("settings.row.exclusiveOutput")
+    : s.smartFade ? t("settings.row.automix") : t("settings.row.crossfade");
+  const transitions: RowSpec[] = [
     {
       id: "crossfade",
       icon: ChartLine,
       title: t("settings.row.crossfade"),
-      value: crossfadeValue(s),
+      value: crossfadeValue(s.crossfadeSeconds),
+      note: exclusive ? t("settings.note.crossfadeBypass") : t("settings.note.crossfadeRange"),
       control: (
         <Slider
-          label="Crossfade"
+          label={t("settings.row.crossfade")}
+          valueText={crossfadeValue(s.crossfadeSeconds)}
+          defaultValue={0}
           min={0}
-          max={12}
+          max={CROSSFADE_LIMIT}
           step={1}
           value={s.crossfadeSeconds}
           onChange={s.setCrossfadeSeconds}
@@ -366,50 +321,40 @@ function playbackCategory(context: BuildContext): SettingsCategory {
       id: "automix",
       icon: Sparkle,
       title: t("settings.row.automix"),
-      note: s.smartFade
-        ? "Blends where the music really ends and lines up beats when tempos match."
-        : "Off: blends use the crossfade length above.",
+      note: exclusive ? t("settings.note.automixBypass") : t("settings.note.automix"),
       toggle: flag(s, "smartFade"),
     },
     {
       id: "gapless",
       icon: Waveform,
       title: t("settings.row.gapless"),
-      note: "Plays the next song without a gap. Turns off when crossfade is on.",
-      disabled: s.crossfadeSeconds > 0,
-      toggle: flag(s, "gaplessPlayback"),
+      note: gaplessBlocked
+        ? t(s.gaplessPlayback ? "settings.note.gaplessRestores" : "settings.note.gaplessBlocked", { reason: gaplessReason })
+        : t("settings.note.gapless"),
+      disabled: gaplessBlocked,
+      toggle: { ...flag(s, "gaplessPlayback"), checked: !gaplessBlocked && s.gaplessPlayback },
     },
     {
       id: "skip-silence",
       icon: SpeakerX,
       title: t("settings.row.skipSilence"),
+      note: t("settings.note.skipSilence"),
       toggle: flag(s, "skipSilence"),
     },
-    {
-      id: "jiosaavn-catalogue",
-      icon: MusicNote,
-      title: "JioSaavn catalogue",
-      note: "Unofficial. Adds JioSaavn songs to search and plays them alongside the current source.",
-      toggle: flag(s, "jiosaavnEnabled"),
-    },
+  ];
+  const queue: RowSpec[] = [
     {
       id: "autoplay",
       icon: Infinity,
       title: t("settings.row.autoplay"),
-      note: "When songs run out, keep playing similar music.",
+      note: t("settings.note.autoplay"),
       toggle: flag(s, "autoplay"),
-    },
-    {
-      id: "no-repeat-suggestions",
-      icon: Repeat,
-      title: t("settings.row.noRepeat"),
-      note: "Keeps recently played tracks out of the home feed.",
-      toggle: flag(s, "dontRepeatSuggestions"),
     },
     {
       id: "no-duplicate-queue",
       icon: Copy,
       title: t("settings.row.noDuplicates"),
+      note: t("settings.note.noDuplicates"),
       toggle: flag(s, "noDuplicateQueue"),
     },
     {
@@ -418,16 +363,28 @@ function playbackCategory(context: BuildContext): SettingsCategory {
       title: t("settings.row.restoreQueue"),
       toggle: flag(s, "restoreQueueOnRestart"),
     },
+  ];
+  const behavior: RowSpec[] = [
+    {
+      id: "no-repeat-suggestions",
+      icon: Repeat,
+      title: t("settings.row.hideRecentSuggestions"),
+      note: t("settings.note.hideRecentSuggestions"),
+      toggle: flag(s, "dontRepeatSuggestions"),
+    },
     {
       id: "playback-speed",
       icon: Gauge,
       title: t("settings.row.speed"),
       value: formatSpeed(s.playbackSpeed),
+      note: t("settings.note.speedRange"),
       control: (
         <Slider
-          label="Playback speed"
-          min={0.5}
-          max={2}
+          label={t("settings.row.speed")}
+          valueText={formatSpeed(s.playbackSpeed)}
+          defaultValue={1}
+          min={PLAYBACK_SPEED_RANGE[0]}
+          max={PLAYBACK_SPEED_RANGE[1]}
           step={0.05}
           value={s.playbackSpeed}
           onChange={s.setPlaybackSpeed}
@@ -437,33 +394,33 @@ function playbackCategory(context: BuildContext): SettingsCategory {
   ];
 
   if (platform === "windows") {
-    rows.push({
+    behavior.push({
       id: "close-to-tray",
       icon: SidebarSimple,
-      title: t("settings.row.closeToTray"),
-      note: "Closing the window pauses music. Quit from the tray icon.",
+      title: t("settings.row.pauseToTray"),
+      note: t("settings.note.closeToTray"),
       toggle: flag(s, "closeToTray"),
     });
   }
 
-  rows.push({
+  const advanced: RowSpec[] = [{
     id: "stats-for-nerds",
     icon: ChartBar,
-    title: "Stats for nerds",
-    note: "Shows codec, bitrate, sample rate and source under Now Playing.",
+    title: t("settings.row.stats"),
+    note: t("settings.note.stats"),
     toggle: flag(s, "statsForNerds"),
-  });
+  }];
 
-  rows.push({
+  advanced.push({
     id: "song-versions",
     icon: Translate,
-    title: "Song versions",
-    note: "When a song has versions in several languages, imports and playlists pick this one.",
+    title: t("settings.row.songVersions"),
+    note: t("settings.note.songVersions"),
     stacked: true,
     control: (
       <RadioGroup
-        label="Song versions"
-        options={MATCH_LANGUAGE_OPTIONS}
+        label={t("settings.row.songVersions")}
+        options={MATCH_LANGUAGE_OPTIONS.map((option) => option.value ? option : { ...option, label: t("settings.choice.any") })}
         chips
         value={s.matchLanguage}
         onChange={(value) => s.setValue("matchLanguage", value)}
@@ -475,7 +432,12 @@ function playbackCategory(context: BuildContext): SettingsCategory {
     id: "playback",
     label: t("settings.category.playback"),
     icon: PlayCircle,
-    groups: [{ rows }],
+    groups: [
+      { title: t("settings.group.transitions"), rows: transitions },
+      { title: t("settings.group.queue"), rows: queue },
+      { title: t("settings.group.playbackBehavior"), rows: behavior },
+      { title: t("settings.group.advanced"), rows: advanced },
+    ].filter((group) => group.rows.length > 0),
   };
 }
 
@@ -485,35 +447,41 @@ function outputRow({ settings: s, platform }: BuildContext): RowSpec {
       id: "output-device",
       icon: SpeakerHigh,
       title: t("settings.row.outputDevice"),
-      note: s.audioSinkId ? "Pinned to this device." : "Following the system default.",
+      note: s.audioSinkId ? t("settings.note.outputPinned") : t("settings.note.outputDefault"),
       control: <OutputDevicePicker />,
     };
   }
   if (platform === "macos") {
-    return { id: "output-device", icon: SpeakerHigh, title: t("settings.row.outputDevice"), note: "Follows the system output." };
+    return { id: "output-device", icon: SpeakerHigh, title: t("settings.row.outputDevice"), note: t("settings.note.outputSystem") };
   }
-  return { id: "output-device", icon: SpeakerHigh, title: t("settings.row.outputDevice"), note: "Follows the system output.", disabled: true };
+  return { id: "output-device", icon: SpeakerHigh, title: t("settings.row.outputDevice"), note: t("settings.note.outputSystem"), disabled: true };
 }
 
 function soundCategory(context: BuildContext): SettingsCategory {
   const { settings: s } = context;
+  const exclusive = exclusiveActive(s.exclusiveOutput, context.nativeAudio ?? false);
+  const equalizing = s.eqEnabled && !exclusive;
+  const qualityTitle = context.platform === "android" ? t("settings.row.wifiQuality") : t("settings.row.streamingQuality");
+  const qualityNote = s.dataSaver ? t("settings.note.streamingOverride")
+    : t("settings.note.streamingQuality");
   return {
     id: "sound",
     label: t("settings.category.sound"),
     icon: Waveform,
     groups: [
       {
+        title: t("settings.group.audioQuality"),
         rows: [
           {
             id: "streaming-quality",
             icon: WifiHigh,
-            title: t("settings.row.wifiQuality"),
-            searchTerms: ["streaming"],
-            stacked: true,
+            title: qualityTitle,
+            note: qualityNote,
+            searchTerms: ["streaming", "wifi"],
             control: (
               <RadioGroup
-                label="Wi-Fi quality"
-                options={STREAMING_OPTIONS}
+                label={qualityTitle}
+                options={choices(STREAMING_QUALITIES)}
                 value={s.streamingQuality}
                 onChange={(value) => s.setValue("streamingQuality", value)}
               />
@@ -529,8 +497,8 @@ function soundCategory(context: BuildContext): SettingsCategory {
                   stacked: true,
                   control: (
                     <RadioGroup
-                      label="Mobile data quality"
-                      options={STREAMING_OPTIONS}
+                      label={t("settings.row.mobileQuality")}
+                      options={choices(STREAMING_QUALITIES)}
                       value={s.mobileStreamingQuality}
                       onChange={(value) => s.setValue("mobileStreamingQuality", value)}
                     />
@@ -542,16 +510,21 @@ function soundCategory(context: BuildContext): SettingsCategory {
             id: "volume-leveling",
             icon: SpeakerHigh,
             title: t("settings.row.volumeLeveling"),
-            note: "Brings every song to a similar loudness.",
+            note: exclusive ? t("settings.note.levelingBypass") : t("settings.note.volumeLeveling"),
             control: (
               <RadioGroup
-                label="Volume leveling"
-                options={LOUDNESS_OPTIONS}
+                label={t("settings.row.volumeLeveling")}
+                options={choices(LOUDNESS_LEVELS)}
                 value={s.loudnessLevel}
                 onChange={(value) => s.setValue("loudnessLevel", value)}
               />
             ),
           },
+        ],
+      },
+      {
+        title: t("settings.group.audioOutput"),
+        rows: [
           outputRow(context),
           ...(context.nativeAudio
             ? [
@@ -559,7 +532,7 @@ function soundCategory(context: BuildContext): SettingsCategory {
                   id: "exclusive-output",
                   icon: Lightning,
                   title: t("settings.row.exclusiveOutput"),
-                  note: "Sends audio straight to the device. The equalizer, volume leveling and crossfade are off while it is on.",
+                  note: t("settings.note.exclusive"),
                   toggle: flag(s, "exclusiveOutput"),
                 },
               ]
@@ -573,11 +546,13 @@ function soundCategory(context: BuildContext): SettingsCategory {
             id: "equalizer",
             icon: SlidersHorizontal,
             title: t("settings.row.equalizer"),
-            note: "Seven bands.",
+            note: exclusive ? t("settings.note.eqExclusive")
+              : equalizing ? t("settings.note.eqOn")
+                : t("settings.note.eqOff"),
             toggle: flag(s, "eqEnabled"),
           },
         ],
-        body: <Equalizer />,
+        body: <Equalizer active={equalizing} />,
       },
       {
         rows: [
@@ -585,9 +560,10 @@ function soundCategory(context: BuildContext): SettingsCategory {
             id: "prevent-clipping",
             icon: Warning,
             title: t("settings.row.preventClipping"),
-            note: "Lowers the level only when your boosts would distort at the current volume.",
-            disabled: !s.eqEnabled,
-            toggle: flag(s, "eqAutoHeadroom"),
+            note: equalizing ? t("settings.note.clippingOn")
+              : t("settings.note.clippingOff"),
+            disabled: !equalizing,
+            toggle: { ...flag(s, "eqAutoHeadroom"), checked: equalizing && s.eqAutoHeadroom },
           },
         ],
       },
@@ -603,6 +579,7 @@ function lyricsCategory({ settings: s }: BuildContext): SettingsCategory {
     icon: Microphone,
     groups: [
       {
+        title: t("settings.group.lyricDisplay"),
         rows: [
           {
             id: "synced-lyrics",
@@ -614,7 +591,7 @@ function lyricsCategory({ settings: s }: BuildContext): SettingsCategory {
             id: "blur-lyrics",
             icon: Drop,
             title: t("settings.row.blurLyrics"),
-            note: syncedOff ? "Works while synced lyrics are on." : undefined,
+            note: syncedOff ? t("settings.note.requiresSynced") : undefined,
             toggle: flag(s, "blurUnfocusedLyrics"),
             disabled: syncedOff,
           },
@@ -622,7 +599,7 @@ function lyricsCategory({ settings: s }: BuildContext): SettingsCategory {
             id: "romanized-lyrics",
             icon: Translate,
             title: t("settings.row.romanized"),
-            note: "Shows a Latin-letter reading under lyrics in other scripts (Hindi, Telugu, Korean).",
+            note: t("settings.note.romanized"),
             toggle: flag(s, "romanizeLyrics"),
             disabled: syncedOff,
           },
@@ -631,13 +608,16 @@ function lyricsCategory({ settings: s }: BuildContext): SettingsCategory {
             icon: Timer,
             title: t("settings.row.timing"),
             value: formatLyricsShift(s.lyricsOffset),
+            note: t("settings.note.timingRange"),
             disabled: syncedOff,
             control: (
               <Slider
-                label="Lyrics timing"
-                min={-3}
-                max={3}
-                step={0.25}
+                label={t("settings.row.timing")}
+                valueText={formatLyricsShift(s.lyricsOffset)}
+                defaultValue={0}
+                min={-LYRICS_OFFSET_LIMIT}
+                max={LYRICS_OFFSET_LIMIT}
+                step={0.05}
                 value={s.lyricsOffset}
                 onChange={s.setLyricsOffset}
                 disabled={syncedOff}
@@ -650,8 +630,8 @@ function lyricsCategory({ settings: s }: BuildContext): SettingsCategory {
             title: t("settings.row.textSize"),
             control: (
               <RadioGroup
-                label="Lyrics text size"
-                options={LYRICS_SIZE_OPTIONS}
+                label={t("settings.row.textSize")}
+                options={choices(LYRICS_TEXT_SIZES)}
                 value={s.lyricsTextSize}
                 onChange={(value) => s.setValue("lyricsTextSize", value)}
               />
@@ -662,7 +642,8 @@ function lyricsCategory({ settings: s }: BuildContext): SettingsCategory {
       {
         title: t("settings.row.sources"),
         box: true,
-        note:"Hushio asks each source in turn and takes the first answer that has timings.",
+        compact: true,
+        note: t("settings.note.lyricsSources"),
         rows: LYRICS_PROVIDERS.map((provider) => ({
           id: `lyrics-provider-${provider.id}`,
           icon: Microphone,
@@ -680,22 +661,27 @@ function lyricsCategory({ settings: s }: BuildContext): SettingsCategory {
 
 function displayCategory(context: BuildContext): SettingsCategory {
   const { settings: s, navigate } = context;
+  const motionReduced = s.reduceAnimation || context.motionReduced;
+  const coversUnavailable = s.dataSaver || motionReduced;
+  const coversReason = s.dataSaver && motionReduced ? t("settings.value.coverReasons")
+    : s.dataSaver ? t("settings.value.coverDataSaver") : t("settings.value.coverReducedMotion");
   return {
     id: "display",
     label: t("settings.category.display"),
     icon: PaintBrush,
     groups: [
       {
+        title: t("settings.group.appearance"),
         rows: [
           {
             id: "theme",
             icon: CircleHalf,
             title: t("settings.row.theme"),
-            note: "System follows your device's light or dark setting.",
+            note: t("settings.note.systemTheme"),
             control: (
               <RadioGroup
-                label="Theme"
-                options={THEME_OPTIONS}
+                label={t("settings.row.theme")}
+                options={choices(THEME_OPTIONS)}
                 value={s.theme}
                 onChange={(value) => s.setTheme(value)}
               />
@@ -716,7 +702,7 @@ function displayCategory(context: BuildContext): SettingsCategory {
                     ? t("settings.languageSystem")
                     : (LANGUAGES.find((option) => option.code === s.language)?.nativeName ?? s.language)
                 }
-                triggerClass="flex h-11 shrink-0 items-center gap-2 rounded-[12px] [corner-shape:squircle] border border-separator bg-wash px-3 text-body text-ink-1 hover:bg-hover motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                triggerClass="flex min-h-10 [@media(pointer:coarse)]:min-h-11 max-w-full items-center gap-2 rounded-[12px] border border-separator bg-transparent px-4 text-body text-ink-1 hover:bg-hover motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 items={[
                   {
                     label: t("settings.languageSystem"),
@@ -733,10 +719,32 @@ function displayCategory(context: BuildContext): SettingsCategory {
             ),
           },
           {
+            id: "app-font",
+            icon: TextT,
+            title: t("settings.row.appFont"),
+            stacked: true,
+            control: (
+              <RadioGroup
+                label={t("settings.row.appFont")}
+                chips
+                options={APP_FONTS.map((font) => ({ value: font.id, label: t(`settings.font.${font.id}`), fontFamily: fontStack(font.id) }))}
+                value={s.appFont}
+                onChange={(value) => {
+                  if (isAppFont(value)) s.setValue("appFont", value);
+                }}
+              />
+            ),
+          },
+        ],
+      },
+      {
+        title: t("settings.group.accessibility"),
+        rows: [
+          {
             id: "reduce-animation",
             icon: ArrowsOut,
             title: t("settings.row.reduceAnimation"),
-            note: "Cuts crossfades and motion through the app.",
+            note: t("settings.note.reduceAnimation"),
             toggle: flag(s, "reduceAnimation"),
           },
           ...(context.platform === "android"
@@ -745,7 +753,7 @@ function displayCategory(context: BuildContext): SettingsCategory {
                   id: "vibration-feedback",
                   icon: DeviceMobile,
                   title: t("settings.row.vibration"),
-                  note: "A light tick on taps, likes and song changes.",
+                  note: t("settings.note.vibration"),
                   toggle: flag(s, "haptics"),
                 },
               ]
@@ -754,64 +762,55 @@ function displayCategory(context: BuildContext): SettingsCategory {
             id: "reduce-transparency",
             icon: Drop,
             title: t("settings.row.reduceTransparency"),
-            note: "Turns off the light blur on menus and popovers.",
+            note: t("settings.note.reduceTransparency"),
             toggle: flag(s, "reduceDynamicBlur"),
           },
-          {
-            id: "full-bleed-artwork",
-            icon: CornersOut,
-            title: t("settings.row.fullBleed"),
-            toggle: flag(s, "fullBleedArtwork"),
-          },
+        ],
+      },
+      {
+        title: t("settings.group.player"),
+        rows: [
           {
             id: "animated-covers",
             icon: VideoCamera,
             title: t("settings.row.animatedCovers"),
-            note: "Loops a short video over the cover when one exists. Off with data saver or reduced motion.",
-            toggle: flag(s, "animatedCovers"),
+            note: coversUnavailable
+              ? t(s.animatedCovers ? "settings.note.coverResumes" : "settings.note.coverUnavailable", { reason: coversReason })
+              : t("settings.note.animatedCovers"),
+            disabled: coversUnavailable,
+            toggle: { ...flag(s, "animatedCovers"), checked: !coversUnavailable && s.animatedCovers },
           },
           {
             id: "hide-volume-bar",
             icon: SpeakerHigh,
             title: t("settings.row.hideVolume"),
+            note: t("settings.note.hideVolume"),
             toggle: flag(s, "hideVolumeBar"),
           },
           {
             id: "keep-screen-awake",
             icon: Flashlight,
             title: t("settings.row.keepAwake"),
-            note: "Stops the screen going dark while Now Playing is open.",
+            note: t("settings.note.keepAwake"),
             toggle: flag(s, "keepScreenAwake"),
           },
           {
             id: "data-saver",
             icon: WifiHigh,
             title: t("settings.row.dataSaver"),
-            note: "Streams the lowest quality and loads smaller covers.",
+            note: t("settings.note.dataSaver"),
             toggle: flag(s, "dataSaver"),
           },
-          {
-            id: "app-font",
-            icon: TextT,
-            title: t("settings.row.appFont"),
-            stacked: true,
-            control: (
-              <RadioGroup
-                label="App font"
-                chips
-                options={APP_FONTS.map((font) => ({ value: font.id, label: font.label }))}
-                value={s.appFont}
-                onChange={(value) => {
-                  if (isAppFont(value)) s.setValue("appFont", value);
-                }}
-              />
-            ),
-          },
+        ],
+      },
+      {
+        title: t("settings.group.home"),
+        rows: [
           {
             id: "home-sections",
             icon: List,
             title: t("settings.row.homeSections"),
-            control: <Button onClick={() => navigate({ name: "settings", param: "home-sections" })}>Open</Button>,
+            control: <Button onClick={() => navigate({ name: "settings", param: "home-sections" })}>{t("settings.action.manage")}</Button>,
           },
         ],
       },
@@ -823,10 +822,10 @@ function displayCategory(context: BuildContext): SettingsCategory {
                 {
                   id: "discord-rich-presence",
                   icon: GameController,
-                  title: "Show what I'm playing in Discord",
+                  title: t("settings.row.discord"),
                   note: context.discord.status.connected
-                    ? "Discord is running and listening."
-                    : "Discord isn't running right now. This turns on by itself when it starts.",
+                    ? t("settings.note.discordOn")
+                    : t("settings.note.discordOff"),
                   toggle: {
                     checked: context.discord.status.enabled,
                     onChange: (value: boolean) => context.discord?.setEnabled(value),
@@ -848,71 +847,64 @@ function libraryCategory(context: BuildContext): SettingsCategory {
     icon: VinylRecord,
     groups: [
       {
+        title: t("settings.group.localMusic"),
         rows: [
           {
             id: "local-folders",
             icon: FolderOpen,
             title: t("settings.row.localFolders"),
-            note: s.localMusicFolder ? "Your imported collections." : "No folders imported yet.",
-            control: (
-              <Button onClick={() => navigate({ name: "local" })}>Open</Button>
-            ),
-          },
-          {
-            id: "add-folder",
-            icon: FolderPlus,
-            title: t("settings.row.addFolder"),
-            note: "Import music folders. A parent folder brings its music subfolders along.",
-            control: <Button onClick={() => void useLocalLibrary.getState().importFromPicker()}>Add folder</Button>,
+            note: t("settings.note.localFolders"),
+            control: <Button onClick={() => navigate({ name: "local" })}>{t("settings.action.manageFolders")}</Button>,
           },
           {
             id: "rescan-library",
             icon: ArrowClockwise,
             title: t("settings.row.rescan"),
-            note: "Re-read tags and artwork from every imported folder.",
-            control: <Button onClick={() => void useLocalLibrary.getState().scan()}>Rescan</Button>,
+            note: t("settings.note.rescan"),
+            control: <Button onClick={() => void useLocalLibrary.getState().scan()}>{t("settings.action.rescan")}</Button>,
           },
           {
             id: "filter-non-music",
             icon: FunnelSimple,
             title: t("settings.row.filterNonMusic"),
-            note: "Hides clips, recordings and voice notes. Applies on rescan.",
+            note: t("settings.note.filterNonMusic"),
             toggle: flag(s, "filterNonMusicAudio"),
           },
+        ],
+      },
+      {
+        title: t("settings.group.downloads"),
+        rows: [
           {
             id: "auto-download-liked",
             icon: CloudArrowDown,
             title: t("settings.row.autoDownload"),
-            note: "Saves a copy of every song you like.",
+            note: t("settings.note.autoDownload"),
             toggle: flag(s, "autoDownloadLiked"),
           },
           {
             id: "keep-playlists-updated",
             icon: ArrowClockwise,
             title: t("settings.row.keepPlaylists"),
-            note: "Downloads new songs added to a playlist you have fully downloaded.",
+            note: t("settings.note.keepPlaylists"),
             toggle: flag(s, "keepPlaylistsUpdated"),
           },
-        ],
-      },
-      {
-        rows: [
           {
             id: "download-folder",
             icon: FolderSimple,
             title: t("settings.row.downloadFolder"),
-            note: s.downloadDir ?? `Default: your system Downloads folder / ${APP_NAME}`,
-            control: <Button onClick={() => void chooseDownloadFolder()}>Choose</Button>,
+            note: s.downloadDir ?? t("settings.note.downloadFolder", { app: APP_NAME }),
+            control: <Button onClick={() => void chooseDownloadFolder()}>{t("settings.action.choose")}</Button>,
           },
           {
             id: "download-quality",
             icon: DownloadSimple,
             title: t("settings.row.downloadQuality"),
-            note: "What a saved track costs on disk.",
+            note: t("settings.note.downloadQuality"),
             control: (
               <RadioGroup
-                label="Download quality"
-                options={DOWNLOAD_OPTIONS}
+                label={t("settings.row.downloadQuality")}
+                options={choices(DOWNLOAD_QUALITIES)}
                 value={s.downloadQuality}
                 onChange={(value) => s.setValue("downloadQuality", value)}
               />
@@ -924,7 +916,7 @@ function libraryCategory(context: BuildContext): SettingsCategory {
                   id: "download-wifi-only",
                   icon: WifiHigh,
                   title: t("settings.row.wifiOnly"),
-                  note: "On mobile data, downloads wait in the list until you are on Wi-Fi.",
+                  note: t("settings.note.wifiOnly"),
                   toggle: flag(s, "downloadWifiOnly"),
                 },
               ]
@@ -933,35 +925,42 @@ function libraryCategory(context: BuildContext): SettingsCategory {
             id: "export-downloads",
             icon: Export,
             title: t("settings.row.exportDownloads"),
-            note: `Also save them into your Music library (Music/${APP_NAME}), so other players can use the files. Otherwise downloads stay in the folder above.`,
+            note: t("settings.note.exportDownloads", { app: APP_NAME }),
             value: s.exportDownloads ? `Music/${APP_NAME}` : undefined,
             toggle: flag(s, "exportDownloads"),
           },
         ],
       },
       {
-        title: "Network folders",
-        note: `Play the music on a WebDAV, SMB or Subsonic server. The password stays on this ${deviceNoun(context.platform)}.`,
+        title: t("settings.group.networkFolders"),
+        note: t("settings.note.networkFolders"),
         rows: [
           {
             id: "network-servers",
             icon: Cloud,
-            title: "Network folders",
+            title: t("settings.row.connectedServers"),
             control: (
-              <Button onClick={() => navigate({ name: "settings", param: "network-servers" })}>Open</Button>
+              <Button onClick={() => navigate({ name: "settings", param: "network-servers" })}>{t("settings.action.manage")}</Button>
             ),
           },
         ],
       },
       {
-        title: "Add-on sources",
-        note: "Third-party add-ons that can supply lossless audio. Each one sees the songs you play.",
+        title: t("settings.group.addons"),
+        note: t("settings.note.addons"),
         rows: [
           {
             id: "addon-sources",
             icon: LinkSimple,
-            title: "Add-on sources",
-            control: <Button onClick={() => navigate({ name: "settings", param: "add-on-sources" })}>Open</Button>,
+            title: t("settings.row.installedAddons"),
+            control: <Button onClick={() => navigate({ name: "settings", param: "add-on-sources" })}>{t("settings.action.manage")}</Button>,
+          },
+          {
+            id: "jiosaavn-catalogue",
+            icon: MusicNote,
+            title: t("settings.row.jiosaavn"),
+            note: t("settings.note.jiosaavn"),
+            toggle: flag(s, "jiosaavnEnabled"),
           },
         ],
       },
@@ -972,67 +971,87 @@ function libraryCategory(context: BuildContext): SettingsCategory {
 function scrobblingCategory(context: BuildContext): SettingsCategory {
   return {
     id: "scrobbling",
-    label: "Scrobbling",
+    label: t("settings.category.scrobbling"),
     icon: Radio,
     groups: [
       {
-        note: "A scrobble is sent once a song is halfway through, or after four minutes.",
+        note: t("settings.note.scrobbles"),
         rows: context.scrobble ? scrobbleRows(context.scrobble) : [],
       },
     ],
   };
 }
 
-function dataCategory(context: BuildContext): SettingsCategory {
-  const { settings: s } = context;
+function dataCategory({ settings: s, auth }: BuildContext): SettingsCategory {
+  const signedIn = auth.account.mode === "google";
   return {
     id: "data",
-    label: "Your data",
+    label: t("settings.category.data"),
     icon: Database,
     groups: [
       {
-        title: "Privacy",
+        title: t("settings.group.privacy"),
         rows: [
           {
             id: "pause-listening-history",
             icon: Timer,
-            title: "Pause listening history",
-            note: "Stops recording what you play, in the stats and in the recent list.",
+            title: t("settings.row.pauseListening"),
+            note: t("settings.note.listeningPrivacy"),
             toggle: flag(s, "pauseListeningHistory"),
           },
           {
             id: "pause-search-history",
             icon: FunnelSimple,
-            title: "Pause search history",
+            title: t("settings.row.pauseSearch"),
+            note: t("settings.note.searchPrivacy"),
             toggle: flag(s, "pauseSearchHistory"),
           },
         ],
       },
       {
-        title: "Backup and reset",
+        title: t("settings.group.backup"),
         rows: [
           {
             id: "export-data",
             icon: Export,
-            title: "Export data",
-            note: "Write a backup of your library, playlists, history and settings (not downloaded files).",
-            control: <Button onClick={() => exportBackup()}>Export</Button>,
+            title: t("settings.row.exportData"),
+            note: t("settings.note.backupExport"),
+            control: <Button onClick={() => void exportBackup()}>{t("settings.action.export")}</Button>,
           },
           {
             id: "import-data",
             icon: FileArrowDown,
-            title: "Import data",
-            note: "Restore a backup, replacing what's here.",
-            control: <Button onClick={confirmImportBackup}>Import</Button>,
+            title: t("settings.row.importData"),
+            note: t("settings.note.backupImport"),
+            control: <Button onClick={confirmImportBackup}>{t("settings.action.import")}</Button>,
           },
+        ],
+      },
+      {
+        title: t("settings.group.deletion"),
+        note: t("settings.erase.removes"),
+        rows: [
           {
             id: "reset-app-data",
             icon: Trash,
-            title: "Reset app data (local)",
-            note: "Erase library, playlists, history and settings on this device. Downloads and YouTube data are kept. You stay signed in to Google.",
+            title: t("settings.erase.reset.title"),
+            note: t("settings.erase.reset.keeps"),
             control: (
               <Button variant="danger" onClick={() => useErase.getState().open("reset")}>
-                Reset
+                {t("settings.action.reset")}
+              </Button>
+            ),
+          },
+          {
+            id: "disconnect-erase",
+            icon: Trash,
+            title: signedIn ? t("settings.erase.google.title") : t("settings.erase.guest.title"),
+            note: signedIn
+              ? t("settings.erase.google.keeps")
+              : t("settings.erase.guest.keeps"),
+            control: (
+              <Button variant="danger" onClick={() => useErase.getState().open(signedIn ? "google" : "guest")}>
+                {t("settings.action.erase")}
               </Button>
             ),
           },
@@ -1050,7 +1069,7 @@ function updateControl({ state, check, install, restart, openPage }: UpdatesCont
         <>
           {state.route === "inApp" && (
             <Button onClick={() => openPage(RELEASES_PAGE)}>
-              Release notes
+              {t("settings.action.releaseNotes")}
             </Button>
           )}
           <Button variant="primary" onClick={() => install()}>
@@ -1061,16 +1080,16 @@ function updateControl({ state, check, install, restart, openPage }: UpdatesCont
     case "ready":
       return (
         <Button variant="primary" onClick={() => restart()}>
-          Restart to update
+          {t("settings.action.restartUpdate")}
         </Button>
       );
     case "downloading":
       return undefined;
     case "checking":
-      return <Button disabled>Check for updates</Button>;
+      return <Button disabled>{t("settings.action.checkUpdates")}</Button>;
     default:
       if (state.route === "flathub") return undefined;
-      return <Button onClick={() => check()}>Check for updates</Button>;
+      return <Button onClick={() => check()}>{t("settings.action.checkUpdates")}</Button>;
   }
 }
 
@@ -1079,17 +1098,17 @@ function aboutCategory({ settings: s, version, updates, platform, navigate }: Bu
   const copy = updateCopy(updates.state);
   return {
     id: "about",
-    label: "About",
+    label: t("settings.category.about"),
     icon: Info,
     groups: [
-      { rows: [], body: <AboutHeader version={version} />, plain: true },
-      { title: "About the maker", rows: [], body: <AboutMaker onOpen={() => updates.openPage(GITHUB_URL)} onWebsite={() => updates.openPage(WEBSITE_URL)} /> },
+      { rows: [], body: <AboutHeader version={version} onLicense={() => updates.openPage(LICENSE_URL)} /> },
+      { title: t("settings.about.makerHeading"), rows: [], body: <AboutMaker onOpen={() => updates.openPage(GITHUB_URL)} onWebsite={() => updates.openPage(WEBSITE_URL)} /> },
       {
         rows: [
           {
             id: "updates",
             icon: CloudArrowDown,
-            title: android ? "Updates" : copy.title,
+            title: android ? t("settings.about.updates") : copy.title,
             note: android ? undefined : copy.note,
             control: android ? <AndroidUpdateControl current={version} /> : updateControl(updates),
           },
@@ -1098,8 +1117,8 @@ function aboutCategory({ settings: s, version, updates, platform, navigate }: Bu
                 {
                   id: "auto-update-check",
                   icon: ArrowClockwise,
-                  title: "Check for updates automatically",
-                  note: "Checks about once a day while the app is open.",
+                  title: t("settings.row.autoCheck"),
+                  note: t("settings.note.autoCheck"),
                   toggle: flag(s, "autoUpdateCheck"),
                 },
               ]
@@ -1107,15 +1126,17 @@ function aboutCategory({ settings: s, version, updates, platform, navigate }: Bu
           {
             id: "website",
             icon: Globe,
-            title: `${APP_NAME} website`,
-            note: `${APP_SLUG}.nexvyn.dev: downloads, news and help.`,
-            control: <Button onClick={() => updates.openPage(DOWNLOAD_PAGE)}>Open</Button>,
+            searchTerms: ["website"],
+            title: t("settings.about.appDownloads"),
+            note: t("settings.about.appDownloadsNote"),
+            control: <Button onClick={() => updates.openPage(DOWNLOAD_PAGE)}>{t("settings.action.open")}</Button>,
           },
           {
             id: "crash-logs",
             icon: Warning,
-            title: "Crash logs",
-            control: <Button onClick={() => navigate({ name: "settings", param: "crash-logs" })}>Open</Button>,
+            title: t("settings.row.crashLogs"),
+            note: t("settings.note.crashLogs"),
+            control: <Button onClick={() => navigate({ name: "settings", param: "crash-logs" })}>{t("settings.action.viewLogs")}</Button>,
           },
         ],
       },

@@ -1,11 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { motion, type Transition } from "motion/react";
-import { APP_NAME } from "../lib/app";
+import { useT, t } from "../lib/i18n";
 import { platform } from "../lib/bridge";
 import { deviceNoun } from "../lib/desktopPlatform";
 import { runErase, type EraseOptions, type EraseStage, type EraseSteps } from "../lib/disconnect";
 import { bridgeSteps, resetStoresAfterErase, useErase, type EraseMode } from "../stores/erase";
-import { useAuth } from "../stores/auth";
 import { useUI } from "../stores/ui";
 import { DURATION_MS, EASE_OUT, fade, reducedMotion } from "../lib/motion";
 
@@ -19,29 +18,6 @@ type Props = {
 
 type Phase = "confirm" | "working" | "remote-failed" | "local-failed";
 
-function copyFor(device: string): Record<EraseMode, { title: string; body: string; confirm: string; done: string }> {
-  return {
-    google: {
-      title: `Disconnect and erase ${APP_NAME} data?`,
-      body: `This signs ${APP_NAME} out of your Google account and erases ${APP_NAME}'s data on this ${device}. Your YouTube playlists stay unless you tick the first box. Downloaded songs stay on this ${device} unless you tick the second box.`,
-      confirm: "Disconnect & erase",
-      done: `Your ${APP_NAME} data was erased from this ${device} and your Google account.`,
-    },
-    guest: {
-      title: "Erase all local data?",
-      body: `This erases your library, settings, listening history and stats from this ${device}. It can't be undone.`,
-      confirm: "Erase all local data",
-      done: `Your ${APP_NAME} data was erased from this ${device}.`,
-    },
-    reset: {
-      title: `Reset app data on this ${device}?`,
-      body: `This erases your library, playlists, listening history and settings on this ${device}. Downloads and YouTube data are kept.`,
-      confirm: "Reset app data",
-      done: `App data was reset on this ${device}.`,
-    },
-  };
-}
-
 function optionsFor(mode: EraseMode, youtube: boolean, downloads: boolean): EraseOptions {
   if (mode === "google") return { scope: "account", deleteYoutubePlaylists: youtube, deleteDownloads: downloads };
   if (mode === "guest") return { scope: "computer", deleteYoutubePlaylists: false, deleteDownloads: downloads };
@@ -50,8 +26,8 @@ function optionsFor(mode: EraseMode, youtube: boolean, downloads: boolean): Eras
 
 function remoteText(message: string) {
   return /sign[- ]in/i.test(message)
-    ? "Google didn't accept the request. Sign in again, then retry."
-    : "Couldn't reach Google. Your local data is untouched. Try again.";
+    ? t("settings.erase.googleRejected")
+    : t("settings.erase.remoteFailed");
 }
 
 const BUTTON =
@@ -63,9 +39,10 @@ const CHECKBOX = "hit-area h-4 w-4 focus-visible:outline-none focus-visible:ring
 type PanelProps = { mode: EraseMode; steps: EraseSteps; onErased: () => void };
 
 function ErasePanel({ mode, steps, onErased }: PanelProps) {
+  useT();
   const close = useErase((state) => state.close);
   const device = deviceNoun(platform);
-  const copy = copyFor(device)[mode];
+  const copyKey = `settings.erase.${mode}` as const;
   const titleId = useId();
   const bodyId = useId();
   const [phase, setPhase] = useState<Phase>("confirm");
@@ -130,7 +107,7 @@ function ErasePanel({ mode, steps, onErased }: PanelProps) {
     setPhase("working");
     const outcome = await runErase(steps, options, from, setStep);
     if (outcome.ok) {
-      useUI.getState().toast(copy.done, "info");
+      useUI.getState().toast(t(`${copyKey}.done`), "info");
       close();
       onErased();
       return;
@@ -161,16 +138,16 @@ function ErasePanel({ mode, steps, onErased }: PanelProps) {
         aria-labelledby={titleId}
         aria-describedby={bodyId}
         tabIndex={-1}
-        className="glass-strong relative w-[min(420px,calc(100vw-48px))] rounded-2xl p-6 outline-none"
+        className="glass-strong relative max-h-[calc(100dvh-48px)] w-[min(460px,calc(100vw-48px))] overflow-y-auto rounded-2xl p-6 outline-none"
         initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
         animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1 }}
         transition={reduced ? fade : panelIn}
       >
         <h2 id={titleId} className="font-display text-lg font-bold text-danger-text">
-          {working ? "Erasing…" : copy.title}
+          {working ? t("settings.erase.working") : t(`${copyKey}.confirmTitle`)}
         </h2>
         <p id={bodyId} className="mt-1.5 text-meta leading-relaxed text-ink-2">
-          {working ? `Keep ${APP_NAME} open. This takes a moment.` : copy.body}
+          {working ? t("settings.erase.keepOpen") : `${t("settings.erase.confirmRemoves")} ${t(`${copyKey}.confirmBody`)}`}
         </p>
 
         {phase === "confirm" && mode !== "reset" && (
@@ -183,7 +160,7 @@ function ErasePanel({ mode, steps, onErased }: PanelProps) {
                   onChange={(event) => setYoutube(event.target.checked)}
                   className={CHECKBOX}
                 />
-                Also delete playlists {APP_NAME} created on YouTube
+                {t("settings.erase.deletePlaylists")}
               </label>
             )}
             <label className="flex items-center gap-2.5 text-meta text-ink-1">
@@ -193,7 +170,7 @@ function ErasePanel({ mode, steps, onErased }: PanelProps) {
                 onChange={(event) => setDownloads(event.target.checked)}
                 className={CHECKBOX}
               />
-              Also delete downloaded files
+              {t("settings.erase.deleteDownloads")}
             </label>
           </div>
         )}
@@ -207,35 +184,23 @@ function ErasePanel({ mode, steps, onErased }: PanelProps) {
         {(phase === "remote-failed" || phase === "local-failed") && (
           <p role="alert" className="mt-4 text-meta text-danger-text">
             {phase === "local-failed"
-              ? "Disconnected, but some local data could not be removed."
+              ? t("settings.erase.localFailed")
               : remoteText(message)}
           </p>
         )}
 
         <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
           <button ref={cancelRef} type="button" onClick={dismiss} disabled={working} className={SECONDARY}>
-            Cancel
+            {t("dialog.cancel")}
           </button>
-          {phase === "confirm" && mode === "guest" && (
-            <button
-              type="button"
-              onClick={() => {
-                close();
-                void useAuth.getState().signIn();
-              }}
-              className={SECONDARY}
-            >
-              Sign in with Google
-            </button>
-          )}
           {phase === "confirm" && (
             <button type="button" onClick={() => void run(options, "remote")} className={DANGER}>
-              {copy.confirm}
+              {t(`${copyKey}.title`)}
             </button>
           )}
           {working && (
             <button type="button" disabled className={DANGER}>
-              Erasing…
+              {t("settings.erase.working")}
             </button>
           )}
           {phase === "remote-failed" && mode === "google" && (
@@ -244,17 +209,17 @@ function ErasePanel({ mode, steps, onErased }: PanelProps) {
               onClick={() => void run({ ...options, scope: "computer" }, "remote")}
               className={SECONDARY}
             >
-              {`Erase this ${device} only`}
+              {t("settings.erase.deviceOnly", { device })}
             </button>
           )}
           {phase === "remote-failed" && (
             <button type="button" onClick={() => void run(options, "remote")} className={DANGER}>
-              Try again
+              {t("dialog.retry")}
             </button>
           )}
           {phase === "local-failed" && (
             <button type="button" onClick={() => void run(options, "local")} className={DANGER}>
-              Retry local cleanup
+              {t("settings.erase.retryLocal")}
             </button>
           )}
         </div>

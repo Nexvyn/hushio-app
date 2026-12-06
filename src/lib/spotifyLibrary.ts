@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { spotifyLibraryPage, type SpotifyAccount } from "./bridge";
 import { clip, durationOf, MAX_SONGS, type ImportSong } from "./importParse";
 import type { StagedImport } from "./importStage";
@@ -47,13 +48,13 @@ export type SpotifyImportList = Omit<StagedImport, "fromSpotify">;
 export type Getter = (url: string) => Promise<unknown>;
 
 export function spotifyStatusText(account: SpotifyAccount | null, signingIn: boolean): string {
-  if (signingIn) return "Signing in. Check your browser.";
+  if (signingIn) return t("settings.spotify.signingIn");
   if (!account) return "";
-  if (account.signedIn) return `Connected as ${account.name ?? "your account"}`;
-  if (account.reconnect) return "Sign in again to reconnect Spotify.";
-  if (account.expired) return "Spotify signed you out. Sign in again.";
-  if (!account.configured) return "Add a Client ID under Use your own Spotify app to connect.";
-  return "Disconnected";
+  if (account.signedIn) return t("settings.spotify.connected", { name: account.name ?? t("settings.spotify.yourAccount") });
+  if (account.reconnect) return t("settings.spotify.reconnect");
+  if (account.expired) return t("settings.spotify.expired");
+  if (!account.configured) return t("settings.spotify.unavailable");
+  return t("settings.spotify.disconnected");
 }
 
 export function coverOf(images: SpotifyImage[] | null | undefined): string | null {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Copy, Trash } from "@phosphor-icons/react";
 import { Button } from "../../components/Button";
+import { useT } from "../../lib/i18n";
 import { Icon } from "../../components/Icon";
 import { useCrashes, type CrashLog } from "../../stores/crashes";
 import { useNavigation } from "../../stores/navigation";
@@ -15,6 +16,7 @@ export function crashText(log: CrashLog): string {
 }
 
 export function CrashLogs() {
+  const t = useT();
   const logs = useCrashes((state) => state.logs);
   const loaded = useCrashes((state) => state.loaded);
   const fetchCrashes = useCrashes((state) => state.fetchCrashes);
@@ -44,19 +46,19 @@ export function CrashLogs() {
   return (
     <div className="max-w-[680px] pb-8">
       <PageHeader
-        title="Crash logs"
-        note="Recent crashes recorded by Hushio. Copy one to share it, or clear them when you are done."
+        title={t("settings.row.crashLogs")}
+        note={t("settings.crashes.intro")}
         onBack={() => navigate({ name: "settings", param: "about" })}
       />
 
       <p role="status" aria-live="polite" className="sr-only">
-        {copied !== null ? "Crash log copied" : ""}
+        {copied !== null ? t("settings.crashes.copied") : ""}
       </p>
 
       {!loaded ? (
-        <p className="py-3 text-body text-ink-2">Loading crash logs...</p>
+        <p className="py-3 text-body text-ink-2">{t("settings.crashes.loading")}</p>
       ) : logs.length === 0 ? (
-        <p className="py-3 text-body text-ink-2">No crashes recorded</p>
+        <p className="py-3 text-body text-ink-2">{t("settings.crashes.empty")}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {logs.map((log, index) => (
@@ -66,10 +68,10 @@ export function CrashLogs() {
                 <Button
                   className="gap-2"
                   onClick={() => void copy(index, log)}
-                  aria-label={`Copy crash from ${formatCrashTime(log.at)}`}
+                  aria-label={t("settings.crashes.copyAt", { time: formatCrashTime(log.at) })}
                 >
                   <Icon icon={Copy} />
-                  {copied === index ? "Copied" : "Copy"}
+                  {t(copied === index ? "settings.action.copied" : "settings.action.copy")}
                 </Button>
               </div>
               <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-meta text-ink-1">{log.message}</pre>
@@ -82,7 +84,7 @@ export function CrashLogs() {
         <div className="mt-6">
           <Button className="gap-2" onClick={() => void clearCrashes()}>
             <Icon icon={Trash} />
-            Clear all logs
+            {t("settings.crashes.clear")}
           </Button>
         </div>
       )}

@@ -47,11 +47,11 @@ function row(platform: BuildContext["platform"], id: string): RowSpec {
   return found;
 }
 
-describe("About website row", () => {
-  it("names the same site that the Open button goes to", () => {
+describe("About app downloads row", () => {
+  it("explains that the page offers downloads for other devices", () => {
     const about = buildCategories(context("windows")).find((category) => category.id === "about");
     const website = about?.groups.flatMap((group) => group.rows).find((candidate) => candidate.id === "website");
-    expect(website?.note).toBe("hushio.nexvyn.dev: downloads, news and help.");
+    expect(website?.note).toBe("Get Hushio for another device.");
   });
 });
 
@@ -93,7 +93,7 @@ describe("Sound rows on Windows", () => {
   it("lists the output picker after volume leveling, then the equalizer and prevent clipping", () => {
     const titles = soundRows("windows").map((candidate) => candidate.title);
     expect(titles).toEqual([
-      "Wi-Fi quality",
+      "Streaming quality",
       "Volume leveling",
       "Output device",
       "Equalizer",
@@ -138,17 +138,24 @@ describe("Sound rows on Windows", () => {
   it("shows gapless playback on by default and disables it while crossfade is on", () => {
     useSettings.setState({ gaplessPlayback: true, crossfadeSeconds: 0 });
     expect(soundOrPlayback("windows", "gapless").title).toBe("Gapless playback");
-    expect(soundOrPlayback("windows", "gapless").note).toBe("Plays the next song without a gap. Turns off when crossfade is on.");
+    expect(soundOrPlayback("windows", "gapless").note).toBe("Starts the next song without a pause.");
     expect(soundOrPlayback("windows", "gapless").toggle?.checked).toBe(true);
     expect(soundOrPlayback("windows", "gapless").disabled).toBeFalsy();
     useSettings.setState({ crossfadeSeconds: 4 });
     expect(soundOrPlayback("windows", "gapless").disabled).toBe(true);
+    expect(soundOrPlayback("windows", "gapless").toggle?.checked).toBe(false);
+    expect(soundOrPlayback("windows", "gapless").note).toContain("Your saved On setting returns");
+    expect(useSettings.getState().gaplessPlayback).toBe(true);
+    useSettings.setState({ crossfadeSeconds: 0 });
+    expect(soundOrPlayback("windows", "gapless").toggle?.checked).toBe(true);
   });
 
   it("disables prevent clipping while the equalizer is off and enables it when on", () => {
     expect(row("windows", "prevent-clipping").disabled).toBe(true);
+    expect(row("windows", "prevent-clipping").toggle?.checked).toBe(false);
     useSettings.setState({ eqEnabled: true });
     expect(row("windows", "prevent-clipping").disabled).toBe(false);
+    expect(row("windows", "prevent-clipping").toggle?.checked).toBe(true);
   });
 
   it("keeps the close to tray row for Windows only", () => {

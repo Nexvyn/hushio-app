@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { SpotifyAccount } from "../../lib/bridge";
 
 const bridge = vi.hoisted(() => ({ spotifyStatus: vi.fn() }));
@@ -27,13 +27,18 @@ afterEach(() => {
 });
 
 describe("SpotifySettings", () => {
-  it("renders no sign-in button and an open own-app section when not configured", async () => {
+  it("keeps own-app setup collapsed until requested when no built-in app is configured", async () => {
     bridge.spotifyStatus.mockResolvedValue(SIGNED_OUT);
     render(<SpotifySettings />);
 
     await waitFor(() => expect(screen.getByText("Use your own Spotify app")).not.toBeNull());
-    expect(screen.queryByRole("button", { name: "Sign in with Spotify" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Connect Spotify" })).toBeNull();
+    const details = screen.getByText("Use your own Spotify app").closest("details");
+    expect(details?.open).toBe(false);
+    fireEvent.click(screen.getByText("Use your own Spotify app"));
+    expect(details?.open).toBe(true);
     expect(screen.getByLabelText("Client ID")).not.toBeNull();
-    expect(screen.getByText("Use your own Spotify app").closest("details")?.hasAttribute("open")).toBe(true);
+    expect(screen.getByLabelText("Redirect URI").getAttribute("readonly")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(true);
   });
 });
