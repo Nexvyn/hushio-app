@@ -20,8 +20,6 @@ const everywhere = () => true;
 const selectedChip =
   /\b(filter|scope|chip)\w*\s*===?[^?\n]*\?\s*["'`][^"'`\n]*\bbg-(primary|accent)\b|\bactive\s*\?\s*["'`][^"'`\n]*\bbg-(primary|accent)\b/i;
 const inPhoneOrViews = (file: string) => file.startsWith("components/phone/") || file.startsWith("views/");
-const inSettings = (file: string) => file.startsWith("views/settings/") || file === "views/SettingsView.tsx";
-
 function lineHits(pattern: RegExp, filter: (file: string) => boolean = everywhere): string[] {
   const hits: string[] = [];
   for (const { file, text } of sources) {
@@ -155,20 +153,6 @@ describe("design guard", () => {
         if (close === -1) continue;
         if (contentVerdict(text.slice(end + 1, close)) === "unlabelled") {
           hits.push(`${file}:${line}  ${openTag.trim()}`);
-        }
-      }
-    }
-    expect(hits, hits.join("\n")).toEqual([]);
-  });
-
-  it("has no boxed setting groups", () => {
-    const hits: string[] = [];
-    for (const { file, text } of sources) {
-      if (!inSettings(file)) continue;
-      for (const match of text.matchAll(/"[^"\n]*"|'[^'\n]*'|`[^`]*`/g)) {
-        const literal = match[0];
-        if (/\brounded-/.test(literal) && /\bbg-elevated\b|\bbg-ink-1\/\[/.test(literal)) {
-          hits.push(`${file}:${lineOf(text, match.index ?? 0)}  ${literal.trim()}`);
         }
       }
     }

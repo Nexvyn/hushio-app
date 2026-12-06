@@ -9,34 +9,34 @@ import type { SettingsGroup } from "./categories";
 
 export function GroupView({ group }: { group: SettingsGroup }) {
   const phone = usePhone();
-  const heading = (
-    <>
-      {group.title && <h2 className={`${SETTINGS_SPACE.heading} ${SETTINGS_TYPE.heading}`}>{group.title}</h2>}
-      {group.note && <p className={`${SETTINGS_SPACE.heading} ${SETTINGS_TYPE.note}`}>{group.note}</p>}
-    </>
-  );
   const rows = group.rows.map((row) => <SettingRow key={row.id} {...row} compact={group.compact} />);
-  if (group.box && !phone) {
+  if (phone) {
     return (
       <section>
-        {heading}
-        <div data-group-box="" className="flex flex-col gap-1 rounded-[12px] [corner-shape:squircle] bg-wash px-4 py-2">
-          {rows}
-          {group.body}
-        </div>
+        {group.title && <h2 className={`${SETTINGS_SPACE.heading} ${SETTINGS_TYPE.heading}`}>{group.title}</h2>}
+        {group.note && <p className={`${SETTINGS_SPACE.heading} ${SETTINGS_TYPE.note}`}>{group.note}</p>}
+        {group.rows.length > 0 ? (
+          <>
+            <div className={`flex flex-col ${SETTINGS_SPACE.rows}`}>
+              {rows}
+            </div>
+            {group.body && <div className="mt-4">{group.body}</div>}
+          </>
+        ) : (
+          group.body
+        )}
       </section>
     );
   }
   return (
     <section>
-      {heading}
+      {group.title && <h2 className={`${SETTINGS_SPACE.heading} px-1 ${SETTINGS_TYPE.groupHeading}`}>{group.title}</h2>}
+      {group.note && <p className={`${SETTINGS_SPACE.heading} px-1 ${SETTINGS_TYPE.note}`}>{group.note}</p>}
       {group.rows.length > 0 ? (
-        <>
-          <div className={`flex flex-col ${SETTINGS_SPACE.rows}`}>
-            {rows}
-          </div>
-          {group.body && <div className="mt-4">{group.body}</div>}
-        </>
+        <div data-group-box="" className="flex flex-col gap-1 rounded-[12px] [corner-shape:squircle] bg-wash px-4 py-2">
+          {rows}
+          {group.body}
+        </div>
       ) : (
         group.body
       )}
@@ -64,7 +64,7 @@ export function PageHeader({ title, note, onBack, backLabel }: PageHeaderProps) 
     );
   }
   return (
-    <header className="mb-4 flex items-start gap-2">
+    <header className="mb-6 flex items-start gap-2">
       {onBack && (
         <button
           type="button"

@@ -86,6 +86,16 @@ describe("GroupView on phone", () => {
     expect(row.className).toContain("items-center");
   });
 
+  it("draws no box around the rows", () => {
+    const group: SettingsGroup = {
+      title: "Playback",
+      rows: [{ id: "a", icon: WifiHigh, title: "One", control: <Button onClick={() => {}}>Open</Button> }],
+    };
+    const { container } = render(<GroupView group={group} />);
+    expect(container.querySelector("[data-group-box]")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Playback" }).className).not.toContain("text-ink-2");
+  });
+
   it("draws no dividers between rows", () => {
     const group: SettingsGroup = {
       rows: [

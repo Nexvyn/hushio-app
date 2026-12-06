@@ -450,11 +450,11 @@ export function SettingsView() {
         <div className="settings-content max-w-[680px] pb-5 pl-1">
           {searching ? (
             results.length > 0 ? (
-              <div className={SETTINGS_SPACE.groups}>
+              <div className={SETTINGS_SPACE.desktopGroups}>
                 {results.map((category) => (
                   <section key={category.id}>
                     <SectionHeader title={category.label} />
-                    <div className={SETTINGS_SPACE.groups}>
+                    <div className={SETTINGS_SPACE.desktopGroups}>
                       {category.groups.map((group, index) => (
                         <GroupView key={group.title ?? index} group={group} />
                       ))}
@@ -474,7 +474,7 @@ export function SettingsView() {
                 transition={gate(reduced, fade)}
               >
                 <PageHeader title={current.label} />
-                <div className={SETTINGS_SPACE.groups}>
+                <div className={SETTINGS_SPACE.desktopGroups}>
                   {current.groups.map((group, index) => (
                     <GroupView key={group.title ?? index} group={group} />
                   ))}

@@ -1,5 +1,6 @@
 export const SETTINGS_TYPE = {
   heading: "text-[1.125rem] font-semibold leading-6 text-ink-1",
+  groupHeading: "text-[0.875rem] font-semibold leading-5 text-ink-2",
   body: "text-[0.9375rem] leading-5",
   note: "text-[0.8125rem] leading-[1.125rem] text-ink-2",
   value: "w-24 shrink-0 text-right text-[0.8125rem] leading-[1.125rem] tabular-nums text-ink-2",
@@ -16,6 +17,7 @@ export const SETTINGS_SIZE = {
 export const SETTINGS_SPACE = {
   rows: "gap-1",
   groups: "space-y-6",
+  desktopGroups: "space-y-8",
   heading: "mb-2",
   controls: "gap-3",
   row: "gap-4",

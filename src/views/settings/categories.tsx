@@ -51,7 +51,6 @@ export type SettingsGroup = {
   searchTerms?: string[];
   rows: RowSpec[];
   body?: ReactNode;
-  box?: boolean;
   compact?: boolean;
 };
 
@@ -540,7 +539,6 @@ function soundCategory(context: BuildContext): SettingsCategory {
         ],
       },
       {
-        box: true,
         rows: [
           {
             id: "equalizer",
@@ -641,7 +639,6 @@ function lyricsCategory({ settings: s }: BuildContext): SettingsCategory {
       },
       {
         title: t("settings.row.sources"),
-        box: true,
         compact: true,
         note: t("settings.note.lyricsSources"),
         rows: LYRICS_PROVIDERS.map((provider) => ({

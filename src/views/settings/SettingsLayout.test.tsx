@@ -16,14 +16,25 @@ const group: SettingsGroup = {
 };
 
 describe("GroupView on desktop", () => {
-  it("renders every row at the same minimum height with no box or dividers", () => {
+  it("renders every row at the same minimum height inside one box with no dividers", () => {
     const { container } = render(<GroupView group={group} />);
     const section = container.querySelector("section");
-    expect(section?.querySelector("[class*='rounded-[14px]']")).toBeNull();
-    expect(section?.querySelector("[class*='bg-surface']")).toBeNull();
+    const box = section?.querySelector("[data-group-box]");
+    expect(box?.className).toContain("bg-wash");
+    expect(box?.querySelectorAll('[class*="min-h-14"]')).toHaveLength(2);
     expect(section?.querySelector("[class*='divide-']")).toBeNull();
-    const rows = container.querySelectorAll('[class*="min-h-14"]');
-    expect(rows).toHaveLength(2);
+  });
+
+  it("puts the group title above the box, not inside it", () => {
+    const { container } = render(<GroupView group={group} />);
+    const box = container.querySelector("[data-group-box]");
+    expect(box?.querySelector("h2")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Library" }).closest("[data-group-box]")).toBeNull();
+  });
+
+  it("uses the smaller group heading style on desktop", () => {
+    render(<GroupView group={group} />);
+    expect(screen.getByRole("heading", { name: "Library" }).className).toContain("text-ink-2");
   });
 
   it("keeps the group title and note aligned with the page title", () => {
