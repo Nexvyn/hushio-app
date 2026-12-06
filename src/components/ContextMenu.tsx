@@ -37,7 +37,6 @@ const SUB_SIZE = { width: 200, height: 340 };
 const KEY_ANCHOR_INSET = 16;
 const PANEL = `fixed z-[100] max-h-[70vh] min-w-[220px] max-w-[320px] overflow-y-auto no-scrollbar ${FLOAT_PANEL}`;
 const SUB_PANEL = `fixed z-[101] max-h-[340px] min-w-[200px] max-w-[320px] overflow-y-auto no-scrollbar ${FLOAT_PANEL}`;
-const ATTACHED_PANEL = `fixed z-[100] max-h-[70vh] w-[230px] overflow-y-auto no-scrollbar ${FLOAT_PANEL}`;
 const ROW = `${FLOAT_ROW} hit-area relative w-full data-[danger=true]:text-danger-text`;
 
 let sheetSeq = 0;
@@ -133,7 +132,6 @@ type PanelProps = {
   subject?: MenuSubject;
   label: string;
   submenu?: boolean;
-  attached?: boolean;
   above?: boolean;
   flipped?: boolean;
   openIndex?: number;
@@ -146,7 +144,7 @@ type PanelProps = {
 };
 
 const MenuPanel = forwardRef<HTMLDivElement, PanelProps>(function MenuPanel(
-  { rows, subject, label, submenu = false, attached = false, above = false, flipped = false, openIndex, byKeys, style, onRowEnter, onRowActivate, onPanelEnter, onPanelLeave },
+  { rows, subject, label, submenu = false, above = false, flipped = false, openIndex, byKeys, style, onRowEnter, onRowActivate, onPanelEnter, onPanelLeave },
   ref,
 ) {
   const lightRef = useRef<HTMLSpanElement>(null);
@@ -198,7 +196,7 @@ const MenuPanel = forwardRef<HTMLDivElement, PanelProps>(function MenuPanel(
       animate={presence.animate}
       exit={presence.exit}
       transition={presence.transition}
-      className={`${attached ? ATTACHED_PANEL : submenu ? SUB_PANEL : PANEL}${above ? " is-above" : ""}${flipped ? " is-flipped" : ""}`}
+      className={`${submenu ? SUB_PANEL : PANEL}${above ? " is-above" : ""}${flipped ? " is-flipped" : ""}`}
     >
       <span ref={lightRef} aria-hidden="true" className="menu-light" />
       {subject && (
@@ -478,7 +476,6 @@ function MenuSheet({ menu }: { menu: ContextMenuState }) {
         subject={subject}
         label={subject?.title ?? "Menu"}
         above={menu.above}
-        attached={menu.attached}
         openIndex={sub?.index}
         byKeys={byKeys}
         style={placed ? { left: placed.left, top: placed.top, transformOrigin: placed.origin } : { left: 0, top: 0, visibility: "hidden" }}

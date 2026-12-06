@@ -23,7 +23,7 @@ export type MenuItem = {
   subject?: MenuSubject;
 };
 
-export type ContextMenuOptions = { above?: boolean; alignRight?: boolean; owner?: string; attached?: boolean };
+export type ContextMenuOptions = { above?: boolean; alignRight?: boolean; owner?: string };
 
 export type ContextMenuState = ContextMenuOptions & { items: MenuItem[]; x: number; y: number };
 

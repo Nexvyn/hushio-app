@@ -21,7 +21,7 @@ const squircleButton =
   "hit-area grid h-9 w-9 shrink-0 place-items-center rounded-[12px] [corner-shape:squircle] text-ink-2 motion-safe:transition-colors lifted-hover hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:pointer-events-none disabled:opacity-[var(--disabled-opacity)]";
 
 const liftedButton =
-  "hit-area grid h-9 w-9 shrink-0 place-items-center rounded-full border lifted-edge outline-none text-ink-2 motion-safe:transition-colors hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
+  "hit-area grid h-9 w-9 shrink-0 place-items-center rounded-[12px] [corner-shape:squircle] border lifted-edge outline-none text-ink-2 motion-safe:transition-colors hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
 const liftedFill = "lifted-fill";
 

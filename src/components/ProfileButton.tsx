@@ -74,10 +74,10 @@ export function ProfileButton() {
           return;
         }
         const rect = event.currentTarget.getBoundingClientRect();
-        ui.openContextMenu(rect.right, rect.top, profileMenuItems(account), { owner, alignRight: true, attached: true });
+        ui.openContextMenu(rect.right, rect.bottom + 8, profileMenuItems(account), { owner, alignRight: true });
       }}
       data-open={open ? "true" : undefined}
-      className={`hit-area grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[12px] [corner-shape:squircle] lifted-hover motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${open ? "relative z-[110]" : ""}`}
+      className={`hit-area grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[12px] [corner-shape:squircle] lifted-hover motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus`}
     >
       <Avatar account={account} />
     </button>

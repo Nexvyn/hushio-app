@@ -340,21 +340,11 @@ describe("ContextMenu dismissal", () => {
   });
 });
 
-describe("ContextMenu attached mode", () => {
+describe("ContextMenu plain menus", () => {
   afterEach(() => {
     document.documentElement.classList.remove("reduce-motion");
     act(() => useUI.getState().closeContextMenu());
     cleanup();
-  });
-
-  it("renders an attached menu as a plain panel with no goo layer", async () => {
-    render(<ContextMenu />);
-    act(() => useUI.getState().openContextMenu(300, 40, sampleItems(), { attached: true, alignRight: true }));
-
-    const menu = await screen.findByRole("menu");
-    expect(menu.querySelector("[data-goo-layer]")).toBeNull();
-    expect(menu.querySelector("[data-goo-panel]")).toBeNull();
-    expect(screen.getByRole("menuitem", { name: "Play now" })).toBeTruthy();
   });
 
   it("keeps the goo layer off ordinary menus", async () => {

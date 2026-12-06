@@ -246,7 +246,8 @@ describe("TopBar squircle controls", () => {
 
     const home = screen.getByRole("button", { name: "Home" });
     expect(home.className).toContain("h-9 w-9");
-    expect(home.className).toContain("rounded-full");
+    expect(home.className).toContain("rounded-[12px]");
+    expect(home.className).toContain("[corner-shape:squircle]");
     for (const name of ["Back", "Forward"]) {
       const button = screen.getByRole("button", { name });
       expect(button.className).toContain("h-9");
@@ -637,7 +638,7 @@ describe("TopBar streak", () => {
   });
 });
 
-describe("TopBar avatar attached menu", () => {
+describe("TopBar avatar menu", () => {
   const initialAuth = useAuth.getState();
 
   beforeEach(() => {
@@ -654,7 +655,7 @@ describe("TopBar avatar attached menu", () => {
     cleanup();
   });
 
-  it("opens the account menu as an attached menu and marks the avatar open", async () => {
+  it("opens the account menu below the avatar and marks the avatar open", async () => {
     const user = userEvent.setup();
     render(
       <>
@@ -667,9 +668,9 @@ describe("TopBar avatar attached menu", () => {
     expect(avatar().getAttribute("data-open")).toBeNull();
     await user.click(avatar());
 
-    expect(useUI.getState().contextMenu?.attached).toBe(true);
+    expect(useUI.getState().contextMenu?.alignRight).toBe(true);
     expect(avatar().getAttribute("data-open")).toBe("true");
-    expect(avatar().className).toContain("z-[110]");
+    expect(avatar().className).not.toContain("z-[110]");
     expect(document.querySelector("[data-goo-layer]")).toBeNull();
 
     await user.keyboard("{Escape}");
