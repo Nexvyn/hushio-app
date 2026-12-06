@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent } from "react";
-import { SETTINGS_RADIUS, SETTINGS_SIZE, SETTINGS_TYPE } from "../lib/settingsDesign";
+import { SETTINGS_DESKTOP, SETTINGS_RADIUS, SETTINGS_SIZE, SETTINGS_TYPE } from "../lib/settingsDesign";
+import { usePhone } from "../lib/usePhone";
 
 export type RadioOption<T extends string> = { value: T; label: string; fontFamily?: string };
 
@@ -19,6 +20,8 @@ const STEP: Record<string, number> = {
 };
 
 export function RadioGroup<T extends string>({ label, options, value, onChange, chips = false }: RadioGroupProps<T>) {
+  const phone = usePhone();
+  const desktop = !phone && !chips;
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -37,7 +40,9 @@ export function RadioGroup<T extends string>({ label, options, value, onChange, 
       className={
         chips
           ? "flex max-w-full flex-wrap gap-1"
-          : `flex max-w-full shrink-0 flex-wrap gap-0.5 bg-wash ${SETTINGS_RADIUS.control} ${SETTINGS_SIZE.control}`
+          : desktop
+            ? SETTINGS_DESKTOP.segmentTrack
+            : `flex max-w-full shrink-0 flex-wrap gap-0.5 bg-wash ${SETTINGS_RADIUS.control} ${SETTINGS_SIZE.control}`
       }
     >
       {options.map((option, index) => {
@@ -55,9 +60,13 @@ export function RadioGroup<T extends string>({ label, options, value, onChange, 
             style={{ fontFamily: option.fontFamily }}
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
-            className={`${SETTINGS_TYPE.segment} ${SETTINGS_RADIUS.segment} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus motion-safe:transition-colors motion-safe:duration-quick motion-safe:ease-out ${
-              checked ? "bg-ink-1 text-[rgb(var(--base))]" : chips ? "bg-wash text-ink-2 hover:text-ink-1" : "text-ink-2 hover:text-ink-1"
-            }`}
+            className={
+              desktop
+                ? `${SETTINGS_DESKTOP.segment} ${checked ? SETTINGS_DESKTOP.segmentSelected : SETTINGS_DESKTOP.segmentIdle}`
+                : `${SETTINGS_TYPE.segment} ${SETTINGS_RADIUS.segment} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus motion-safe:transition-colors motion-safe:duration-quick motion-safe:ease-out ${
+                    checked ? "bg-ink-1 text-[rgb(var(--base))]" : chips ? "bg-wash text-ink-2 hover:text-ink-1" : "text-ink-2 hover:text-ink-1"
+                  }`
+            }
           >
             {option.label}
           </button>

@@ -19,7 +19,6 @@ body {
 .menu-sheet { box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 12px 36px rgb(0 0 0 / .16); }
 .app-control { -webkit-tap-highlight-color: transparent; }
 .app-control:not(:disabled) { box-shadow: 0 1px 2px rgb(0 0 0 / .04), inset 0 1px 0 rgb(255 255 255 / .04); }
-.overlay-scroll { scrollbar-gutter: stable; }
 
 .now-playing-artwork { position: relative; width: min(100%, var(--now-art-width, min(52vh, 44vw))); aspect-ratio: 1; margin: 0 auto; overflow: hidden; border-radius: 8px; background: rgb(var(--on-art) / .07); box-shadow: 0 8px 24px rgb(0 0 0 / .12); }
 .now-playing-controls { width: min(100%, var(--now-art-width, min(52vh, 44vw))); }
@@ -52,7 +51,6 @@ body {
 .app-main .settings-view-content:has(.desktop-settings-layout) { min-height: 0; max-width: none; padding-bottom: 0; }
 .settings-content { container: settings / inline-size; }
 .settings-content .app-control { border-radius: 12px; white-space: normal; }
-.settings-scroll { scrollbar-color: rgb(var(--ink-1) / .35) transparent; }
 @container settings (max-width: 32rem) {
   .settings-row-multi { flex-direction: column; align-items: stretch; gap: 4px; }
   .settings-row-multi > .settings-row-controls { max-width: 100%; }

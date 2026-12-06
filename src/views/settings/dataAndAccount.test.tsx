@@ -66,10 +66,9 @@ describe("Your data erase row", () => {
     expect(erase.danger).toBeFalsy();
     render(<>{erase.control}</>);
     const button = screen.getByRole("button", { name: "Erase" });
-    expect(button.className).toContain("border-separator");
+    expect(button.className).toContain("border-ink-1/10");
     expect(button.className).toContain("text-danger-text");
-    expect(button.className).toContain("h-10");
-    expect(button.className).toContain("[@media(pointer:coarse)]:min-h-11");
+    expect(button.className).toContain("h-9");
   });
 });
 

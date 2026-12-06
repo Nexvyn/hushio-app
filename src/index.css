@@ -42,37 +42,10 @@ input[type="search"]::-ms-clear {
 }
 
 .overlay-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(var(--ink-1) / 0.18) transparent;
-}
-
-.overlay-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.overlay-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.overlay-scroll::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: rgb(var(--ink-1) / 0.18);
-}
-
-.overlay-scroll:hover::-webkit-scrollbar-thumb {
-  background: rgb(var(--ink-1) / 0.3);
-}
-
-.overlay-scroll::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-.overlay-scroll.no-scrollbar {
   scrollbar-width: none;
 }
 
-.overlay-scroll.no-scrollbar::-webkit-scrollbar {
+.overlay-scroll::-webkit-scrollbar {
   display: none;
 }
 

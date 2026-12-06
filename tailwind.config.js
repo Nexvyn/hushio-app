@@ -54,6 +54,7 @@ export default {
         surface: "rgb(var(--surface) / <alpha-value>)",
         panel: "rgb(var(--panel) / <alpha-value>)",
         elevated: "rgb(var(--elevated) / <alpha-value>)",
+        raised: "rgb(var(--raised) / <alpha-value>)",
         "ink-1": "rgb(var(--ink-1) / <alpha-value>)",
         "ink-2": "rgb(var(--ink-2) / <alpha-value>)",
         "ink-3": "rgb(var(--ink-3) / <alpha-value>)",

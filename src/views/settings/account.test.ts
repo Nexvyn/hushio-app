@@ -55,21 +55,18 @@ describe("account settings", () => {
     expect(account?.groups[0]?.rows).toHaveLength(0);
   });
 
-  it("offers Sign in with Google to guests when sign-in is configured", () => {
-    const signIn = vi.fn();
-    const row = accountRows(guest(true, signIn)).find((candidate) => candidate.id === "sign-in");
-    expect(row).toBeDefined();
-    const control = row?.control as { props: { onClick: () => void } };
-    control.props.onClick();
-    expect(signIn).toHaveBeenCalledTimes(1);
+  it("puts the guest identity card in the first group body with no rows", () => {
+    for (const configured of [true, false]) {
+      const first = buildCategories(guest(configured)).find((category) => category.id === "account")?.groups[0];
+      expect(first?.rows).toHaveLength(0);
+      expect(first?.body).toBeDefined();
+    }
   });
 
-  it("shows a guest note without a button when sign-in is not configured", () => {
-    const rows = accountRows(guest(false));
-    expect(rows.some((candidate) => candidate.id === "sign-in")).toBe(false);
-    const guestRow = rows.find((candidate) => candidate.id === "guest");
-    expect(guestRow).toBeDefined();
-    expect(guestRow?.control).toBeUndefined();
+  it("keeps the Google sign-in row under Connected services", () => {
+    const group = buildCategories(guest(true)).find((category) => category.id === "account")?.groups[1];
+    expect(group?.title).toBe("Connected services");
+    expect(group?.body).toBeDefined();
   });
 
   it("hides sync, unlimited sync and sign out for guests", () => {

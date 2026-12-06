@@ -3,7 +3,7 @@ import { CaretLeft } from "@phosphor-icons/react";
 import { Icon } from "../../components/Icon";
 import { SettingRow } from "../../components/SettingRow";
 import { PhoneHeader } from "../../components/phone/PhoneHeader";
-import { SETTINGS_SPACE, SETTINGS_TYPE } from "../../lib/settingsDesign";
+import { SETTINGS_DESKTOP, SETTINGS_SPACE, SETTINGS_TYPE } from "../../lib/settingsDesign";
 import { usePhone } from "../../lib/usePhone";
 import type { SettingsGroup } from "./categories";
 
@@ -33,7 +33,7 @@ export function GroupView({ group }: { group: SettingsGroup }) {
       {group.title && <h2 className={`${SETTINGS_SPACE.heading} px-1 ${SETTINGS_TYPE.groupHeading}`}>{group.title}</h2>}
       {group.note && <p className={`${SETTINGS_SPACE.heading} px-1 ${SETTINGS_TYPE.note}`}>{group.note}</p>}
       {group.rows.length > 0 ? (
-        <div data-group-box="" className="flex flex-col gap-1 rounded-[12px] [corner-shape:squircle] bg-wash px-4 py-2">
+        <div data-group-box="" className={SETTINGS_DESKTOP.box}>
           {rows}
           {group.body}
         </div>

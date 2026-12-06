@@ -80,7 +80,7 @@ function SearchBox({ value, onChange, phone = false }: { value: string; onChange
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={onKeyDown}
         className={`${SETTINGS_SIZE.control} w-full ${SETTINGS_RADIUS.control} [corner-shape:squircle] pl-10 pr-10 text-base text-ink-1 placeholder:text-ink-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-          phone ? "bg-elevated" : "border border-separator bg-surface md:text-body"
+          phone ? "bg-elevated" : "border border-separator bg-raised md:text-body"
         }`}
       />
       {value && (
@@ -138,7 +138,7 @@ function CategoryNav({ categories, active, onSelect }: CategoryNavProps) {
       {light.height > 0 && (
         <motion.span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 rounded-[12px] [corner-shape:squircle] bg-ink-1/10"
+          className="pointer-events-none absolute inset-x-0 rounded-[12px] [corner-shape:squircle] bg-raised shadow-[0_1px_2px_rgb(0_0_0/0.06)]"
           style={{ height: light.height }}
           initial={false}
           animate={{ y: light.top }}
@@ -160,7 +160,7 @@ function CategoryNav({ categories, active, onSelect }: CategoryNavProps) {
             onClick={() => onSelect(category.id)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={`relative flex ${SETTINGS_SIZE.tap} w-full items-center gap-3 rounded-[12px] [corner-shape:squircle] px-3 py-2.5 text-left ${SETTINGS_TYPE.body} font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus motion-safe:transition-colors ${
-              current ? "text-ink-1" : "text-ink-2 hover:text-ink-1"
+              current ? "text-ink-1" : "text-ink-2 hover:bg-hover hover:text-ink-1"
             }`}
           >
             <Icon icon={category.icon} />
@@ -441,12 +441,12 @@ export function SettingsView() {
 
   return (
     <div className="desktop-settings-layout grid h-full min-h-0 grid-cols-[clamp(9rem,24%,13.75rem)_minmax(0,1fr)] gap-[clamp(1rem,4%,2rem)]">
-      <aside className="overlay-scroll flex min-h-0 flex-col gap-3 overflow-y-auto">
+      <aside className="sticky top-0 flex min-h-0 flex-col gap-3 rounded-[12px] [corner-shape:squircle] bg-wash p-3">
         <SearchBox value={query} onChange={setQuery} />
         <CategoryNav categories={categories} active={active} onSelect={select} />
       </aside>
 
-      <div ref={desktopScroll} className="settings-scroll overlay-scroll min-h-0 min-w-0 overflow-x-hidden overflow-y-auto pr-2">
+      <div ref={desktopScroll} className="overlay-scroll min-h-0 min-w-0 overflow-x-hidden overflow-y-auto pr-2">
         <div className="settings-content max-w-[680px] pb-5 pl-1">
           {searching ? (
             results.length > 0 ? (

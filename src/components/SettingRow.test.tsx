@@ -112,7 +112,7 @@ describe("SettingRow", () => {
   it("does not render the icon tile", () => {
     const { container } = render(<SettingRow icon={Trash} title="Import" />);
     expect(container.querySelector("span.rounded-\\[9px\\]")).toBeNull();
-    expect(screen.getByText("Import").className).toContain("text-[0.9375rem]");
+    expect(screen.getByText("Import").className).toContain("text-[0.875rem]");
   });
 
   it("keeps a slider's value readout on tabular figures", () => {

@@ -16,12 +16,12 @@ const group: SettingsGroup = {
 };
 
 describe("GroupView on desktop", () => {
-  it("renders every row at the same minimum height inside one box with no dividers", () => {
+  it("renders every row at the same padding inside one box with no dividers", () => {
     const { container } = render(<GroupView group={group} />);
     const section = container.querySelector("section");
     const box = section?.querySelector("[data-group-box]");
     expect(box?.className).toContain("bg-wash");
-    expect(box?.querySelectorAll('[class*="min-h-14"]')).toHaveLength(2);
+    expect(box?.querySelectorAll('[class*="py-3"]')).toHaveLength(2);
     expect(section?.querySelector("[class*='divide-']")).toBeNull();
   });
 

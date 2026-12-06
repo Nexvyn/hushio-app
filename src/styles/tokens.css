@@ -13,6 +13,7 @@
   --surface: 28 28 30;
   --panel: 28 28 30;
   --elevated: 44 44 46;
+  --raised: 58 58 60;
 
   --ink-1: 245 245 247;
   --ink-2: 174 174 178;
@@ -22,8 +23,8 @@
   --line: 56 56 58;
   --wash: 44 44 46;
   --selected: 50 50 52;
-  --hover: 42 42 44;
-  --pressed: 50 50 52;
+  --hover: 52 52 54;
+  --pressed: 60 60 62;
   --sidebar-selected: 44 44 46;
   --fill-a: 0.07;
   --fill-hover-a: 0.10;
@@ -67,6 +68,7 @@
   --surface: 255 255 255;
   --panel: 255 255 255;
   --elevated: 255 255 255;
+  --raised: 255 255 255;
 
   --ink-1: 29 29 31;
   --ink-2: 104 104 109;
@@ -76,8 +78,8 @@
   --line: 235 235 235;
   --wash: 240 240 240;
   --selected: 232 232 234;
-  --hover: 245 245 245;
-  --pressed: 237 237 237;
+  --hover: 236 236 236;
+  --pressed: 232 232 232;
   --sidebar-selected: 232 232 234;
   --fill-a: 0.06;
   --fill-hover-a: 0.09;
@@ -116,6 +118,7 @@
     --surface: 255 255 255;
     --panel: 255 255 255;
     --elevated: 255 255 255;
+    --raised: 255 255 255;
 
     --ink-1: 29 29 31;
     --ink-2: 104 104 109;
@@ -125,8 +128,8 @@
     --line: 235 235 235;
     --wash: 240 240 240;
     --selected: 232 232 234;
-    --hover: 245 245 245;
-    --pressed: 237 237 237;
+    --hover: 236 236 236;
+    --pressed: 232 232 232;
     --sidebar-selected: 232 232 234;
     --fill-a: 0.06;
     --fill-hover-a: 0.09;

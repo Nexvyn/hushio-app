@@ -1,18 +1,18 @@
 import { LANGUAGES, t } from "../../lib/i18n";
 import { VinylRecord, Warning, ChartBar, Waveform, ChartLine, CloudArrowDown, Cloud, Copy, Gauge, Database, Trash, DownloadSimple, Drop, Export, FileArrowDown, FunnelSimple, Flashlight, Lightning, FolderSimple, FolderOpen, GameController, Globe, Infinity, Info, LinkSimple, SignOut, ArrowsOut, DeviceMobile, List, Microphone, MusicNote, PaintBrush, PlayCircle, Radio, ArrowClockwise, Repeat, SidebarSimple, SlidersHorizontal, Sparkle, SpeakerHigh, TextT, Timer, Translate, User, VideoCamera, SpeakerX, WifiHigh, CircleHalf, CaretDown, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { Button } from "../../components/Button";
 import { AboutHeader, AboutMaker, GITHUB_URL, LICENSE_URL, WEBSITE_URL } from "./AboutSettings";
 import { Equalizer } from "../../components/Equalizer";
 import { AndroidUpdateControl } from "./AndroidUpdateControl";
 import { SpotifySettings } from "./SpotifySettings";
-import { GoogleAccountCard } from "../../components/GoogleAccountCard";
+import { GoogleAccountCard, GoogleSignInRow } from "../../components/GoogleAccountCard";
 import { OutputDevicePicker } from "../../components/OutputDevicePicker";
 import { RadioGroup, type RadioOption } from "../../components/RadioGroup";
 import { ActionMenu } from "../../components/ActionMenu";
 import type { SettingRowProps } from "../../components/SettingRow";
 import { YouTubeMusicPrompt } from "../../components/YouTubeMusicPrompt";
 import { Slider } from "../../components/Slider";
+import { SettingsButton } from "../../components/SettingsButton";
 import { APP_NAME } from "../../lib/app";
 import type { GoogleAccount, Platform, YtSyncStatus, YtTvCode } from "../../lib/bridge";
 import { APP_FONTS, fontStack, isAppFont } from "../../lib/fonts";
@@ -151,7 +151,7 @@ function tvRows(visible: boolean, tv: TvContext): RowSpec[] {
         id: "tv-disconnect",
         icon: SignOut,
         title: t("settings.row.disconnectYouTube"),
-        control: <Button onClick={tv.disconnect}>{t("settings.action.disconnect")}</Button>,
+        control: <SettingsButton onClick={tv.disconnect}>{t("settings.action.disconnect")}</SettingsButton>,
       },
     ];
   }
@@ -161,9 +161,9 @@ function tvRows(visible: boolean, tv: TvContext): RowSpec[] {
       icon: LinkSimple,
       title: t("settings.row.connectYouTube"),
       control: (
-        <Button disabled={tv.busy} onClick={tv.connect}>
+        <SettingsButton disabled={tv.busy} onClick={tv.connect}>
           {t("settings.action.connect")}
-        </Button>
+        </SettingsButton>
       ),
     },
   ];
@@ -178,57 +178,37 @@ function accountCategory({ settings: s, auth, sync }: BuildContext): SettingsCat
   ]
     .filter(Boolean)
     .join(" ");
-  const keyringNote = auth.account.keyringAvailable
-    ? undefined
-    : t("settings.note.keyring");
-  const firstGroup: SettingsGroup = signedIn
-    ? {
-        rows: [],
-        body: (
-          <GoogleAccountCard
+  const firstGroup: SettingsGroup = {
+    rows: [],
+    body: (
+      <GoogleAccountCard
+        account={auth.account}
+        signingIn={auth.signingIn}
+        onSignIn={auth.signIn}
+        onCancelSignIn={auth.cancelSignIn}
+      />
+    ),
+  };
+
+  const groups: SettingsGroup[] = [
+    firstGroup,
+    {
+      title: t("settings.group.connectedServices"),
+      searchTerms: ["Spotify", "Google"],
+      rows: [],
+      body: (
+        <div className="flex flex-col gap-6">
+          <GoogleSignInRow
             account={auth.account}
             signingIn={auth.signingIn}
             onSignIn={auth.signIn}
             onCancelSignIn={auth.cancelSignIn}
           />
-        ),
-      }
-    : auth.account.configured
-      ? {
-          note: keyringNote,
-          rows: [
-            {
-              id: "sign-in",
-              icon: User,
-              title: t("settings.row.googleSignIn"),
-              note: auth.signingIn
-                ? t("settings.note.waitGoogle")
-                : t("settings.note.googleSync"),
-              control: auth.signingIn ? (
-                <Button onClick={auth.cancelSignIn}>
-                  {t("dialog.cancel")}
-                </Button>
-              ) : (
-                <Button onClick={auth.signIn}>
-                  {t("settings.action.signIn")}
-                </Button>
-              ),
-            },
-          ],
-        }
-      : {
-          note: keyringNote,
-          rows: [
-            {
-              id: "guest",
-              icon: User,
-              title: t("settings.row.guest"),
-              note: t("settings.note.guest"),
-            },
-          ],
-        };
-
-  const groups: SettingsGroup[] = [firstGroup, { title: t("settings.group.connectedServices"), searchTerms: ["Spotify"], rows: [], body: <SpotifySettings /> }];
+          <SpotifySettings />
+        </div>
+      ),
+    },
+  ];
   if (signedIn) {
     groups.push({
       title: t("settings.group.sync"),
@@ -241,9 +221,9 @@ function accountCategory({ settings: s, auth, sync }: BuildContext): SettingsCat
           note: quotaText(sync.status),
           disabled: running,
           control: (
-            <Button disabled={running} onClick={sync.syncNow}>
+            <SettingsButton disabled={running} onClick={sync.syncNow}>
               {t("settings.action.syncNow")}
-            </Button>
+            </SettingsButton>
           ),
         },
         {
@@ -277,7 +257,7 @@ function accountCategory({ settings: s, auth, sync }: BuildContext): SettingsCat
           icon: SignOut,
           title: t("settings.action.signOut"),
           note: t("settings.note.signOut"),
-          control: <Button onClick={auth.requestSignOut}>{t("settings.action.signOut")}</Button>,
+          control: <SettingsButton onClick={auth.requestSignOut}>{t("settings.action.signOut")}</SettingsButton>,
         },
       ],
     });
@@ -807,7 +787,7 @@ function displayCategory(context: BuildContext): SettingsCategory {
             id: "home-sections",
             icon: List,
             title: t("settings.row.homeSections"),
-            control: <Button onClick={() => navigate({ name: "settings", param: "home-sections" })}>{t("settings.action.manage")}</Button>,
+            control: <SettingsButton onClick={() => navigate({ name: "settings", param: "home-sections" })}>{t("settings.action.manage")}</SettingsButton>,
           },
         ],
       },
@@ -851,14 +831,14 @@ function libraryCategory(context: BuildContext): SettingsCategory {
             icon: FolderOpen,
             title: t("settings.row.localFolders"),
             note: t("settings.note.localFolders"),
-            control: <Button onClick={() => navigate({ name: "local" })}>{t("settings.action.manageFolders")}</Button>,
+            control: <SettingsButton onClick={() => navigate({ name: "local" })}>{t("settings.action.manageFolders")}</SettingsButton>,
           },
           {
             id: "rescan-library",
             icon: ArrowClockwise,
             title: t("settings.row.rescan"),
             note: t("settings.note.rescan"),
-            control: <Button onClick={() => void useLocalLibrary.getState().scan()}>{t("settings.action.rescan")}</Button>,
+            control: <SettingsButton onClick={() => void useLocalLibrary.getState().scan()}>{t("settings.action.rescan")}</SettingsButton>,
           },
           {
             id: "filter-non-music",
@@ -891,7 +871,7 @@ function libraryCategory(context: BuildContext): SettingsCategory {
             icon: FolderSimple,
             title: t("settings.row.downloadFolder"),
             note: s.downloadDir ?? t("settings.note.downloadFolder", { app: APP_NAME }),
-            control: <Button onClick={() => void chooseDownloadFolder()}>{t("settings.action.choose")}</Button>,
+            control: <SettingsButton onClick={() => void chooseDownloadFolder()}>{t("settings.action.choose")}</SettingsButton>,
           },
           {
             id: "download-quality",
@@ -937,7 +917,7 @@ function libraryCategory(context: BuildContext): SettingsCategory {
             icon: Cloud,
             title: t("settings.row.connectedServers"),
             control: (
-              <Button onClick={() => navigate({ name: "settings", param: "network-servers" })}>{t("settings.action.manage")}</Button>
+              <SettingsButton onClick={() => navigate({ name: "settings", param: "network-servers" })}>{t("settings.action.manage")}</SettingsButton>
             ),
           },
         ],
@@ -950,7 +930,7 @@ function libraryCategory(context: BuildContext): SettingsCategory {
             id: "addon-sources",
             icon: LinkSimple,
             title: t("settings.row.installedAddons"),
-            control: <Button onClick={() => navigate({ name: "settings", param: "add-on-sources" })}>{t("settings.action.manage")}</Button>,
+            control: <SettingsButton onClick={() => navigate({ name: "settings", param: "add-on-sources" })}>{t("settings.action.manage")}</SettingsButton>,
           },
           {
             id: "jiosaavn-catalogue",
@@ -1013,14 +993,14 @@ function dataCategory({ settings: s, auth }: BuildContext): SettingsCategory {
             icon: Export,
             title: t("settings.row.exportData"),
             note: t("settings.note.backupExport"),
-            control: <Button onClick={() => void exportBackup()}>{t("settings.action.export")}</Button>,
+            control: <SettingsButton onClick={() => void exportBackup()}>{t("settings.action.export")}</SettingsButton>,
           },
           {
             id: "import-data",
             icon: FileArrowDown,
             title: t("settings.row.importData"),
             note: t("settings.note.backupImport"),
-            control: <Button onClick={confirmImportBackup}>{t("settings.action.import")}</Button>,
+            control: <SettingsButton onClick={confirmImportBackup}>{t("settings.action.import")}</SettingsButton>,
           },
         ],
       },
@@ -1034,9 +1014,9 @@ function dataCategory({ settings: s, auth }: BuildContext): SettingsCategory {
             title: t("settings.erase.reset.title"),
             note: t("settings.erase.reset.keeps"),
             control: (
-              <Button variant="danger" onClick={() => useErase.getState().open("reset")}>
+              <SettingsButton variant="danger" onClick={() => useErase.getState().open("reset")}>
                 {t("settings.action.reset")}
-              </Button>
+              </SettingsButton>
             ),
           },
           {
@@ -1047,9 +1027,9 @@ function dataCategory({ settings: s, auth }: BuildContext): SettingsCategory {
               ? t("settings.erase.google.keeps")
               : t("settings.erase.guest.keeps"),
             control: (
-              <Button variant="danger" onClick={() => useErase.getState().open(signedIn ? "google" : "guest")}>
+              <SettingsButton variant="danger" onClick={() => useErase.getState().open(signedIn ? "google" : "guest")}>
                 {t("settings.action.erase")}
-              </Button>
+              </SettingsButton>
             ),
           },
         ],
@@ -1065,28 +1045,28 @@ function updateControl({ state, check, install, restart, openPage }: UpdatesCont
       return (
         <>
           {state.route === "inApp" && (
-            <Button onClick={() => openPage(RELEASES_PAGE)}>
+            <SettingsButton onClick={() => openPage(RELEASES_PAGE)}>
               {t("settings.action.releaseNotes")}
-            </Button>
+            </SettingsButton>
           )}
-          <Button variant="primary" onClick={() => install()}>
+          <SettingsButton variant="primary" onClick={() => install()}>
             {actionLabel(state.route)}
-          </Button>
+          </SettingsButton>
         </>
       );
     case "ready":
       return (
-        <Button variant="primary" onClick={() => restart()}>
+        <SettingsButton variant="primary" onClick={() => restart()}>
           {t("settings.action.restartUpdate")}
-        </Button>
+        </SettingsButton>
       );
     case "downloading":
       return undefined;
     case "checking":
-      return <Button disabled>{t("settings.action.checkUpdates")}</Button>;
+      return <SettingsButton disabled>{t("settings.action.checkUpdates")}</SettingsButton>;
     default:
       if (state.route === "flathub") return undefined;
-      return <Button onClick={() => check()}>{t("settings.action.checkUpdates")}</Button>;
+      return <SettingsButton onClick={() => check()}>{t("settings.action.checkUpdates")}</SettingsButton>;
   }
 }
 
@@ -1126,14 +1106,14 @@ function aboutCategory({ settings: s, version, updates, platform, navigate }: Bu
             searchTerms: ["website"],
             title: t("settings.about.appDownloads"),
             note: t("settings.about.appDownloadsNote"),
-            control: <Button onClick={() => updates.openPage(DOWNLOAD_PAGE)}>{t("settings.action.open")}</Button>,
+            control: <SettingsButton onClick={() => updates.openPage(DOWNLOAD_PAGE)}>{t("settings.action.open")}</SettingsButton>,
           },
           {
             id: "crash-logs",
             icon: Warning,
             title: t("settings.row.crashLogs"),
             note: t("settings.note.crashLogs"),
-            control: <Button onClick={() => navigate({ name: "settings", param: "crash-logs" })}>{t("settings.action.viewLogs")}</Button>,
+            control: <SettingsButton onClick={() => navigate({ name: "settings", param: "crash-logs" })}>{t("settings.action.viewLogs")}</SettingsButton>,
           },
         ],
       },

@@ -1,6 +1,6 @@
 import { isValidElement, useId, type MouseEvent, type ReactNode } from "react";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
-import { SETTINGS_SIZE, SETTINGS_SPACE, SETTINGS_TYPE } from "../lib/settingsDesign";
+import { SETTINGS_DESKTOP, SETTINGS_SIZE, SETTINGS_SPACE, SETTINGS_TYPE } from "../lib/settingsDesign";
 import { usePhone } from "../lib/usePhone";
 import { RadioGroup } from "./RadioGroup";
 import { Slider } from "./Slider";
@@ -40,9 +40,10 @@ export function SettingRow({
   const phone = usePhone();
   const multiControl = isMultiControl(control);
   const column = stacked || (phone && multiControl);
+  const slider = isValidElement(control) && control.type === Slider;
   const tone = danger ? "text-danger-text" : disabled ? "text-ink-2" : "text-ink-1";
 
-  const controls = (
+  const controls = phone ? (
     <div
       className={`settings-row-controls flex items-center ${SETTINGS_SPACE.controls} ${
         column
@@ -57,6 +58,17 @@ export function SettingRow({
         control
       )}
     </div>
+  ) : (
+    <div
+      className={`settings-row-controls ${SETTINGS_DESKTOP.controls} ${column ? SETTINGS_DESKTOP.controlsStacked : SETTINGS_DESKTOP.controlsLine}`}
+    >
+      {value && <span className={slider ? SETTINGS_DESKTOP.readout : SETTINGS_DESKTOP.value}>{value}</span>}
+      {toggle ? (
+        <Switch checked={toggle.checked} disabled={disabled} aria-labelledby={titleId} aria-describedby={note ? noteId : undefined} onCheckedChange={toggle.onChange} />
+      ) : (
+        control
+      )}
+    </div>
   );
 
   function onRowClick(event: MouseEvent<HTMLDivElement>) {
@@ -65,12 +77,31 @@ export function SettingRow({
     toggle.onChange(!toggle.checked);
   }
 
+  const clickable = toggle && !disabled ? "cursor-pointer" : "";
+
+  if (!phone) {
+    return (
+      <div
+        onClick={onRowClick}
+        className={`${clickable} ${column ? SETTINGS_DESKTOP.rowStacked : SETTINGS_DESKTOP.row}`}
+      >
+        <div className={column ? "min-w-0" : SETTINGS_DESKTOP.text}>
+          <p id={titleId} className={`${SETTINGS_DESKTOP.title} [overflow-wrap:anywhere] ${tone}`}>
+            {title}
+          </p>
+          {note && <p id={noteId} className={`${SETTINGS_DESKTOP.description} break-words`}>{note}</p>}
+        </div>
+        {controls}
+      </div>
+    );
+  }
+
   return (
     <div
       onClick={onRowClick}
-      className={`${multiControl && !column ? "settings-row-multi " : ""}flex ${compact && !phone ? "min-h-10" : SETTINGS_SIZE.row} ${compact ? "py-0.5" : "py-1.5"} ${
+      className={`${multiControl && !column ? "settings-row-multi " : ""}flex ${compact ? "py-0.5" : "py-1.5"} ${SETTINGS_SIZE.row} ${
         column ? `flex-col items-stretch ${SETTINGS_SPACE.rows}` : `items-center ${SETTINGS_SPACE.row}`
-      } ${toggle && !disabled ? "cursor-pointer" : ""}`}
+      } ${clickable}`}
     >
       <div className={`min-w-0 ${column ? "" : "flex-1"}`}>
         <p id={titleId} className={`${SETTINGS_TYPE.body} [overflow-wrap:anywhere] ${tone}`}>
