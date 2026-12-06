@@ -430,13 +430,13 @@ export function SettingsView() {
   }
 
   return (
-    <div className="flex gap-8">
-      <aside className="no-scrollbar sticky top-0 flex max-h-[calc(100vh-7rem)] w-[220px] shrink-0 flex-col gap-3 self-start overflow-y-auto">
+    <div className="grid h-[calc(100vh-11rem)] min-h-[360px] grid-cols-[220px_minmax(0,1fr)] gap-8">
+      <aside className="no-scrollbar flex min-h-0 flex-col gap-3 overflow-y-auto">
         <SearchBox value={query} onChange={setQuery} />
         <CategoryNav categories={categories} active={active} onSelect={select} />
       </aside>
 
-      <div className="min-w-0 max-w-[680px] flex-1">
+      <div className="no-scrollbar min-h-0 min-w-0 overflow-y-auto pr-4">
         {searching ? (
           results.length > 0 ? (
             <div className={SETTINGS_SPACE.groups}>

@@ -31,7 +31,7 @@ export function GroupView({ group }: { group: SettingsGroup }) {
     );
   }
   return (
-    <section>
+    <section className={!phone && group.rows.length > 0 ? "rounded-[12px] [corner-shape:squircle] bg-wash/70 p-4" : undefined}>
       {heading}
       {group.rows.length > 0 ? (
         <>

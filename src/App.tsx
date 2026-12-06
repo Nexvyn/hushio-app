@@ -143,7 +143,7 @@ export default function App() {
               <ViewTransition
                 routeKey={`${viewReloadNonce}:${view.name}:${view.name === "settings" ? "" : (view.param ?? "")}`}
                 direction={nav.current.direction}
-                className="app-view-content px-6 pb-8 pt-4"
+                className={`app-view-content px-6 pb-8 pt-4 ${view.name === "settings" ? "settings-view-content" : ""}`}
               >
                 <ErrorBoundary
                   scope="view"

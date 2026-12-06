@@ -47,6 +47,7 @@ body {
 
 .app-shell { --content-gutter: 24px; }
 .app-main .app-view-content { padding: 16px var(--content-gutter) 32px; max-width: 1440px; margin-inline: auto; }
+.app-main .app-view-content.settings-view-content { max-width: none; margin-inline: 0; }
 .app-page-header { min-height: 64px; }
 .app-shell .home-sections { margin-top: 16px; gap: 24px; }
 .app-shell .home-feature { padding-bottom: 0; }
