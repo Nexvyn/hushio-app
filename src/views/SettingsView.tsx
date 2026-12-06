@@ -278,7 +278,7 @@ function PhoneSettings({
                     type="button"
                     data-cat={category.id}
                     onClick={() => onOpen(category.id)}
-                    className={`${PHONE_ROW} motion-safe:transition-opacity active:opacity-70`}
+                    className={`${PHONE_ROW} motion-safe:transition-transform motion-safe:duration-press motion-safe:active:scale-[0.97]`}
                   >
                     <span className="grid w-8 shrink-0 place-items-center text-ink-1">
                       <PhoneIcon icon={category.icon} />

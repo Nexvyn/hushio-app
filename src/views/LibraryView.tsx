@@ -77,7 +77,7 @@ function CollectionRow({ collection }: { collection: Collection }) {
       className={
         phone
           ? "flex h-14 w-full items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-          : "flex h-14 w-full items-center gap-3 rounded-[10px] pl-2 pr-2 text-left transition-colors hover:bg-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          : "flex h-14 w-full items-center gap-3 rounded-[10px] pl-2 pr-2 text-left transition-colors hover:bg-wash active:bg-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       }
     >
       <span className={tile}>

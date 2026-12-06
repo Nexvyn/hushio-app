@@ -80,7 +80,7 @@ export function TabBar({ activeTab }: { activeTab?: TabId | null } = {}) {
               active ? "text-ink-1" : "text-ink-2"
             }`}
           >
-            <span className="flex flex-col items-center gap-1 motion-safe:transition-opacity motion-safe:duration-press group-active:opacity-60">
+            <span className="flex flex-col items-center gap-1 motion-safe:transition-transform motion-safe:duration-press motion-safe:group-active:scale-[0.97]">
               <PhoneIcon icon={ICONS[tab.id]} weight={active ? "fill" : "regular"} />
               <motion.span
                 key={String(active)}

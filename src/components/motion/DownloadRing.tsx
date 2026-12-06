@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { RING_LENGTH, RING_RADIUS, downloadVisual, ringDashOffset } from "../../lib/downloadRing";
-import { DURATION_MS, EASE_OUT, fade, reducedMotion } from "../../lib/motion";
+import { DURATION_MS, EASE_IN, EASE_OUT, fade, reducedMotion } from "../../lib/motion";
 
 type DownloadRingProps = {
   busy: boolean;
@@ -31,7 +31,7 @@ export function DownloadRing({ busy, done, progress, idle, size = 20 }: Download
             className="absolute inset-0 -rotate-90"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: DURATION_MS.instant / 1000, ease: EASE_IN } }}
             transition={swap}
           >
             <circle cx="12" cy="12" r={RING_RADIUS} fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="2" />
@@ -58,9 +58,9 @@ export function DownloadRing({ busy, done, progress, idle, size = 20 }: Download
             height={size}
             aria-hidden="true"
             className="absolute inset-0"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: DURATION_MS.instant / 1000, ease: EASE_IN } }}
             transition={reduced ? instant : { duration: DURATION_MS.swap / 1000, ease: EASE_OUT }}
           >
             <circle cx="12" cy="12" r={RING_RADIUS} fill="none" stroke="currentColor" strokeWidth="2" />
@@ -81,9 +81,9 @@ export function DownloadRing({ busy, done, progress, idle, size = 20 }: Download
           <motion.span
             key="idle"
             className="grid place-items-center"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: DURATION_MS.instant / 1000, ease: EASE_IN } }}
             transition={reduced ? instant : { duration: DURATION_MS.hover / 1000, ease: EASE_OUT }}
           >
             {idle}

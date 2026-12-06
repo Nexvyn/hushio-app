@@ -60,7 +60,7 @@ function DialogFrame({ request, sheet, failure, panelRef, inputRef, onConfirm, o
         style={sheet ? { paddingBottom: "calc(24px + var(--inset-bottom, env(safe-area-inset-bottom, 0px)))" } : undefined}
         initial={reduced ? { opacity: 0 } : sheet ? { y: "100%" } : { opacity: 0, scale: 0.96 }}
         animate={reduced ? { opacity: 1 } : sheet ? { y: 0 } : { opacity: 1, scale: 1 }}
-        exit={reduced ? { opacity: 0, transition: fade } : sheet ? { y: "100%", transition: panelOut } : { opacity: 0, scale: 0.98, transition: panelOut }}
+        exit={reduced ? { opacity: 0, transition: fade } : sheet ? { y: "100%", transition: panelOut } : { opacity: 0, scale: 0.96, transition: panelOut }}
         transition={reduced ? fade : sheet ? SPRING_SHEET : panelIn}
       >
         <h2

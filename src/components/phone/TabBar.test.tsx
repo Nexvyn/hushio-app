@@ -89,11 +89,11 @@ describe("TabBar", () => {
     }
   });
 
-  it("dims the tab content to 0.6 opacity while pressed, without scaling", () => {
+  it("scales the tab content to 0.97 while pressed, without opacity dimming", () => {
     render(<TabBar />);
     const content = screen.getByRole("button", { name: "Home" }).querySelector("span");
-    expect(content?.className).toContain("group-active:opacity-60");
-    expect(content?.className).not.toContain("scale");
+    expect(content?.className).toContain("motion-safe:group-active:scale-[0.97]");
+    expect(content?.className).not.toContain("opacity-60");
   });
 
   it("fills the active icon and keeps the others regular", () => {

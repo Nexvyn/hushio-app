@@ -12,16 +12,9 @@ export function HomeReveal({ plan, children }: { plan: HomeRevealPlan; children:
       reduced: reducedMotion(),
     }),
   );
-  if (mode === "still") return <>{children}</>;
-  if (mode === "append") {
-    return (
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DURATION_MS.introAppend / 1000, ease: EASE_OUT }}>
-        {children}
-      </motion.div>
-    );
-  }
+  if (mode !== "append") return <>{children}</>;
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DURATION_MS.fade / 1000, ease: EASE_OUT }}>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DURATION_MS.introAppend / 1000, ease: EASE_OUT }}>
       {children}
     </motion.div>
   );

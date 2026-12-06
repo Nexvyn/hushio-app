@@ -22,7 +22,7 @@ export type PhoneHeaderProps = {
 };
 
 const BACK =
-  "grid size-11 shrink-0 place-items-center rounded-full text-[color:var(--hero-icon,rgb(var(--ink-1)))] motion-safe:transition-[color,background-color,transform,opacity] motion-safe:duration-press motion-safe:active:scale-[0.97] hover:bg-wash active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
+  "grid size-11 shrink-0 place-items-center rounded-full text-[color:var(--hero-icon,rgb(var(--ink-1)))] motion-safe:transition-[color,background-color,transform,opacity] motion-safe:duration-press motion-safe:active:scale-[0.97] hover:bg-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
 export function PhoneBackRow({ onBack, label = "Back" }: { onBack: () => void; label?: string }) {
   return (
@@ -110,7 +110,7 @@ export function PhoneHeader({
       <motion.div
         initial={morph ? { opacity: 0 } : false}
         animate={{ opacity: 1 }}
-        transition={{ duration: MS_FADE / 1000, ease: EASE_OUT, delay: morph ? DURATION_MS.roll / 1000 : 0 }}
+        transition={{ duration: MS_FADE / 1000, ease: EASE_OUT, delay: morph ? DURATION_MS.instant / 1000 : 0 }}
         className="flex w-full min-w-0 flex-col items-center"
       >
         <h1

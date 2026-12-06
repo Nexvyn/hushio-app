@@ -115,7 +115,7 @@ export function PageHeader({ title, meta, artwork, actions, titleId, titleToolti
       <motion.div
         initial={morph ? { opacity: 0 } : false}
         animate={{ opacity: 1 }}
-        transition={{ duration: MS_FADE / 1000, ease: EASE_OUT, delay: morph ? DURATION_MS.roll / 1000 : 0 }}
+        transition={{ duration: MS_FADE / 1000, ease: EASE_OUT, delay: morph ? DURATION_MS.instant / 1000 : 0 }}
         className="min-w-0 flex-1"
       >
         {eyebrow && <p className={cover ? "mb-1 text-[14px] font-semibold text-ink-1" : "mb-2 text-meta font-semibold text-ink-2"}>{eyebrow}</p>}

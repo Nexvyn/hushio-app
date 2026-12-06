@@ -12,7 +12,7 @@ import { SwipeRow } from "./SwipeRow";
 import type { RowAction } from "./useSwipeRow";
 import { thumbArtwork } from "../../lib/artwork";
 import { normalizeCredit } from "../../lib/credits";
-import { DURATION_MS, EASE_IN_OUT, SPRING_CONTROL, gate, reducedMotion } from "../../lib/motion";
+import { SPRING_CONTROL, gate, reducedMotion } from "../../lib/motion";
 import { LONG_HOLD_MS } from "../../lib/phoneGestures";
 import type { SearchSong } from "../../lib/searchParse";
 import type { Point } from "../../lib/touchGesture";
@@ -59,11 +59,11 @@ export function PhoneTrackRow({
   dragTransition,
 }: PhoneTrackRowProps) {
   const reduced = reducedMotion();
-  const liftTransition = { y: { duration: 0 }, scale: reduced ? { duration: 0 } : { duration: DURATION_MS.instant / 1000, ease: EASE_IN_OUT }, opacity: reduced ? { duration: DURATION_MS.fade / 1000 } : { duration: DURATION_MS.instant / 1000, ease: EASE_IN_OUT } };
+  const liftTransition = { y: { duration: 0 } };
   return (
     <motion.div
       data-index={index}
-      animate={{ y: dragOffset, scale: dragging && !reduced ? 1.02 : 1, opacity: dragging && !reduced ? 0.96 : 1 }}
+      animate={{ y: dragOffset }}
       transition={dragTransition ?? (dragging ? liftTransition : gate(reduced, SPRING_CONTROL))}
       className={dragging ? "relative z-10 rounded-[10px] bg-base" : ""}
       style={{ height: PHONE_ROW_DP, boxShadow: dragging ? "var(--shadow-held)" : undefined }}

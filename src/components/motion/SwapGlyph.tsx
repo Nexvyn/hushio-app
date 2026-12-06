@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { fade, phoneSnappy, reducedMotion } from "../../lib/motion";
+import { DURATION_MS, EASE_IN, fade, quick, reducedMotion } from "../../lib/motion";
 
 export function SwapGlyph({ swapKey, children }: { swapKey: string; children: ReactNode }) {
   const reduced = reducedMotion();
@@ -10,10 +10,10 @@ export function SwapGlyph({ swapKey, children }: { swapKey: string; children: Re
         <motion.span
           key={swapKey}
           className="col-start-1 row-start-1 grid place-items-center"
-          initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.5, rotate: -45 }}
-          animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1, rotate: 0 }}
-          exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.5, rotate: 45 }}
-          transition={reduced ? fade : phoneSnappy}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, transition: { duration: DURATION_MS.instant / 1000, ease: EASE_IN } }}
+          transition={reduced ? fade : quick}
         >
           {children}
         </motion.span>

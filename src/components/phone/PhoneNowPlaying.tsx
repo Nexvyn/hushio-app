@@ -601,7 +601,7 @@ function NowPlayingSheet() {
         safeToRemove();
         return;
       }
-      const exit = animate(element, { opacity: 0 }, fade);
+      const exit = animate(element, { opacity: 0 }, { duration: DURATION_MS.instant / 1000, ease: EASE_IN });
       exit.finished.then(
         () => {
           sheetY.set(travelPx());
@@ -745,7 +745,7 @@ function NowPlayingSheet() {
       aria-label="Now playing"
       initial={reduced ? { opacity: 0 } : false}
       animate={{ opacity: 1 }}
-      exit={reduced ? { opacity: 0 } : undefined}
+      exit={reduced ? { opacity: 0, transition: { duration: DURATION_MS.instant / 1000, ease: EASE_IN } } : undefined}
       transition={fade}
       style={{ clipPath }}
       className={`fixed inset-0 z-40 overflow-hidden text-ink-1 will-change-[clip-path,opacity] ${present ? "" : "pointer-events-none"}`}
@@ -816,7 +816,7 @@ function NowPlayingSheet() {
                       className="col-start-1 row-start-1 min-w-0"
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
+                      exit={{ opacity: 0, transition: { duration: DURATION_MS.instant / 1000, ease: EASE_IN } }}
                       transition={reduced ? fade : phoneTween(PHONE_MS.scrim)}
                     >
                       <p className="block">

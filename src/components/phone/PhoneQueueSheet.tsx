@@ -173,8 +173,7 @@ export function PhoneQueueList() {
       if (reduced) {
         void animate(draggedRow, { opacity: [0.96, 1] }, { duration: DURATION_MS.fade / 1000 });
       } else {
-        draggedRow.style.transform = "translateY(0px) scale(1.02)";
-        void animate(draggedRow, { y: [distance, 0], scale: [1.02, 1], opacity: [0.96, 1] }, { ...SPRING_CONTROL, velocity: active.velocity });
+        void animate(draggedRow, { y: [distance, 0] }, { ...SPRING_CONTROL, velocity: active.velocity });
       }
       if (active.target !== active.from) {
         selfMove.current = true;
@@ -218,8 +217,6 @@ export function PhoneQueueList() {
       lastTime: event.timeStamp,
     };
     setDrag({ from: at, target: at });
-    const row = root.current?.querySelector<HTMLElement>(`[data-index="${at}"]`);
-    if (row && !reduced) void animate(row, { scale: [1, 1.02], opacity: [1, 0.96] }, { duration: DURATION_MS.instant / 1000, ease: EASE_IN_OUT });
     haptic("select");
   };
 

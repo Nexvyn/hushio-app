@@ -37,7 +37,7 @@ function ReleaseCard({ release }: { release: Release }) {
   const open = () => navigate({ name: "album", param: release.id });
   if (phone) {
     return (
-      <button type="button" onClick={open} className={`min-w-0 rounded-[10px] text-left active:opacity-70 motion-safe:transition-opacity ${focusRing}`}>
+      <button type="button" onClick={open} className={`min-w-0 rounded-[10px] text-left motion-safe:active:scale-[0.97] motion-safe:transition-transform motion-safe:duration-press ${focusRing}`}>
         <PhoneArt src={thumbArtwork(release.thumb, GRID_ART) || null} radius="rounded-[10px]" />
         <span className="mt-2 block min-w-0">
           <span className="block truncate text-body leading-[18px] font-medium text-ink-1">{release.title}</span>

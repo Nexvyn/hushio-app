@@ -35,6 +35,7 @@ const PAGE_DIM_OPACITY = 0.6;
 const pageIn: Transition = { duration: DURATION_MS.pageIn / 1000, ease: EASE_OUT };
 const pageOut: Transition = { duration: DURATION_MS.swap / 1000, ease: EASE_IN };
 const tabFade: Transition = phoneTween(PHONE_MS.tab);
+const instantOut: Transition = { duration: DURATION_MS.instant / 1000, ease: EASE_IN };
 
 type PageDirection = "push" | "pop" | "tab" | "none";
 
@@ -43,7 +44,7 @@ function screenVariants(reduced: boolean) {
     return {
       enter: { opacity: 0 },
       center: { opacity: 1, transition: fade },
-      exit: { opacity: 0, transition: fade },
+      exit: { opacity: 0, transition: instantOut },
     };
   }
   return {
@@ -55,7 +56,7 @@ function screenVariants(reduced: boolean) {
         ? { x: PAGE_DIM_X, opacity: PAGE_DIM_OPACITY, transition: pageOut }
         : d === "pop"
           ? { x: PAGE_PUSH_X, opacity: 0, transition: pageOut }
-          : { opacity: 0, transition: tabFade },
+          : { opacity: 0, transition: instantOut },
   };
 }
 

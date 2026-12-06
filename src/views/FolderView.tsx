@@ -115,7 +115,7 @@ export function FolderView() {
               const elsewhere = folderName(playlist.folderId);
               const art = playlistCovers(playlist, 1, failed)[0];
               return (
-                <li key={playlist.id} className={phone ? "flex h-14 items-center gap-3" : "flex items-center gap-3.5 rounded-xl px-3 py-2.5 motion-safe:transition-colors [@media(hover:hover)]:hover:bg-wash"}>
+                <li key={playlist.id} className={phone ? "flex h-14 items-center gap-3" : "flex items-center gap-3.5 rounded-xl px-3 py-2.5 motion-safe:transition-colors [@media(hover:hover)]:hover:bg-wash active:bg-pressed"}>
                   <span className={`grid shrink-0 place-items-center overflow-hidden bg-wash text-ink-2 ${phone ? "h-12 w-12 rounded-[6px]" : "h-11 w-11 rounded-md"}`}>
                     {art ? <img loading="lazy" decoding="async" src={art} alt="" className="h-full w-full object-cover" /> : <Icon icon={Playlist} />}
                   </span>

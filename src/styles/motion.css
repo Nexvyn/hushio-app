@@ -47,18 +47,18 @@
 
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *:not(.bt-spin),
+  *:not(.bt-spin)::before,
+  *:not(.bt-spin)::after {
     animation: none !important;
     transition-property: opacity, color, background-color, border-color, outline-color, fill, stroke !important;
     scroll-behavior: auto !important;
   }
 }
 
-:root.reduce-motion *,
-:root.reduce-motion *::before,
-:root.reduce-motion *::after {
+:root.reduce-motion *:not(.bt-spin),
+:root.reduce-motion *:not(.bt-spin)::before,
+:root.reduce-motion *:not(.bt-spin)::after {
   animation: none !important;
   transition-property: opacity, color, background-color, border-color, outline-color, fill, stroke !important;
   scroll-behavior: auto !important;

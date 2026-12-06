@@ -6,7 +6,7 @@ import { PlayPauseGlyph } from "./PlayPauseGlyph";
 import { ToggleIcon } from "../motion/ToggleIcon";
 import { shownDuration } from "../../lib/trackLength";
 import { thumbArtwork } from "../../lib/artwork";
-import { DURATION_MS, PHONE_MS, phoneSmooth, phoneSnappy, phoneTransition, phoneTween, pressTap, reducedMotion } from "../../lib/motion";
+import { DURATION_MS, EASE_IN, PHONE_MS, phoneSmooth, phoneSnappy, phoneTransition, phoneTween, pressTap, reducedMotion } from "../../lib/motion";
 import { MINI_PLAYER_DP } from "../../lib/phoneNav";
 import { pressMoved, swipeOf } from "../../lib/touchGesture";
 import { neighbourTracks, type Axis } from "../../lib/trackSwipe";
@@ -238,7 +238,7 @@ export function MiniPlayer() {
         className="col-start-1 row-start-1 grid h-full w-full place-items-center"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
+        exit={{ opacity: 0, transition: { duration: DURATION_MS.instant / 1000, ease: EASE_IN } }}
         transition={reduced ? { duration: PHONE_MS.artOut / 1000 } : phoneTween(DURATION_MS.quick)}
       >
         {artSrc ? (
@@ -295,7 +295,7 @@ export function MiniPlayer() {
                 className="col-start-1 row-start-1 flex min-w-0 flex-col"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
+                exit={{ opacity: 0, transition: { duration: DURATION_MS.instant / 1000, ease: EASE_IN } }}
                 transition={reduced ? { duration: PHONE_MS.artOut / 1000 } : phoneTween(DURATION_MS.quick)}
               >
                 <span className={titleClass}>{track.title}</span>

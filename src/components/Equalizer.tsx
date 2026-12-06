@@ -262,7 +262,6 @@ function EqPlot({ display, enabled, onBandChange }: { display: readonly number[]
   const sizeRef = useRef({ width: 0, height: 0 });
   const drag = useRef<Drag | null>(null);
   const motionRef = useRef<{ stop: () => void } | null>(null);
-  const [dragging, setDragging] = useState<number | null>(null);
 
   const paint = () => {
     const canvas = canvasRef.current;
@@ -351,7 +350,6 @@ function EqPlot({ display, enabled, onBandChange }: { display: readonly number[]
     event.currentTarget.focus();
     motionRef.current?.stop();
     drag.current = { index, pointerId: event.pointerId, offset: gainToFraction(display[index] ?? 0) - fractionY(event) };
-    setDragging(index);
   }
 
   function moveDrag(event: PointerEvent<HTMLDivElement>, index: number) {
@@ -366,7 +364,6 @@ function EqPlot({ display, enabled, onBandChange }: { display: readonly number[]
   function endDrag(event: PointerEvent<HTMLDivElement>) {
     if (!drag.current || drag.current.pointerId !== event.pointerId) return;
     drag.current = null;
-    setDragging(null);
     paint();
   }
 
@@ -411,7 +408,7 @@ function EqPlot({ display, enabled, onBandChange }: { display: readonly number[]
                   valueRefs.current[index] = node;
                 }}
                 aria-hidden="true"
-                className={`flex items-center justify-center rounded-[9px] font-medium tabular-nums motion-safe:transition-transform motion-safe:duration-quick ${HANDLE} ${dragging === index ? "scale-110" : ""}`}
+                className={`flex items-center justify-center rounded-[9px] font-medium tabular-nums motion-safe:transition-transform motion-safe:duration-quick ${HANDLE}`}
                 style={{
                   width: "clamp(46px, 5.8cqi, 58px)",
                   height: "clamp(28px, 3.4cqi, 34px)",
@@ -527,7 +524,7 @@ function Transport() {
         aria-label={playing ? t("playback.pause") : t("playback.play")}
         disabled={!track}
         onClick={() => toggle()}
-        className="grid shrink-0 place-items-center bg-ink-1 text-[rgb(var(--base))] disabled:opacity-40 motion-safe:transition-transform motion-safe:active:scale-95"
+        className="grid shrink-0 place-items-center bg-ink-1 text-[rgb(var(--base))] disabled:opacity-40 motion-safe:transition-transform motion-safe:active:scale-[0.97]"
         style={{ width: "clamp(44px, 5.2cqi, 52px)", height: "clamp(44px, 5.2cqi, 52px)", borderRadius: "clamp(10px, 1.2cqi, 12px)" }}
       >
         {buffering ? <EqGlyph icon={CircleNotch} /> : <EqGlyph icon={playing ? Pause : Play} />}

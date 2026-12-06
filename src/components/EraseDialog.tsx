@@ -55,7 +55,7 @@ function remoteText(message: string) {
 }
 
 const BUTTON =
-  "hit-area h-9 rounded-xl px-4 text-meta font-medium transition-[opacity,colors] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-[var(--disabled-opacity)]";
+  "hit-area h-9 rounded-xl px-4 text-meta font-medium motion-safe:transition-[opacity,color,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-[var(--disabled-opacity)]";
 const SECONDARY = `${BUTTON} text-ink-2 hover:bg-hover hover:text-ink-1`;
 const DANGER = `${BUTTON} bg-danger text-white hover:opacity-90`;
 const CHECKBOX = "hit-area h-4 w-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";

@@ -117,7 +117,7 @@ function NowPlaying({ track }: { track: Track | null }) {
   return (
     <motion.div
       key={track?.id ?? "none"}
-      initial={reduced ? false : { opacity: 0 }}
+      initial={false}
       animate={{ opacity: 1 }}
       transition={reduced ? instant : quick}
       className="flex min-w-0 items-center"

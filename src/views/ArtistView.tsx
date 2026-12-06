@@ -147,7 +147,7 @@ function LikedByArtist({ artist, tracks, phone }: { artist: ArtistPage["artist"]
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className={`flex w-full min-w-0 items-center gap-3 rounded-[10px] text-left motion-safe:transition-colors hover:bg-hover ${focusRing}`}
+        className={`flex w-full min-w-0 items-center gap-3 rounded-[10px] text-left motion-safe:transition-colors hover:bg-hover active:bg-pressed ${focusRing}`}
       >
         <RowThumb src={artist.thumb ?? tracks[0].thumb} size={48} />
         <span className="min-w-0 flex-1">

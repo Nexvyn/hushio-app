@@ -9,7 +9,6 @@ body {
 .app-logo > svg { width: 100%; height: 100%; overflow: visible; }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not(.reduce-motion) .social-panel { animation: bt-page-in var(--dur-pageIn) var(--ease-out) both; }
   :root:not(.reduce-motion) .social-track { transition: background-color var(--dur-quick) var(--ease-out); }
 }
 
@@ -20,7 +19,6 @@ body {
 .menu-sheet { box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 12px 36px rgb(0 0 0 / .16); }
 .app-control { -webkit-tap-highlight-color: transparent; }
 .app-control:not(:disabled) { box-shadow: 0 1px 2px rgb(0 0 0 / .04), inset 0 1px 0 rgb(255 255 255 / .04); }
-.app-control:not(:disabled):active { opacity: .86; }
 .overlay-scroll { scrollbar-gutter: stable; }
 
 .now-playing-artwork { position: relative; width: min(100%, var(--now-art-width, min(52vh, 44vw))); aspect-ratio: 1; margin: 0 auto; overflow: hidden; border-radius: 8px; background: rgb(var(--on-art) / .07); box-shadow: 0 8px 24px rgb(0 0 0 / .12); }

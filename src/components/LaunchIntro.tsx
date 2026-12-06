@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppLogo } from "./AppLogo";
 import { introDone } from "../lib/bridge";
 import { introFinished, markIntroFinished, waitUntil } from "../lib/intro";
-import { DURATION_MS, EASE_OUT, INTRO_POLL_MS, INTRO_READY_CAP_MS, introFade, reducedMotion } from "../lib/motion";
+import { DURATION_MS, EASE_IN, EASE_OUT, INTRO_POLL_MS, INTRO_READY_CAP_MS, introFade, reducedMotion } from "../lib/motion";
 
 const WORDMARK = "Hushio";
 const fadeIn = { duration: DURATION_MS.pageIn / 1000, ease: EASE_OUT };
@@ -47,7 +47,7 @@ export function LaunchIntro({ ready }: { ready: boolean }) {
         ]);
       }
       if (!live) return;
-      await animate(overlay, { opacity: [1, 0] }, introFade);
+      await animate(overlay, { opacity: [1, 0] }, { duration: DURATION_MS.instant / 1000, ease: EASE_IN });
     };
 
     run().catch(() => {}).finally(finish);

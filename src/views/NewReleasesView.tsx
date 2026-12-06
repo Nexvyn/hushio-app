@@ -27,7 +27,7 @@ function ReleaseCard({ album }: { album: ChartAlbum }) {
       <button
         type="button"
         onClick={() => navigate({ name: "album", param: album.id })}
-        className={`min-w-0 rounded-[10px] text-left active:opacity-70 motion-safe:transition-opacity ${focusRing}`}
+        className={`min-w-0 rounded-[10px] text-left motion-safe:active:scale-[0.97] motion-safe:transition-transform motion-safe:duration-press ${focusRing}`}
       >
         <PhoneArt src={thumbArtwork(album.thumb, GRID_ART) || null} radius="rounded-[10px]" />
         <span className="mt-2 block min-w-0">

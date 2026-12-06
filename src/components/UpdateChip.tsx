@@ -28,7 +28,7 @@ export function UpdateChip() {
     <button
       type="button"
       onClick={onClick}
-      className="update-chip hit-area flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-3 text-meta font-bold text-on-accent motion-safe:transition-transform motion-safe:duration-quick [@media(hover:hover)]:motion-safe:hover:scale-[1.04] motion-safe:active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-base"
+      className="update-chip hit-area flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-3 text-meta font-bold text-on-accent motion-safe:transition-transform motion-safe:duration-quick motion-safe:active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-base"
     >
       {model.icon && <Icon icon={ICONS[model.icon]} />}
       {model.label}
