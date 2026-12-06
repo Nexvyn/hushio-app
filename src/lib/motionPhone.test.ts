@@ -38,12 +38,12 @@ describe("phone spring presets", () => {
     }
   });
 
-  it("uses the 120ms opacity fade as the reduced-motion variant of every preset", () => {
+  it("uses the 100ms opacity fade as the reduced-motion variant of every preset", () => {
     for (const spring of [phoneSnappy, phoneSmooth]) {
       expect(phoneTransition(true, spring)).toBe(fade);
       expect(phoneTransition(false, spring)).toBe(spring);
     }
-    expect(fade).toMatchObject({ duration: 0.12 });
+    expect(fade).toMatchObject({ duration: 0.1 });
   });
 
   it("gates a spring to an instant change under reduced motion", () => {
@@ -57,10 +57,10 @@ describe("phone spring presets", () => {
 });
 
 describe("press feedback", () => {
-  it("uses a 120ms press-in timing", () => {
-    expect(DURATION_MS.press).toBe(120);
-    expect(PHONE_MS.press).toBe(120);
-    expect(pressIn).toMatchObject({ duration: 0.12 });
+  it("uses a 100ms press-in timing", () => {
+    expect(DURATION_MS.press).toBe(100);
+    expect(PHONE_MS.press).toBe(100);
+    expect(pressIn).toMatchObject({ duration: 0.1 });
   });
 
   it("uses one press scale for every tappable phone control", () => {
@@ -80,6 +80,6 @@ describe("shared motion aliases", () => {
   it("keeps the cover like burst near 450 ms in total", () => {
     expect(PHONE_MS.likeHold + PHONE_MS.likeFade).toBeLessThanOrEqual(500);
     expect(PHONE_MS.likeHold + PHONE_MS.likeFade).toBeGreaterThanOrEqual(400);
-    expect(PHONE_MS.likeBeat).toBe(120);
+    expect(PHONE_MS.likeBeat).toBe(100);
   });
 });

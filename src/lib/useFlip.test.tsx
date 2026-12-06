@@ -83,7 +83,7 @@ describe("useFlip", () => {
     expect(removed?.getAttribute("inert")).not.toBeNull();
     expect(removed?.style.position).toBe("fixed");
     expect(callsFor("")).toEqual([
-      { key: "", frames: [{ opacity: 1 }, { opacity: 0 }], options: { duration: 150, easing: "cubic-bezier(0.4, 0, 1, 1)" } },
+      { key: "", frames: [{ opacity: 1 }, { opacity: 0 }], options: { duration: 175, easing: "cubic-bezier(0.4, 0, 1, 1)" } },
     ]);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(removed?.parentElement).toBeNull();

@@ -33,7 +33,7 @@ const PAGE_DIM_X = -8;
 const PAGE_DIM_OPACITY = 0.6;
 
 const pageIn: Transition = { duration: DURATION_MS.pageIn / 1000, ease: EASE_OUT };
-const pageOut: Transition = { duration: DURATION_MS.swap / 1000, ease: EASE_IN };
+const pageOut: Transition = { duration: DURATION_MS.standardOut / 1000, ease: EASE_IN };
 const tabFade: Transition = phoneTween(PHONE_MS.tab);
 const instantOut: Transition = { duration: DURATION_MS.instant / 1000, ease: EASE_IN };
 

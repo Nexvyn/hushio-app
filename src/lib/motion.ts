@@ -7,37 +7,38 @@ export const EASE_IN_OUT: [number, number, number, number] = [0.42, 0, 0.58, 1];
 export const DURATION_MS = {
   instant: 100,
   quick: 175,
-  fade: 120,
+  fade: 100,
   picker: 175,
   pickerOut: 120,
-  swap: 200,
-  reading: 150,
+  swap: 175,
+  reading: 175,
   settle: 400,
   eq: 420,
   sheen: 500,
   spin: 850,
-  intro: 160,
-  press: 120,
+  intro: 175,
+  press: 100,
   pageIn: 275,
-  reveal: 280,
-  hover: 200,
-  nowPlayingExit: 210,
+  standardOut: 190,
+  reveal: 275,
+  hover: 175,
+  nowPlayingExit: 190,
   roll: 400,
   rollOut: 280,
-  dialogIn: 225,
-  dialogOut: 160,
-  canvasFade: 300,
-  lyricFocus: 160,
-  lyricFocusReduced: 120,
-  lyricWordLift: 160,
+  dialogIn: 175,
+  dialogOut: 120,
+  canvasFade: 275,
+  lyricFocus: 175,
+  lyricFocusReduced: 100,
+  lyricWordLift: 175,
   lyricScroll: 275,
   queue: 400,
-  progress: 300,
-  toastOut: 160,
-  introAppend: 180,
+  progress: 275,
+  toastOut: 120,
+  introAppend: 175,
   countUp: 400,
   flight: 400,
-  swipeArrow: 340,
+  swipeArrow: 275,
 } as const;
 
 export type DurationName = keyof typeof DURATION_MS;
@@ -52,9 +53,9 @@ export const SPRING_CONTROL: Transition = { type: "spring", stiffness: 440, damp
 export const STRETCH_MAX_SCALE = 0.08;
 export const STRETCH_DISTANCE_PX = 600;
 export const STRETCH_LOCK_PX = 8;
-export const MS_PRESS_OUT = 160;
-export const MS_FADE = 120;
-export const MS_IMAGE = 140;
+export const MS_PRESS_OUT = 120;
+export const MS_FADE = 100;
+export const MS_IMAGE = 175;
 
 export const INTRO_READY_CAP_MS = 6000;
 export const INTRO_POLL_MS = 50;
@@ -67,8 +68,8 @@ export function motionVars(reduced: boolean): Record<string, string> {
   return vars;
 }
 
-export const glide: Transition = { type: "spring", stiffness: 341.5, damping: 30.3, mass: 1 };
-export const settle: Transition = { type: "spring", stiffness: 438.7, damping: 36.0, mass: 1 };
+export const glide: Transition = SPRING_GESTURE;
+export const settle: Transition = SPRING_CONTROL;
 
 export const quick: Transition = { duration: DURATION_MS.quick / 1000, ease: EASE_OUT };
 export const fade: Transition = { duration: DURATION_MS.fade / 1000, ease: EASE_OUT };
@@ -102,19 +103,19 @@ export function reducedMotion(): boolean {
 
 
 export const phoneSnappy: Transition = SPRING_CONTROL;
-export const phoneSmooth: Transition = { type: "spring", stiffness: 300, damping: 35, mass: 1 };
+export const phoneSmooth: Transition = SPRING_GESTURE;
 export const phoneShared: Transition = SPRING_GESTURE;
 export const nowPlayingEnter = phoneShared;
 
 export const PHONE_MS = {
-  scrim: 160,
-  tab: 150,
-  navFade: 120,
+  scrim: 175,
+  tab: 175,
+  navFade: 100,
   artOut: 120,
-  press: 120,
-  likeHold: 290,
-  likeFade: 160,
-  likeBeat: 120,
+  press: 100,
+  likeHold: 275,
+  likeFade: 175,
+  likeBeat: 100,
 } as const;
 
 export function phoneTween(ms: number): Transition {
@@ -125,13 +126,13 @@ export function phoneTransition(reduced: boolean, spring: Transition): Transitio
   return reduced ? fade : spring;
 }
 
-export const toastStack: Transition = { type: "spring", stiffness: 320, damping: 36, mass: 1 };
+export const toastStack: Transition = SPRING_GESTURE;
 export const toastOut: Transition = { duration: DURATION_MS.toastOut / 1000, ease: EASE_IN };
 export const progressFill: Transition = { duration: DURATION_MS.progress / 1000, ease: EASE_OUT };
 
-export const artPauseSpring: Transition = { type: "spring", stiffness: 300, damping: 33, mass: 1 };
-export const scrubSpring: Transition = { type: "spring", stiffness: 400, damping: 36, mass: 1 };
-export const coverSnapSpring: Transition = { type: "spring", stiffness: 400, damping: 40, mass: 1 };
+export const artPauseSpring: Transition = SPRING_GESTURE;
+export const scrubSpring: Transition = SPRING_SHEET;
+export const coverSnapSpring: Transition = SPRING_SHEET;
 export const QUEUE_EASE: [number, number, number, number] = EASE_IN_OUT;
 export const pressIn: Transition = { duration: PHONE_MS.press / 1000, ease: EASE_OUT };
 
