@@ -3,7 +3,7 @@ import { useLibrary } from "../stores/library";
 import { useSettings } from "../stores/settings";
 import { useUI } from "../stores/ui";
 
-const { registerStreamUrl, streamProxyPort, resolveStream, pathExists, localLibraryTrackPath, playbackDiagnostic } =
+const { registerStreamUrl, streamProxyPort, resolveStream, pathExists, localLibraryTrackPath, playbackDiagnostic, trackAnalysis } =
   vi.hoisted(() => ({
   registerStreamUrl: vi.fn(),
   streamProxyPort: vi.fn(),
@@ -11,6 +11,7 @@ const { registerStreamUrl, streamProxyPort, resolveStream, pathExists, localLibr
   pathExists: vi.fn(),
   localLibraryTrackPath: vi.fn(),
   playbackDiagnostic: vi.fn(),
+  trackAnalysis: vi.fn(),
 }));
 
 vi.mock("./bridge", () => ({
@@ -18,6 +19,7 @@ vi.mock("./bridge", () => ({
   streamProxyPort,
   pathExists,
   localLibraryTrackPath,
+  trackAnalysis,
   localPlaybackSource: async (id: string) => {
     const path: string = await localLibraryTrackPath(id);
     return { url: `asset://${path}`, mime: "audio/mpeg" };
@@ -198,6 +200,34 @@ describe("playStream", () => {
     await vi.waitFor(() =>
       expect(registerStreamUrl).toHaveBeenCalledWith(`${TEST_SONG_ID}#analysis`, "https://r1.googlevideo.com/aac"),
     );
+    useSettings.setState({ skipSilence: false });
+  });
+
+  it("re-analyses the playing track once when its AAC stream arrives after the Opus pass failed", async () => {
+    useSettings.setState({ skipSilence: true });
+    let resolveAac: (value: { url: string; mime: string; lufs: null }) => void = () => {};
+    resolveStream.mockImplementation(async (_id: string, _refresh: boolean, _kbps?: number, mp4Only?: boolean) =>
+      mp4Only
+        ? new Promise((resolve) => {
+            resolveAac = resolve;
+          })
+        : { url: "https://r1.googlevideo.com/opus", mime: 'audio/webm; codecs="opus"', lufs: null },
+    );
+    trackAnalysis.mockRejectedValue(new Error("Opus has no usable silence data"));
+
+    await playStream("race-song", "Race");
+    setMediaTimes(200);
+    activeDeck().dispatchEvent(new Event("durationchange"));
+    await vi.waitFor(() => expect(trackAnalysis).toHaveBeenCalledTimes(1));
+    expect(trackAnalysis).toHaveBeenLastCalledWith("http://127.0.0.1:4321/?id=race-song");
+
+    resolveAac({ url: "https://r1.googlevideo.com/aac", mime: "audio/mp4", lufs: null });
+    await vi.waitFor(() => expect(trackAnalysis).toHaveBeenCalledTimes(2));
+    expect(trackAnalysis).toHaveBeenLastCalledWith("http://127.0.0.1:4321/?id=race-song%23analysis");
+
+    activeDeck().dispatchEvent(new Event("durationchange"));
+    await settle();
+    expect(trackAnalysis).toHaveBeenCalledTimes(2);
     useSettings.setState({ skipSilence: false });
   });
 

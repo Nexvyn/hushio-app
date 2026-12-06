@@ -135,6 +135,9 @@ let eqPeakDb = 0;
 const deckIds: (string | undefined)[] = [undefined, undefined];
 const deckSources: (string | undefined)[] = [undefined, undefined];
 const analysisStreams = new Map<string, string>();
+const analysisPasses = new Map<string, number>();
+const fallbackAnalysed = new Set<string>();
+const MAX_ANALYSIS_PASSES = 2;
 const deckStreams: (StreamInfo | undefined)[] = [undefined, undefined];
 const deckDetails: (StreamDetails | undefined)[] = [undefined, undefined];
 const leveling = new Leveling(() => useSettings.getState().loudnessLevel);
@@ -500,7 +503,9 @@ async function streamSource(id: string, refresh: boolean): Promise<Source> {
   void analysisStreamFor(id, stream, port)
     .catch(() => null)
     .then((analysis) => {
-      if (analysis) analysisStreams.set(id, analysis);
+      if (!analysis) return;
+      analysisStreams.set(id, analysis);
+      if (deckIds[mainIndex] === id && fallbackAnalysed.has(id) && !analysing.has(id)) void analyseDeck(mainIndex);
     });
   return {
     src: url,
@@ -1026,13 +1031,18 @@ function abortBlend(): void {
 
 async function analyseDeck(index: number): Promise<void> {
   const id = deckIds[index];
-  const source = (id === undefined ? undefined : analysisStreams.get(id)) ?? deckSources[index];
+  const aac = id === undefined ? undefined : analysisStreams.get(id);
+  const source = aac ?? deckSources[index];
   const deck = decks[index];
   if (id === undefined || source === undefined || analyses.has(id) || analysing.has(id)) return;
+  if ((analysisPasses.get(id) ?? 0) >= MAX_ANALYSIS_PASSES) return;
   if (!analysable(deck.duration)) return;
   const { skipSilence, smartFade, loudnessLevel } = useSettings.getState();
   const needsLufs = loudnessLevel !== "off" && !leveling.known(id);
   if (!skipSilence && !smartFade && !needsLufs) return;
+  analysisPasses.set(id, (analysisPasses.get(id) ?? 0) + 1);
+  if (aac === undefined) fallbackAnalysed.add(id);
+  else fallbackAnalysed.delete(id);
   analysing.add(id);
   try {
     const result = await trackAnalysis(source);
