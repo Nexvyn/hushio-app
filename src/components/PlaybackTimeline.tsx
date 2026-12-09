@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { fmtTime } from "../lib/format";
+import type { AbLoop } from "../lib/abLoop";
 
-export function PlaybackTimeline({ position, duration, onSeek, onArt = false, trackId }: { position: number; duration: number; onSeek: (seconds: number) => void; onArt?: boolean; trackId?: string }) {
+export function PlaybackTimeline({ position, duration, onSeek, onArt = false, trackId, loop = { start: null, end: null } }: { position: number; duration: number; onSeek: (seconds: number) => void; onArt?: boolean; trackId?: string; loop?: AbLoop }) {
   const [scrub, setScrub] = useState<number | null>(null);
   const interaction = useRef<"pointer" | "keyboard" | null>(null);
   const max = Number.isFinite(duration) && duration > 0 ? duration : 0;
@@ -24,6 +25,13 @@ export function PlaybackTimeline({ position, duration, onSeek, onArt = false, tr
           if (interaction.current) setScrub(next); else onSeek(Math.min(max, Math.max(0, next)));
         }} onPointerUp={commit} onPointerCancel={() => { interaction.current = null; setScrub(null); }} onKeyDown={onKeyDown} onKeyUp={commit} onBlur={commit} />
       <span className="playback-track-bar" aria-hidden="true">
+        {loop.start !== null && loop.end !== null && max > 0 && (
+          <>
+            <span className="absolute inset-y-0 bg-accent/30" style={{ left: `${loop.start / max * 100}%`, width: `${(loop.end - loop.start) / max * 100}%` }} />
+            <span className="absolute inset-y-[-3px] w-px bg-accent" style={{ left: `${loop.start / max * 100}%` }} />
+            <span className="absolute inset-y-[-3px] w-px bg-accent" style={{ left: `${loop.end / max * 100}%` }} />
+          </>
+        )}
         <span className="playback-track-fill" style={{ "--progress": `${max ? value / max * 100 : 0}%` } as CSSProperties} />
       </span>
     </div>

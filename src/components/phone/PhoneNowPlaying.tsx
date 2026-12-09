@@ -24,6 +24,7 @@ import { castDevices, type CastDevice } from "../../lib/bridge";
 import { isCasting, stopCastingFromApp } from "../../lib/castState";
 import { cancelDownload, isDownloadable, revealDownload, startDownload } from "../../lib/downloads";
 import { fmtTime } from "../../lib/format";
+import { loopButtonLabel, useAbLoop } from "../../lib/abLoop";
 import { AMBIENT_FALLBACK } from "../../lib/artworkPalette";
 import { shownDuration } from "../../lib/trackLength";
 import { viewportHeight, viewportWidth } from "../../lib/viewport";
@@ -306,6 +307,9 @@ function SeekBar({ current, slim = false }: { current: Track | null; slim?: bool
   const position = usePlayer((state) => state.position);
   const duration = usePlayer((state) => state.duration);
   const seek = usePlayer((state) => state.seek);
+  const loopStart = useAbLoop((state) => state.start);
+  const loopEnd = useAbLoop((state) => state.end);
+  const loop = useMemo(() => ({ start: loopStart, end: loopEnd }), [loopStart, loopEnd]);
   const onArt = useContext(OnArtContext);
   const reduced = reducedMotion();
   const track = useRef<HTMLDivElement>(null);
@@ -468,6 +472,7 @@ function NowPlayingSheet() {
   const index = usePlayer((state) => state.index);
   const playing = usePlayer((state) => state.playing);
   const buffering = usePlayer((state) => state.buffering);
+  const position = usePlayer((state) => state.position);
   const shuffle = usePlayer((state) => state.shuffle);
   const repeat = usePlayer((state) => state.repeat);
   const toggle = usePlayer((state) => state.toggle);
@@ -756,6 +761,17 @@ function NowPlayingSheet() {
   const titleTone = onArt ? "text-art" : "text-ink-1";
   const artistTone = onArt ? "text-art/[0.72]" : "text-ink-2";
   const titleBarTone = onArt ? "text-art/[0.72]" : "text-ink-2";
+  const loopStart = useAbLoop((state) => state.start);
+  const loopEnd = useAbLoop((state) => state.end);
+  const loop = useMemo(() => ({ start: loopStart, end: loopEnd }), [loopStart, loopEnd]);
+  const setStart = useAbLoop((state) => state.setStart);
+  const setEnd = useAbLoop((state) => state.setEnd);
+  const clearLoop = useAbLoop((state) => state.clear);
+  const cycleLoop = () => {
+    if (loop.start === null) setStart(position);
+    else if (loop.end === null) setEnd(position);
+    else clearLoop();
+  };
   const likeTone = onArt ? (liked ? "!text-art" : "!text-art/[0.72]") : "";
   const playTone = onArt ? "bg-art text-base" : "bg-primary text-on-primary";
   const sourceName = nowPlayingSourceName(playingFrom, track?.album ?? undefined, (id) => playlists.find((item) => item.id === id)?.name);
@@ -802,7 +818,7 @@ function NowPlayingSheet() {
                   active
                   disabled={empty}
                   onClick={(event) => {
-                    if (track) openMenu(event, trackMenuItems(songOf(track)));
+                    if (track) openMenu(event, [...trackMenuItems(songOf(track)), { label: loopButtonLabel(loop), icon: RepeatOnce, checked: loop.start !== null, onSelect: cycleLoop }]);
                   }}
                 />
               </motion.header>
@@ -948,7 +964,8 @@ function NowPlayingSheet() {
                 />
               </div>
 
-              <div className={`mt-4 flex items-center justify-between pb-2 ${ROW}`}>
+              <div className={`relative mt-4 flex items-center justify-between pb-2 ${ROW}`}>
+                {loop.start !== null && loop.end !== null && <span className="absolute left-1/2 mt-12 flex -translate-x-1/2 items-center gap-1 text-meta tabular-nums text-ink-2"><span>{t("loop.range", { from: fmtTime(loop.start), to: fmtTime(loop.end) })}</span><button type="button" aria-label={t("loop.clear")} title={t("loop.clear")} onClick={clearLoop} className={`grid h-7 w-7 place-items-center rounded-full ${FOCUS}`}><PhoneIcon icon={X} size={16} /></button></span>}
                 <Control label="Cast" icon={Screencast} size={48} strong disabled={empty} onClick={() => setCastSheetOpen(true)} />
                 <LyricsHint visible={hintVisible} onOpen={() => openPanelKind("lyrics")} />
                 {musicVideo && <VideoHint active={showMusicVideo} onToggle={() => setShowMusicVideo((value) => !value)} />}

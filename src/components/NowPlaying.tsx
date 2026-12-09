@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { normalizeCredit } from "../lib/credits";
 import { CaretDown, X, Screencast, Heart, MusicNote, MagnifyingGlass, SpeakerHigh, SpeakerLow, SpeakerX } from "@phosphor-icons/react";
 import { Icon } from "./Icon";
@@ -40,6 +40,9 @@ import { currentNetworkType, subscribeNetworkType } from "../lib/networkType";
 import { useMusicVideo } from "../lib/musicVideo";
 import { MusicVideo } from "./MusicVideo";
 import { t } from "../lib/i18n";
+import { fmtTime } from "../lib/format";
+import { loopButtonLabel, useAbLoop } from "../lib/abLoop";
+import { RepeatOnce } from "@phosphor-icons/react";
 
 const IDLE_MS = 3000;
 const ESC_HINT_MS = 3000;
@@ -277,6 +280,12 @@ function NowPlayingView({ exiting, hintVisible }: { exiting: boolean; hintVisibl
   const position = usePlayer((state) => state.position);
   const seek = usePlayer((state) => state.seek);
   const playing = usePlayer((state) => state.playing);
+  const loopStart = useAbLoop((state) => state.start);
+  const loopEnd = useAbLoop((state) => state.end);
+  const loop = useMemo(() => ({ start: loopStart, end: loopEnd }), [loopStart, loopEnd]);
+  const setStart = useAbLoop((state) => state.setStart);
+  const setEnd = useAbLoop((state) => state.setEnd);
+  const clearLoop = useAbLoop((state) => state.clear);
   const buffering = usePlayer((state) => state.buffering);
   const lyricsCenter = useUI((state) => state.lyricsCenter);
   const toggleNowPlaying = useUI((state) => state.toggleNowPlaying);
@@ -302,6 +311,23 @@ function NowPlayingView({ exiting, hintVisible }: { exiting: boolean; hintVisibl
   const synced = lyrics?.synced ?? null;
   const hasLyrics = Boolean(synced?.length || lyrics?.plain?.trim());
   useLyricsTimingKeys(trackId, !lyricsCenter);
+  const cycleLoop = () => {
+    if (loop.start === null) setStart(position);
+    else if (loop.end === null) setEnd(position);
+    else clearLoop();
+  };
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+      if (!event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.code === "BracketLeft") { event.preventDefault(); setStart(usePlayer.getState().position); }
+      else if (event.code === "BracketRight") { event.preventDefault(); setEnd(usePlayer.getState().position); }
+      else if (event.code === "Backslash") { event.preventDefault(); clearLoop(); }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [clearLoop, setEnd, setStart]);
   const idle = useIdleChrome(playing && !menuOpen && !exiting);
   useEffect(() => {
     const previous = document.activeElement;
@@ -432,7 +458,16 @@ function NowPlayingView({ exiting, hintVisible }: { exiting: boolean; hintVisibl
                     <p role="status" className="mt-1 min-h-4 text-meta text-art/[0.6]">{buffering ? "Buffering audio…" : ""}</p>
                   </div>
                   <div className={`mt-5 w-full ${chrome} ${chromeMotion}`}>
-                    <PlaybackTimeline trackId={track.id} position={position} duration={duration} onSeek={seek} onArt />
+                    <PlaybackTimeline trackId={track.id} position={position} duration={duration} onSeek={seek} onArt loop={loop} />
+                  </div>
+                  <div className="mt-2 flex items-center justify-center gap-2 text-meta text-art/[0.72]">
+                    <TransportButton label={loopButtonLabel(loop)} hint="[ / ] / \\" icon={RepeatOnce} active={loop.start !== null} pressed={loop.start !== null} onArt onClick={cycleLoop} />
+                    {loop.start !== null && loop.end !== null && (
+                      <span className="flex items-center gap-1.5 tabular-nums">
+                        <span>{t("loop.range", { from: fmtTime(loop.start), to: fmtTime(loop.end) })}</span>
+                        <button type="button" aria-label={t("loop.clear")} title={t("loop.clear")} onClick={clearLoop} className="grid h-7 w-7 place-items-center rounded-full text-art/[0.72] hover:bg-art/[0.12] hover:text-art focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"><Icon icon={X} /></button>
+                      </span>
+                    )}
                   </div>
                   <div role="group" aria-label="Transport" className={`mt-4 flex w-full items-center justify-between ${chrome} ${chromeMotion}`}>
                     <div className="-ml-[10px] flex shrink-0 items-center">
