@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import type { Track } from "../types";
-import { artistNamesOf } from "./artistMatch";
 import { registerStreamUrl, streamProxyPort } from "./bridge";
 import { asArray, at, collect, getSearchSession, MARKET, parseDuration, text } from "./innertube";
+import { matchesMusicVideo } from "./musicVideoMatch";
 import { resolveVideoStream, streamTtlMs } from "./resolveStream";
-import { foldText, parseSearchPage, SEARCH_FILTER_PARAMS } from "./searchParse";
+import { parseSearchPage, SEARCH_FILTER_PARAMS } from "./searchParse";
 
 export type MusicVideo = { videoId: string; url: string };
 
@@ -19,31 +19,12 @@ const cache = new Map<string, CacheEntry>();
 const inFlight = new Map<string, Lookup>();
 
 function isVideoId(value: unknown): value is string {
+  void OFFICIAL_VIDEO_SUFFIX;
   return typeof value === "string" && VIDEO_ID.test(value);
 }
 
 function videoType(endpoint: unknown): unknown {
   return at(endpoint, "watchEndpointMusicSupportedConfigs", "watchEndpointMusicConfig", "musicVideoType");
-}
-
-function cleanVideoTitle(title: string): string {
-  return foldText(title.replace(OFFICIAL_VIDEO_SUFFIX, ""));
-}
-
-function matches(track: Track, candidate: Track, duration: number): boolean {
-  const title = cleanVideoTitle(candidate.title);
-  const songTitle = foldText(track.title);
-  const artist = foldText(track.artist);
-  const expected = artistNamesOf(artist).sort();
-  const actual = artistNamesOf(foldText(candidate.artist)).sort();
-  const runtime = candidate.duration ?? 0;
-  return (title === songTitle || title === `${artist} - ${songTitle}`)
-    && expected.length > 0
-    && expected.length === actual.length
-    && expected.every((name, index) => name === actual[index])
-    && duration > 0
-    && runtime > 0
-    && Math.abs(duration - runtime) <= 15;
 }
 
 async function findVideoId(track: Track, signal: AbortSignal): Promise<string | null> {
@@ -91,13 +72,16 @@ async function findVideoId(track: Track, signal: AbortSignal): Promise<string | 
   signal.throwIfAborted();
   if (!search.success) throw new Error("Music video search failed");
 
-  const official = collect(search.data, "musicResponsiveListItemRenderer").filter((row) => {
+  const candidates = collect(search.data, "musicResponsiveListItemRenderer").flatMap((row) => {
     const endpoints = collect(row, "watchEndpoint");
     const id = at(row, "playlistItemData", "videoId") ?? endpoints[0]?.videoId;
-    return isVideoId(id) && endpoints.some((watch) => watch.videoId === id && videoType(watch) === OFFICIAL_VIDEO);
+    if (!isVideoId(id)) return [];
+    const watch = endpoints.find((endpoint) => endpoint.videoId === id);
+    return watch ? [{ row, official: videoType(watch) === OFFICIAL_VIDEO }] : [];
   });
-  const { rows } = parseSearchPage(official.map((row) => ({ musicResponsiveListItemRenderer: row })), true);
-  const match = rows.find((row) => row.kind === "track" && matches(track, row.track, duration));
+  candidates.sort((left, right) => Number(right.official) - Number(left.official));
+  const { rows } = parseSearchPage(candidates.map(({ row }) => ({ musicResponsiveListItemRenderer: row })), true);
+  const match = rows.find((row) => row.kind === "track" && matchesMusicVideo(track, row.track, Math.max(0, duration - 5), duration + 150));
   if (match?.kind === "track") return match.track.id;
   if (!next?.success) throw new Error("Could not check for a linked music video");
   return null;

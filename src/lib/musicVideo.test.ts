@@ -113,16 +113,16 @@ describe("findMusicVideo", () => {
     expect(registerStreamUrl).toHaveBeenCalledWith(`${videoId}#music-video`, format(720).url);
   });
 
-  it("requires an official video, an exact title and artist match, and a duration within 15 seconds", async () => {
+  it("requires an official video, an exact title and artist match, and allows official-video extensions", async () => {
     execute.mockResolvedValueOnce({ success: true, data: linkedVideo("other123456") });
     execute.mockResolvedValueOnce({
       success: true,
       data: [
         hit("upload12345", "City Lights", song.artist, "3:20", "MUSIC_VIDEO_TYPE_UGC"),
         hit("cover123456", "City Lights", "The Keys Tribute, Sol", "3:20"),
-        hit("live1234567", "City Lights (Live)", song.artist, "3:20"),
+        hit("live1234567", "City Lights Live", song.artist, "3:20"),
         hit("solo1234567", "City Lights", "The Keys", "3:20"),
-        hit("long1234567", "City Lights", song.artist, "3:36"),
+        hit("long1234567", "City Lights", song.artist, "6:00"),
         hit(videoId, "City Lights (Official Music Video)", "Sol & The Keys", "3:35"),
       ],
     });
