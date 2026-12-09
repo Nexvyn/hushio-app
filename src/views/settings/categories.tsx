@@ -783,6 +783,25 @@ function displayCategory(context: BuildContext): SettingsCategory {
             ),
           },
           {
+            id: "accent",
+            icon: PaintBrush,
+            title: t("settings.row.accent"),
+            note: t("settings.note.accent"),
+            stacked: true,
+            control: (
+              <div className="flex flex-wrap items-center gap-3">
+                <RadioGroup
+                  label={t("settings.row.accent")}
+                  options={[{ value: "default", label: t("settings.choice.default") }, { value: "system", label: t("settings.choice.followSystem") }]}
+                  chips
+                  value={s.accent === "system" ? "system" : "default"}
+                  onChange={(value) => s.setValue("accent", value)}
+                />
+                <input aria-label={t("settings.action.customColour")} type="color" value={s.accent.startsWith("#") ? s.accent : "#3a5bd9"} onChange={(event) => s.setValue("accent", event.target.value as `#${string}`)} />
+              </div>
+            ),
+          },
+          {
             id: "app-font",
             icon: TextT,
             title: t("settings.row.appFont"),

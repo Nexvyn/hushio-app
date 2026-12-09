@@ -5,7 +5,7 @@ import { isMatchLanguage, type MatchLanguage } from "../lib/importLanguage";
 import { type EqPreset, flatGains, normalizeEqGains, normalizeEqPresets } from "../lib/eq";
 import { desktopAppearance } from "../lib/desktopAppearance";
 import { DEFAULT_FONT, isAppFont, type AppFontId } from "../lib/fonts";
-import { applyTheme, type ThemeMode } from "../lib/theme";
+import { applyAccent, applyTheme, type ThemeMode } from "../lib/theme";
 import { parseAddonSources } from "../lib/addons/registry";
 import type { AddonSource } from "../lib/addons/types";
 import type { LanguageSetting } from "../lib/i18n";
@@ -194,10 +194,11 @@ export function clampPlaybackSpeed(value: number) {
 }
 
 export function applyAppearance(
-  settings: Pick<SettingsValues, "theme" | "reduceAnimation" | "reduceDynamicBlur">,
+  settings: Pick<SettingsValues, "theme" | "reduceAnimation" | "reduceDynamicBlur"> & Partial<Pick<SettingsValues, "accent">>,
 ) {
   const desktop = desktopAppearance();
   applyTheme(settings.theme, desktop.colorScheme);
+  applyAccent(settings.accent ?? "default");
 }
 
 function isThemeMode(value: unknown): value is ThemeMode {

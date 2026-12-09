@@ -390,6 +390,13 @@ function SeekBar({ current, slim = false }: { current: Track | null; slim?: bool
           transition={gate(reduced, scrubSpring)}
           className={`relative w-full rounded-full ${trackTone}`}
         >
+          {loop.start !== null && loop.end !== null && max > 0 && (
+            <>
+              <span aria-hidden="true" className="absolute inset-y-0 bg-accent/30" style={{ left: `${loop.start / max * 100}%`, width: `${(loop.end - loop.start) / max * 100}%` }} />
+              <span aria-hidden="true" className="absolute inset-y-[-4px] w-px bg-accent" style={{ left: `${loop.start / max * 100}%` }} />
+              <span aria-hidden="true" className="absolute inset-y-[-4px] w-px bg-accent" style={{ left: `${loop.end / max * 100}%` }} />
+            </>
+          )}
           <div
             className={`absolute inset-0 origin-left rounded-full ${fillTone} ${scrub === null && !reduced ? "transition-transform duration-reading ease-linear" : ""}`}
             style={{ transform: `scaleX(${shown})` }}

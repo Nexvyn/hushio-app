@@ -187,6 +187,8 @@ export const en = {
   "settings.category.scrobbling": "Scrobbling",
   "settings.choice.any": "Any",
   "settings.choice.dark": "Dark",
+  "settings.choice.default": "Default",
+  "settings.choice.followSystem": "Follow system",
   "settings.choice.high": "High",
   "settings.choice.large": "Large",
   "settings.choice.light": "Light",
