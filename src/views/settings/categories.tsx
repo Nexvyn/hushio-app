@@ -875,6 +875,25 @@ function displayCategory(context: BuildContext): SettingsCategory {
         ],
       },
       {
+        title: t("settings.group.content"),
+        rows: [
+          {
+            id: "hide-explicit",
+            icon: Warning,
+            title: t("settings.row.hideExplicit"),
+            note: t("settings.note.hideExplicit"),
+            toggle: flag(s, "hideExplicit"),
+          },
+          {
+            id: "restricted-mode",
+            icon: ShieldCheck,
+            title: t("settings.row.restrictedMode"),
+            note: t("settings.note.restrictedMode"),
+            toggle: flag(s, "restrictedMode"),
+          },
+        ],
+      },
+      {
         title: t("settings.group.home"),
         rows: [
           {

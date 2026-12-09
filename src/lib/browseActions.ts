@@ -8,9 +8,11 @@ import { useNavigation } from "../stores/navigation";
 import { useLibrary } from "../stores/library";
 import { usePlayer } from "../stores/player";
 import { type MenuItem, useUI } from "../stores/ui";
+import { filterExplicit } from "./explicitFilter";
+import { useSettings } from "../stores/settings";
 
 export function queueAll(tracks: SearchSong[], message: string): void {
-  usePlayer.getState().addToQueue(tracks);
+  usePlayer.getState().addToQueue(filterExplicit(tracks, useSettings.getState().hideExplicit));
   useUI.getState().toast(message);
 }
 
@@ -61,17 +63,17 @@ export function browseMenuItems(item: BrowseItem): MenuItem[] {
     {
       label: "Play",
       icon: Play,
-      onSelect: () => withTracks((tracks) => usePlayer.getState().playQueue(tracks, 0, item.browseId)),
+      onSelect: () => withTracks((tracks) => usePlayer.getState().playQueue(filterExplicit(tracks, useSettings.getState().hideExplicit), 0, item.browseId)),
     },
     {
       label: "Play next",
       icon: ListDashes,
-      onSelect: () => withTracks((tracks) => usePlayer.getState().addToQueue(tracks, true)),
+      onSelect: () => withTracks((tracks) => usePlayer.getState().addToQueue(filterExplicit(tracks, useSettings.getState().hideExplicit), true)),
     },
     {
       label: "Add to queue",
       icon: ListPlus,
-      onSelect: () => withTracks((tracks) => usePlayer.getState().addToQueue(tracks)),
+      onSelect: () => withTracks((tracks) => usePlayer.getState().addToQueue(filterExplicit(tracks, useSettings.getState().hideExplicit))),
     },
     {
       label: "Download all",

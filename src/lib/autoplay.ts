@@ -2,6 +2,8 @@ import { homeTracks } from "./home";
 import { getRadio, type RadioItem, type RadioSeed } from "./innertube";
 import { randomSeed, seededShuffle } from "./queue";
 import type { Track } from "../types";
+import { allowExplicit } from "./explicitFilter";
+import { useSettings } from "../stores/settings";
 
 export const MAX_TAIL = 25;
 export const LOW_WATER = 5;
@@ -68,6 +70,7 @@ export function pickSuggestions(candidates: readonly RadioItem[], options: PickO
       candidate.id !== "" &&
       !options.excludeIds.has(candidate.id) &&
       candidate.videoType !== "episode" &&
+      allowExplicit(candidate, useSettings.getState().hideExplicit) &&
       !outsideSongLength(candidate.duration),
   );
   const songs = eligible.filter((candidate) => candidate.videoType !== "video" && candidate.videoType !== "upload");

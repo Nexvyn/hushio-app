@@ -8,6 +8,8 @@ import {
   type SearchPage,
   type SuggestionRow,
 } from "./searchParse";
+import { useSettings } from "../stores/settings";
+import { allowExplicit } from "./explicitFilter";
 
 const CACHE_TTL_MS = 60_000;
 const CACHE_MAX = 40;
@@ -42,6 +44,11 @@ export function createTtlCache<V>(ttlMs: number, max: number, now: () => number 
 const pageCache = createTtlCache<SearchPage>(CACHE_TTL_MS, CACHE_MAX);
 const suggestionCache = createTtlCache<SuggestionRow[]>(CACHE_TTL_MS, CACHE_MAX);
 
+function filterSearchPage(page: SearchPage): SearchPage {
+  if (!useSettings.getState().hideExplicit) return page;
+  return { ...page, rows: page.rows.filter((row) => row.kind === "browse" || allowExplicit(row.kind === "track" ? row.track : row.song, true)) };
+}
+
 function cacheKey(filter: SearchFilter, query: string): string {
   return `${filter}:${query.trim().toLowerCase()}`;
 }
@@ -54,7 +61,7 @@ export async function searchPage(query: string, filter: SearchFilter): Promise<S
   const response = await withRetry(() =>
     innertube.actions.execute("/search", { query: q, ...(params ? { params } : {}), client: "YTMUSIC" }),
   );
-  return parseSearchPage(response.data, filter === "all" ? "all" : filter === "videos");
+  return filterSearchPage(parseSearchPage(response.data, filter === "all" ? "all" : filter === "videos"));
 }
 
 export async function searchMore(token: string, filter: SearchFilter): Promise<SearchPage> {
@@ -62,7 +69,7 @@ export async function searchMore(token: string, filter: SearchFilter): Promise<S
   const response = await withRetry(() =>
     innertube.actions.execute("/search", { continuation: token, client: "YTMUSIC" }),
   );
-  return parseSearchPage(response.data, filter === "all" ? "all" : filter === "videos");
+  return filterSearchPage(parseSearchPage(response.data, filter === "all" ? "all" : filter === "videos"));
 }
 
 export function peekSearchPage(query: string, filter: SearchFilter): SearchPage | undefined {

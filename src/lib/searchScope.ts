@@ -4,6 +4,8 @@ import { enabledAddons } from "./addons/registry";
 import type { AddonSource, AddonTrack } from "./addons/types";
 import { scopeTracks, toTrack } from "./localLibrary";
 import type { SearchSong } from "./searchParse";
+import { filterExplicit } from "./explicitFilter";
+import { useSettings } from "../stores/settings";
 
 export type SearchScope = "online" | "device" | "addons";
 
@@ -22,9 +24,9 @@ function songOf(base: { id: string; title: string; artist: string; thumb: string
 }
 
 export function deviceSongs(tracks: LocalTrack[], query: string): SearchSong[] {
-  return scopeTracks(tracks, [], { kind: "all" }, query).map((track) =>
+  return filterExplicit(scopeTracks(tracks, [], { kind: "all" }, query).map((track) =>
     songOf(toTrack(track), track.album || null, track.duration),
-  );
+  ), useSettings.getState().hideExplicit);
 }
 
 function addonSongOf(source: AddonSource, track: AddonTrack): SearchSong {
@@ -53,5 +55,5 @@ export async function searchAddons(sources: readonly AddonSource[], query: strin
       songs.push(song);
     }
   }
-  return songs;
+  return filterExplicit(songs, useSettings.getState().hideExplicit);
 }
