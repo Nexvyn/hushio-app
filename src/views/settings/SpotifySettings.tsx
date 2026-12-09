@@ -13,14 +13,7 @@ const FIELD = "border border-separator bg-raised text-ink-1 focus-visible:outlin
 function SpotifyMark() {
   return (
     <span className="grid size-10 shrink-0 place-items-center rounded-full bg-raised text-ink-1" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width={22} height={22}>
-        <circle cx="12" cy="12" r="12" fill="currentColor" />
-        <g fill="none" stroke="rgb(var(--raised))" strokeWidth="1.9" strokeLinecap="round">
-          <path d="M6.2 9.2c3.6-1.1 8.2-.9 11.6 1.2" />
-          <path d="M7 12.6c3-.9 6.8-.7 9.6 1" />
-          <path d="M7.8 15.8c2.5-.7 5.4-.5 7.6.8" />
-        </g>
-      </svg>
+      <img src="/brand/spotify.svg" alt="" width={22} height={22} className="dark:invert" />
     </span>
   );
 }

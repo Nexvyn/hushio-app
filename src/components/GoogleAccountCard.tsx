@@ -22,13 +22,7 @@ const CARD = "rounded-[12px] [corner-shape:squircle] bg-wash p-5";
 
 export function GoogleMark() {
   return (
-    <svg viewBox="0 0 24 24" width={22} height={22} aria-hidden="true">
-      <circle cx="12" cy="12" r="8.5" fill="none" stroke="#EA4335" strokeWidth="3.4" strokeDasharray="9.64 53.41" transform="rotate(200 12 12)" />
-      <circle cx="12" cy="12" r="8.5" fill="none" stroke="#FBBC05" strokeWidth="3.4" strokeDasharray="9.64 53.41" transform="rotate(135 12 12)" />
-      <circle cx="12" cy="12" r="8.5" fill="none" stroke="#34A853" strokeWidth="3.4" strokeDasharray="13.35 53.41" transform="rotate(45 12 12)" />
-      <circle cx="12" cy="12" r="8.5" fill="none" stroke="#4285F4" strokeWidth="3.4" strokeDasharray="11.87 53.41" transform="rotate(280 12 12)" />
-      <path d="M12 12h8.7" stroke="#4285F4" strokeWidth="3.4" />
-    </svg>
+    <img src="/brand/google.svg" alt="" width={22} height={22} />
   );
 }
 
