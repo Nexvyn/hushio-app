@@ -8,6 +8,8 @@ type PlaybackControl =
   | { kind: "volume"; volume: number }
   | { kind: "mute"; muted: boolean }
   | { kind: "speed"; speed: number }
+  | { kind: "pitchCorrection"; enabled: boolean }
+  | { kind: "transpose"; semitones: number }
   | { kind: "outputDevice"; id: string }
   | { kind: "equalizer"; enabled: boolean; gains: readonly number[]; autoHeadroom: boolean }
   | { kind: "exclusive"; enabled: boolean }
@@ -63,6 +65,8 @@ export class NativeAudioDeck extends EventTarget {
   private positionedAt = performance.now();
   private level = 1;
   private rate = 1;
+  private pitchCorrection = true;
+  private transpose = 0;
   private silence = false;
   private exclusive = false;
   private queue: Promise<unknown> = Promise.resolve();
@@ -135,6 +139,8 @@ export class NativeAudioDeck extends EventTarget {
         { kind: "volume", volume: this.level * 100 },
         { kind: "mute", muted: this.silence },
         { kind: "speed", speed: this.rate },
+        { kind: "pitchCorrection", enabled: this.pitchCorrection },
+        { kind: "transpose", semitones: this.transpose },
         { kind: "outputDevice", id: this.sinkId },
         this.eq,
         ...(this.exclusive ? [{ kind: "exclusive" as const, enabled: true }] : []),
@@ -189,6 +195,16 @@ export class NativeAudioDeck extends EventTarget {
   setEqualizer(enabled: boolean, gains: readonly number[], autoHeadroom: boolean): void {
     this.eq = { kind: "equalizer", enabled, gains: [...gains], autoHeadroom };
     this.send(this.eq);
+  }
+
+  setPitchCorrection(enabled: boolean): void {
+    this.pitchCorrection = enabled;
+    this.send({ kind: "pitchCorrection", enabled });
+  }
+
+  setTranspose(semitones: number): void {
+    this.transpose = Math.max(-6, Math.min(6, Math.round(semitones)));
+    this.send({ kind: "transpose", semitones: this.transpose });
   }
 
   private setPosition(seconds: number): void {

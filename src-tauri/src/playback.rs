@@ -47,6 +47,8 @@ pub enum Control {
     Volume { volume: f64 },
     Mute { muted: bool },
     Speed { speed: f64 },
+    PitchCorrection { enabled: bool },
+    Transpose { semitones: i32 },
     Equalizer { enabled: bool, gains: Vec<f64>, auto_headroom: bool },
     OutputDevice { id: String },
     Exclusive { enabled: bool },
@@ -126,11 +128,15 @@ fn equalizer_filters(enabled: bool, gains: &[f64], auto_headroom: bool) -> Vec<S
     filters
 }
 
+fn pitch_scale(semitones: i32) -> f64 {
+    2.0_f64.powf(f64::from(semitones.clamp(-6, 6)) / 12.0)
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
 
-    use super::{binary_runs, equalizer_filters, exclusive_command, should_turn_off, validate_stream_url};
+    use super::{binary_runs, equalizer_filters, exclusive_command, pitch_scale, should_turn_off, validate_stream_url};
 
     #[test]
     fn missing_binary_is_not_available() {
@@ -159,6 +165,13 @@ mod tests {
         assert_eq!(filters[0], "volume=-5dB");
         assert!(equalizer_filters(false, &loudness, true)[0].starts_with("alimiter"));
         assert!(equalizer_filters(true, &loudness, false)[0].starts_with("bass"));
+    }
+
+    #[test]
+    fn semitone_pitch_scale_is_clamped_and_exponential() {
+        assert_eq!(pitch_scale(0), 1.0);
+        assert!((pitch_scale(12) - 2.0_f64.sqrt()).abs() < 0.0001);
+        assert!((pitch_scale(-12) - 2.0_f64.sqrt().recip()).abs() < 0.0001);
     }
 
     #[test]
@@ -201,6 +214,8 @@ pub async fn desktop_playback_control(
         Control::Volume { volume } => engine.volume(deck, volume).await,
         Control::Mute { muted } => engine.mute(deck, muted).await,
         Control::Speed { speed } => engine.speed(deck, speed).await,
+        Control::PitchCorrection { enabled } => engine.pitch_correction(deck, enabled).await,
+        Control::Transpose { semitones } => engine.transpose(deck, semitones).await,
         Control::Equalizer { enabled, gains, auto_headroom } => engine.equalizer(deck, enabled, &gains, auto_headroom).await,
         Control::OutputDevice { id } => engine.output_device(deck, &id).await,
         Control::Exclusive { enabled } => engine.exclusive(enabled).await,
@@ -533,6 +548,32 @@ impl Engine {
             return Err("playback speed must be between 0.5 and 2".to_owned());
         }
         self.session(deck).await?.client.set("speed", json!(speed)).await
+    }
+
+    pub async fn pitch_correction(&self, deck: u8, enabled: bool) -> Result<(), String> {
+        self.session(deck)
+            .await?
+            .client
+            .set("audio-pitch-correction", json!(if enabled { "yes" } else { "no" }))
+            .await
+    }
+
+    pub async fn transpose(&self, deck: u8, semitones: i32) -> Result<(), String> {
+        let semitones = semitones.clamp(-6, 6);
+        let factor = pitch_scale(semitones);
+        let client = self.session(deck).await?.client.clone();
+        if semitones == 0 {
+            if client.command(json!(["af", "remove", "@hushio_transpose"])).await.is_ok() {
+                return Ok(());
+            }
+            return client.set("pitch", json!(1.0)).await;
+        }
+        let filter = format!("@hushio_transpose:rubberband=pitch-scale={factor}");
+        let _ = client.command(json!(["af", "remove", "@hushio_transpose"])).await;
+        if client.command(json!(["af", "add", filter])).await.is_ok() {
+            return Ok(());
+        }
+        client.set("pitch", json!(factor)).await
     }
 
     pub async fn snapshot(&self, deck: u8) -> Result<Snapshot, String> {

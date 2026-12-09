@@ -326,13 +326,23 @@ function noteLoudness(id: string, lufs: number): void {
 
 function applySpeed(): void {
   const rate = useSettings.getState().playbackSpeed || 1;
+  const followsSpeed = (useSettings.getState() as unknown as { pitchFollowsSpeed?: boolean }).pitchFollowsSpeed === true;
   if (ANDROID) {
     androidSetSpeed(rate);
     return;
   }
   for (const deck of decks) {
     deck.playbackRate = rate;
-    deck.preservesPitch = true;
+    deck.preservesPitch = !followsSpeed;
+    if (deck instanceof NativeAudioDeck) deck.setPitchCorrection(!followsSpeed);
+  }
+}
+
+function applyTranspose(): void {
+  if (ANDROID || !usesNativeAudio) return;
+  const semitones = (useSettings.getState() as unknown as { transpose?: number }).transpose ?? 0;
+  for (const deck of decks) {
+    if (deck instanceof NativeAudioDeck) deck.setTranspose(semitones);
   }
 }
 
@@ -1111,6 +1121,8 @@ useSettings.subscribe((state, previous) => {
     refreshVolumes();
   }
   if (state.playbackSpeed !== previous.playbackSpeed) applySpeed();
+  if ((state as unknown as { pitchFollowsSpeed?: boolean }).pitchFollowsSpeed !== (previous as unknown as { pitchFollowsSpeed?: boolean }).pitchFollowsSpeed) applySpeed();
+  if ((state as unknown as { transpose?: number }).transpose !== (previous as unknown as { transpose?: number }).transpose) applyTranspose();
   if (state.loudnessLevel !== previous.loudnessLevel) {
     leveling.clearGlides();
     stopLevelTimer();

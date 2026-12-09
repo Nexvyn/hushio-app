@@ -423,6 +423,20 @@ function playbackCategory(context: BuildContext): SettingsCategory {
         />
       ),
     },
+    {
+      id: "pitch-follows-speed",
+      icon: Waveform,
+      title: t("settings.row.pitchFollowsSpeed"),
+      note: t("settings.note.pitchFollowsSpeed"),
+      toggle: flag(s, "pitchFollowsSpeed"),
+    },
+    {
+      id: "transpose",
+      icon: Gauge,
+      title: t("settings.row.transpose"),
+      value: t("settings.value.semitones", { semitones: s.transpose }),
+      control: <Slider label={t("settings.row.transpose")} valueText={t("settings.value.semitones", { semitones: s.transpose })} defaultValue={0} min={TRANSPOSE_RANGE[0]} max={TRANSPOSE_RANGE[1]} step={1} value={s.transpose} onChange={(value) => s.setValue("transpose", value)} />,
+    },
   ];
 
   if (platform === "windows") {
