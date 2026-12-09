@@ -92,7 +92,8 @@ export const useNavigation = create<NavigationState>()((set) => ({
   pendingScroll: null,
   viewReloadNonce: 0,
 
-  navigate: (requested) =>
+  navigate: (requested) => {
+    if (useUI.getState().lyricsCenter) useUI.getState().closeLyrics();
     set((state) => {
       const next = requested;
       if (sameView(state.view, next)) return state;
@@ -105,7 +106,8 @@ export const useNavigation = create<NavigationState>()((set) => ({
         navFuture: [],
         pendingScroll: 0,
       };
-    }),
+    });
+  },
 
   replaceView: (requested) =>
     set((state) => {

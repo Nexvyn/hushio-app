@@ -91,3 +91,19 @@ describe("originating tab", () => {
     expect(useNavigation.getState().tab).toBe("library");
   });
 });
+
+describe("navigate with the lyrics view open", () => {
+  it("closes the lyrics view so the requested page shows", () => {
+    useUI.setState({ lyricsCenter: true });
+    useNavigation.getState().navigate({ name: "settings" });
+    expect(useUI.getState().lyricsCenter).toBe(false);
+    expect(useNavigation.getState().view.name).toBe("settings");
+  });
+
+  it("closes the lyrics view even when that page is already open", () => {
+    useNavigation.getState().navigate({ name: "settings" });
+    useUI.setState({ lyricsCenter: true });
+    useNavigation.getState().navigate({ name: "settings" });
+    expect(useUI.getState().lyricsCenter).toBe(false);
+  });
+});
