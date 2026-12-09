@@ -54,6 +54,8 @@ import { useSettings } from "./settings";
 import { useSleepTimer } from "./sleepTimer";
 import { playFailedMessage } from "../lib/playFailed";
 import { useUI } from "./ui";
+import { findAlbumAudio, mayHaveAlbumAudio } from "../lib/albumAudio";
+import { startSponsorBlock } from "../lib/sponsorBlock";
 
 export type { RepeatMode };
 
@@ -880,3 +882,4 @@ audio.addEventListener("durationchange", () => {
   setListenDuration(duration);
 });
 audio.addEventListener("ended", () => usePlayer.getState().handleEnded());
+startSponsorBlock(usePlayer);

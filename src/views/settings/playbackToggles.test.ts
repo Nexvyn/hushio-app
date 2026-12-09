@@ -65,6 +65,10 @@ const CASES: ToggleCase[] = [
   { id: "no-duplicate-queue", key: "noDuplicateQueue", reader: "stores/player.ts", platform: "windows" },
   { id: "restore-queue", key: "restoreQueueOnRestart", reader: "stores/player.ts", platform: "windows" },
   { id: "close-to-tray", key: "closeToTray", reader: "../src-tauri/src/window.rs", platform: "windows" },
+  { id: "sponsor-block", key: "sponsorBlock", reader: "lib/sponsorBlock.ts", platform: "windows" },
+  { id: "play-album-audio", key: "playAlbumAudio", reader: "stores/player.ts", platform: "windows" },
+  { id: "pitch-follows-speed", key: "pitchFollowsSpeed", reader: "lib/audio.ts", platform: "windows" },
+  { id: "media-shortcuts", key: "mediaShortcuts", reader: "lib/mediaShortcuts.ts", platform: "windows" },
   { id: "stats-for-nerds", key: "statsForNerds", reader: "components/NowPlaying.tsx", platform: "windows" },
 ];
 

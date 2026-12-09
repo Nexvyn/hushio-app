@@ -345,6 +345,20 @@ function playbackCategory(context: BuildContext): SettingsCategory {
   ];
   const behavior: RowSpec[] = [
     {
+      id: "sponsor-block",
+      icon: FunnelSimple,
+      title: t("settings.row.sponsorBlock"),
+      note: t("settings.note.sponsorBlock"),
+      toggle: flag(s, "sponsorBlock"),
+    },
+    {
+      id: "play-album-audio",
+      icon: VideoCamera,
+      title: t("settings.row.playAlbumAudio"),
+      note: t("settings.note.playAlbumAudio"),
+      toggle: flag(s, "playAlbumAudio"),
+    },
+    {
       id: "no-repeat-suggestions",
       icon: Repeat,
       title: t("settings.row.hideRecentSuggestions"),

@@ -127,6 +127,15 @@ export type SettingsValues = {
   statsForNerds: boolean;
   autoUpdateCheck: boolean;
   addonSources: AddonSource[];
+  sponsorBlock: boolean;
+  playAlbumAudio: boolean;
+  mediaShortcuts: boolean;
+  shortcutBindings: ShortcutBindings;
+  hideExplicit: boolean;
+  restrictedMode: boolean;
+  accent: Accent;
+  pitchFollowsSpeed: boolean;
+  transpose: number;
 };
 
 export type SettingsState = SettingsValues & {
@@ -271,6 +280,15 @@ export const SETTING_CHECKS: Record<string, SettingCheck> = {
   haptics: isBoolean,
   statsForNerds: isBoolean,
   autoUpdateCheck: isBoolean,
+  sponsorBlock: isBoolean,
+  playAlbumAudio: isBoolean,
+  mediaShortcuts: isBoolean,
+  shortcutBindings: isShortcutBindings,
+  hideExplicit: isBoolean,
+  restrictedMode: isBoolean,
+  accent: isAccent,
+  pitchFollowsSpeed: isBoolean,
+  transpose: numberIn(TRANSPOSE_RANGE[0], TRANSPOSE_RANGE[1]),
 };
 
 export const useSettings = create<SettingsState>()(
@@ -337,6 +355,15 @@ export const useSettings = create<SettingsState>()(
       statsForNerds: false,
       autoUpdateCheck: true,
       addonSources: [],
+      sponsorBlock: true,
+      playAlbumAudio: true,
+      mediaShortcuts: true,
+      shortcutBindings: DEFAULT_SHORTCUT_BINDINGS,
+      hideExplicit: false,
+      restrictedMode: false,
+      accent: "default",
+      pitchFollowsSpeed: false,
+      transpose: 0,
       setCrossfadeSeconds: (value) => set({ crossfadeSeconds: clampCrossfadeSeconds(value) }),
       setPlaybackSpeed: (value) => set({ playbackSpeed: clampPlaybackSpeed(value) }),
       setEqGains: (value) => set({ eqGains: normalizeEqGains(value) }),
@@ -352,7 +379,7 @@ export const useSettings = create<SettingsState>()(
     }),
     {
       name: "settings",
-      version: 5,
+      version: 6,
       migrate: (persisted, version) => {
         const state = persisted as SettingsState;
         const libraryReset = version < 2 ? { ...state, libraryLayout: "grid" as const } : state;
