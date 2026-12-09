@@ -758,6 +758,13 @@ function displayCategory(context: BuildContext): SettingsCategory {
             toggle: { ...flag(s, "animatedCovers"), checked: !coversUnavailable && s.animatedCovers },
           },
           {
+            id: "music-videos",
+            icon: VideoCamera,
+            title: t("settings.row.musicVideos"),
+            note: t("settings.note.musicVideos"),
+            toggle: flag(s, "musicVideos"),
+          },
+          {
             id: "hide-volume-bar",
             icon: SpeakerHigh,
             title: t("settings.row.hideVolume"),

@@ -121,6 +121,7 @@ export type SettingsValues = {
   appFont: AppFontId;
   keepScreenAwake: boolean;
   dataSaver: boolean;
+  musicVideos: boolean;
   jiosaavnEnabled: boolean;
   haptics: boolean;
   statsForNerds: boolean;
@@ -265,6 +266,7 @@ export const SETTING_CHECKS: Record<string, SettingCheck> = {
   appFont: isAppFont,
   keepScreenAwake: isBoolean,
   dataSaver: isBoolean,
+  musicVideos: isBoolean,
   jiosaavnEnabled: isBoolean,
   haptics: isBoolean,
   statsForNerds: isBoolean,
@@ -329,6 +331,7 @@ export const useSettings = create<SettingsState>()(
       appFont: DEFAULT_FONT,
       keepScreenAwake: false,
       dataSaver: false,
+      musicVideos: true,
       jiosaavnEnabled: false,
       haptics: true,
       statsForNerds: false,

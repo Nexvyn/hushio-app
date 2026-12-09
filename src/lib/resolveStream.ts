@@ -312,6 +312,31 @@ function clientOrder(exclude: InnerTubeClient | undefined): InnerTubeClient[] {
   return [...rotated.filter((client) => !isBad(client)), ...rotated.filter(isBad)];
 }
 
+export async function resolveVideoStream(videoId: string, signal: AbortSignal): Promise<string> {
+  const { innertube, context } = await getSession(marketValue());
+  const order = clientOrder("YTMUSIC").filter((client) => canEvaluate() || !CIPHER_CLIENTS.has(client));
+  const playback = document.createElement("video");
+  return firstSuccess(order.length, async (index, cancel) => {
+    const stop = AbortSignal.any([signal, cancel]);
+    stop.throwIfAborted();
+    const info = await innertube.getBasicInfo(videoId, {
+      client: order[index],
+      po_token: context.poToken ?? undefined,
+    });
+    const streaming = info.streaming_data;
+    const formats = [...(streaming?.adaptive_formats ?? []), ...(streaming?.formats ?? [])]
+      .filter((format) => format.has_video && format.height !== undefined && format.height > 0 && format.height <= 720
+        && playback.canPlayType(format.mime_type))
+      .sort((a, b) => (b.height ?? 0) - (a.height ?? 0) || Number(a.has_audio) - Number(b.has_audio));
+    for (const format of formats) {
+      stop.throwIfAborted();
+      const url = await formatUrl(format, innertube.session.player);
+      if (url && await probeUrl(url, stop)) return url;
+    }
+    throw new Error("No playable video format");
+  }, CLIENT_STAGGER_MS);
+}
+
 function markBad(client: InnerTubeClient): void {
   badUntil.set(client, Date.now() + BAD_CLIENT_MS);
   verifiedClients.delete(client);

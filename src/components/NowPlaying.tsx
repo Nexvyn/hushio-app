@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { normalizeCredit } from "../lib/credits";
 import { CaretDown, X, Screencast, Heart, MusicNote, MagnifyingGlass, SpeakerHigh, SpeakerLow, SpeakerX } from "@phosphor-icons/react";
 import { Icon } from "./Icon";
@@ -36,6 +36,10 @@ import { EXCLUSIVE_VOLUME_NOTE, exclusiveActive } from "../lib/exclusive";
 import { usesNativeAudio } from "../lib/nativeAudioDeck";
 import { useUI } from "../stores/ui";
 import { topBarLeadingInset } from "../lib/windowChrome";
+import { currentNetworkType, subscribeNetworkType } from "../lib/networkType";
+import { useMusicVideo } from "../lib/musicVideo";
+import { MusicVideo } from "./MusicVideo";
+import { t } from "../lib/i18n";
 
 const IDLE_MS = 3000;
 const ESC_HINT_MS = 3000;
@@ -46,6 +50,13 @@ const MODES = [
   { id: "queue", label: "Queue" },
 ] as const;
 type Mode = (typeof MODES)[number]["id"];
+
+function useMusicVideosEnabled(): boolean {
+  const networkType = useSyncExternalStore(subscribeNetworkType, currentNetworkType, () => "wifi");
+  const musicVideos = useSettings((state) => state.musicVideos);
+  const dataSaver = useSettings((state) => state.dataSaver);
+  return musicVideos && !(dataSaver && networkType === "cellular");
+}
 
 function TopSearch() {
   const searchQuery = useUI((state) => state.searchQuery);
@@ -272,6 +283,7 @@ function NowPlayingView({ exiting, hintVisible }: { exiting: boolean; hintVisibl
   const menuOpen = useUI((state) => Boolean(state.contextMenu || state.dialog || state.playlistPicker));
   const animatedCovers = useSettings((state) => state.animatedCovers);
   const dataSaver = useSettings((state) => state.dataSaver);
+  const musicVideoEnabled = useMusicVideosEnabled();
   const statsForNerds = useSettings((state) => state.statsForNerds);
   const liked = useLibrary((state) => track !== null && state.liked.some((item) => item.id === track.id));
   const volume = usePlayer((state) => state.volume);
@@ -283,6 +295,7 @@ function NowPlayingView({ exiting, hintVisible }: { exiting: boolean; hintVisibl
   const silent = muted || volume === 0;
   const toggleLike = useLibrary((state) => state.toggleLike);
   const [mode, setMode] = useState<Mode>("lyrics");
+  const [showMusicVideo, setShowMusicVideo] = useState(false);
   const trackId = track?.id ?? null;
   const offset = useLyricsOffset(trackId);
   const { lyrics, loading } = useTrackLyrics(track, duration);
@@ -314,6 +327,7 @@ function NowPlayingView({ exiting, hintVisible }: { exiting: boolean; hintVisibl
   const paletteSrc = paletteCoverFor(track);
   const ambient = useArtworkPalette(paletteSrc);
   const clipUrl = useCanvasClip(track, animatedCovers && !dataSaver);
+  const musicVideo = useMusicVideo(track, musicVideoEnabled);
 
   const chrome = idle
     ? "pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100"
@@ -378,6 +392,16 @@ function NowPlayingView({ exiting, hintVisible }: { exiting: boolean; hintVisibl
                     {item.label}
                   </button>
                 ))}
+                {musicVideo && (
+                  <button
+                    type="button"
+                    aria-pressed={showMusicVideo}
+                    onClick={() => setShowMusicVideo((value) => !value)}
+                    className={`hit-area h-8 w-24 rounded-[8px] [corner-shape:squircle] text-center text-meta font-semibold motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${showMusicVideo ? "bg-art text-base" : "text-art/[0.72] hover:bg-art/[0.12] hover:text-art"}`}
+                  >
+                    {t("player.video")}
+                  </button>
+                )}
               </div>
               <div className="hidden min-[1024px]:block">
                 <TopSearch />
@@ -393,7 +417,12 @@ function NowPlayingView({ exiting, hintVisible }: { exiting: boolean; hintVisibl
           <div className="now-playing-main-column flex min-h-0 min-w-0 shrink-0 flex-col items-center justify-center min-[900px]:w-[min(52vh,44vw)] min-[900px]:flex-none">
             {track ? (
               <div className="flex w-full max-w-full flex-col">
-                <NowPlayingArtwork src={cover} trackId={track.id} overlay={clipUrl ? <CanvasVideo key={clipUrl} src={clipUrl} playing={playing} className="absolute inset-0 h-full w-full object-cover" /> : null} />
+                <NowPlayingArtwork
+                  src={cover}
+                  trackId={track.id}
+                  overlay={clipUrl ? <CanvasVideo key={clipUrl} src={clipUrl} playing={playing} className="absolute inset-0 h-full w-full object-cover" /> : null}
+                  replacement={showMusicVideo && musicVideo ? <MusicVideo video={musicVideo} className="size-full object-cover" /> : null}
+                />
                 <div className="now-playing-controls mx-auto flex min-w-0 flex-col">
                   <div className="mt-6 min-w-0 text-center">
                     <motion.div key={`title-${track.id}`} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={reduced ? instant : quick}>

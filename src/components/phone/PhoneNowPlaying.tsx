@@ -1,6 +1,6 @@
-import { useEffect, useContext, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, usePresence, useTransform, type AnimationPlaybackControls } from "motion/react";
-import { CaretDown, CaretUp, Screencast, DownloadSimple, DotsThree, SkipForward, SkipBack, Queue, Repeat, Shuffle, SpeakerHigh, type Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { CaretDown, CaretUp, Screencast, DownloadSimple, DotsThree, SkipForward, SkipBack, Queue, Repeat, Shuffle, SpeakerHigh, VideoCamera, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { PhoneIcon } from "./PhoneIcon";
 import { AmbientBackdrop, isLightTheme, paletteCoverFor } from "../AmbientBackdrop";
 import { LikeButton } from "../LikeButton";
@@ -32,11 +32,16 @@ import { useHeldPalette } from "./useHeldPalette";
 import { OnArtContext } from "../../lib/onArt";
 import { DURATION_MS, EASE_IN, MARQUEE, PHONE_MS, QUEUE_EASE, SPRING_SHEET, fade, gate, phoneSnappy, phoneTween, pressTap, reducedMotion, scrubSpring } from "../../lib/motion";
 import { INSET_BOTTOM, INSET_TOP } from "../../lib/phoneNav";
+import { currentNetworkType, subscribeNetworkType } from "../../lib/networkType";
+import { useMusicVideo } from "../../lib/musicVideo";
+import { MusicVideo } from "../MusicVideo";
+import { t } from "../../lib/i18n";
 import { songOf, trackMenuItems } from "../../lib/trackActions";
 import { neighbourTracks, swipeAxis, type Axis } from "../../lib/trackSwipe";
 import { nowPlayingSourceName } from "../../lib/nowPlayingSource";
 import { useLibrary } from "../../stores/library";
 import { currentTrack, type RepeatMode, usePlayer } from "../../stores/player";
+import { useSettings } from "../../stores/settings";
 import { type MenuItem, useUI } from "../../stores/ui";
 import type { Track } from "../../types";
 
@@ -56,6 +61,13 @@ type PanelGesture = {
 };
 
 const closeTween: { current: AnimationPlaybackControls | null } = { current: null };
+
+function useMusicVideosEnabled(): boolean {
+  const networkType = useSyncExternalStore(subscribeNetworkType, currentNetworkType, () => "wifi");
+  const musicVideos = useSettings((state) => state.musicVideos);
+  const dataSaver = useSettings((state) => state.dataSaver);
+  return musicVideos && !(dataSaver && networkType === "cellular");
+}
 
 const nowPlayingSheet: SheetDriver = {
   y: nowPlayingDriver.y,
@@ -279,6 +291,17 @@ function LyricsHint({ visible, onOpen }: { visible: boolean; onOpen: () => void 
   );
 }
 
+function VideoHint({ active, onToggle }: { active: boolean; onToggle: () => void }) {
+  return (
+    <div className="flex flex-1 justify-center">
+      <button type="button" aria-label={t("player.video")} aria-pressed={active} onClick={onToggle} className={`flex min-h-11 items-center gap-1 rounded-full px-4 text-meta font-medium text-ink-2 motion-safe:transition-transform motion-safe:duration-press motion-safe:active:scale-[0.97] ${FOCUS}`}>
+        <span>{t("player.video")}</span>
+        <PhoneIcon icon={VideoCamera} />
+      </button>
+    </div>
+  );
+}
+
 function SeekBar({ current, slim = false }: { current: Track | null; slim?: boolean }) {
   const position = usePlayer((state) => state.position);
   const duration = usePlayer((state) => state.duration);
@@ -456,6 +479,9 @@ function NowPlayingSheet() {
   const panel: PanelKind | null = queueOpen ? "queue" : lyricsOpen ? "lyrics" : null;
   const duration = usePlayer((state) => state.duration);
   const lyricsState = useTrackLyrics(track, duration);
+  const musicVideoEnabled = useMusicVideosEnabled();
+  const musicVideo = useMusicVideo(track, musicVideoEnabled);
+  const [showMusicVideo, setShowMusicVideo] = useState(false);
   const hintVisible = lyricsHintVisible(lyricsState);
   const openContextMenu = useUI((state) => state.openContextMenu);
   const coverGestures = useCoverGestures(track, (point) => {
@@ -799,6 +825,13 @@ function NowPlayingSheet() {
                       onChange={changeTrack}
                       flight={{ x: coverX, y: coverY, scale: coverScale, radius: coverRadius, fade: neighbourFade }}
                     />
+                    <AnimatePresence initial={false}>
+                      {showMusicVideo && musicVideo && (
+                        <motion.div key="music-video" className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-[12px] [corner-shape:squircle]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={reduced ? fade : phoneTween(DURATION_MS.swap)}>
+                          <MusicVideo video={musicVideo} className="size-full object-cover" />
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                     <CoverLikeBurst count={coverGestures.burst} />
                   </div>
                   <div className="h-6 shrink-0" />
@@ -911,6 +944,7 @@ function NowPlayingSheet() {
               <div className={`mt-4 flex items-center justify-between pb-2 ${ROW}`}>
                 <Control label="Cast" icon={Screencast} size={48} strong disabled={empty} onClick={() => setCastSheetOpen(true)} />
                 <LyricsHint visible={hintVisible} onOpen={() => openPanelKind("lyrics")} />
+                {musicVideo && <VideoHint active={showMusicVideo} onToggle={() => setShowMusicVideo((value) => !value)} />}
                 <Control label="Queue" icon={Queue} size={48} strong onClick={() => openPanelKind("queue")} />
               </div>
 
