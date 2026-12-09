@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   historyMenuItems,
+  collectionTrackMenuItems,
   playerAddMenuItems,
   playAlbumVersion,
   playlistTrackMenuItems,
@@ -98,6 +99,12 @@ afterEach(() => {
 });
 
 describe("track menu (PRD 32.10.1 A)", () => {
+  it("adds repeat this song to collection track menus", () => {
+    const items = collectionTrackMenuItems([songOf(song), songOf(other)], 0, song);
+
+    expect(labelsOf(items)).toContain("Repeat this song");
+  });
+
   it("lists the items in PRD order for a song with an artist, an album and two playlists", () => {
     useLibrary.setState({ playlists: [playlist("p1", "Mix"), playlist("p2", "Road")] });
 

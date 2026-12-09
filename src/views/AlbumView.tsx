@@ -1,6 +1,6 @@
 import { PlayRound } from "../components/PlayRound";
 import { useEffect, useMemo, useState } from "react";
-import { VinylRecord, Check, Copy, DownloadSimple, ListPlus, Plus, Shuffle, User } from "@phosphor-icons/react";
+import { VinylRecord, Check, Copy, DownloadSimple, ListPlus, Plus, Repeat, Shuffle, User } from "@phosphor-icons/react";
 import { normalizeCredit } from "../lib/credits";
 import { AboutText } from "../components/AboutText";
 import { ActionMenu } from "../components/ActionMenu";
@@ -25,7 +25,7 @@ import { getMoreByArtist } from "../lib/discography";
 import type { HomeShelf } from "../lib/home";
 import { addedMessage, copyLink, queueAll} from "../lib/browseActions";
 import { downloadAll } from "../lib/downloads";
-import { trackMenuItems } from "../lib/trackActions";
+import { collectionTrackMenuItems } from "../lib/trackActions";
 import { prefetchFirst } from "../lib/prefetch";
 import {
   albumMeta,
@@ -39,6 +39,9 @@ import { useBrowsePlayback } from "../lib/useBrowsePlayback";
 import { peekArtistMeta } from "../stores/artistMeta";
 import { useLibrary } from "../stores/library";
 import { useNavigation } from "../stores/navigation";
+import { usePlayer } from "../stores/player";
+import { sameCollection } from "../components/BrowseHero";
+import { t } from "../lib/i18n";
 
 export function AlbumView() {
   const albumId = useNavigation((state) => state.view.param) ?? "";
@@ -81,9 +84,16 @@ function AlbumContent({ page }: { page: ReleasePage }) {
   const visible = useMemo(() => arrangeTracks(tracks, activeQuery, sort), [tracks, activeQuery, sort]);
   const visibleTracks = useMemo(() => visible.map((row) => row.item), [visible]);
   const { current, playing, playAt, shuffle } = useBrowsePlayback(visibleTracks);
+  const queue = usePlayer((state) => state.queue);
+  const repeat = usePlayer((state) => state.repeat);
   const phone = usePhone();
   const saved = useLibrary((state) => state.savedAlbums.some((item) => item.id === album.id));
   const savedLabel = saved ? "Remove from Your Library" : "Save to Your Library";
+  const repeating = repeat === "all" && sameCollection(queue, visibleTracks);
+  const toggleRepeat = () => {
+    if (repeating) usePlayer.getState().setRepeat("off");
+    else usePlayer.getState().playCollectionRepeating(visibleTracks, 0, "all");
+  };
   const toggleSaved = () => {
     const library = useLibrary.getState();
     if (saved) {
@@ -132,6 +142,9 @@ function AlbumContent({ page }: { page: ReleasePage }) {
         disabled={tracks.length === 0}
         onPlay={() => playAt(0)}
         onShuffle={shuffle}
+        onRepeat={toggleRepeat}
+        repeatActive={repeating}
+        repeatLabel={repeating ? t("collection.repeating") : t("collection.repeatAlbum")}
         onDownload={() => downloadAll(tracks, album.title)}
         saved={saved}
         onToggleSaved={toggleSaved}
@@ -204,6 +217,9 @@ function AlbumContent({ page }: { page: ReleasePage }) {
               >
                 <HeroIcon icon={Shuffle} />
               </button>
+              <button type="button" aria-label={repeating ? t("collection.repeating") : t("collection.repeatAlbum")} title={repeating ? t("collection.repeating") : t("collection.repeatAlbum")} disabled={tracks.length === 0} onClick={toggleRepeat} className={`${PHONE_SHUFFLE} ${repeating ? "bg-accent text-on-accent" : ""}`}>
+                <HeroIcon icon={Repeat} />
+              </button>
               <button type="button" aria-label={savedLabel} title={savedLabel} onClick={toggleSaved} className={PHONE_ICON}>
                 <PhoneIcon icon={saved ? Check : Plus} />
               </button>
@@ -229,7 +245,7 @@ function AlbumContent({ page }: { page: ReleasePage }) {
                 song={song}
                 current={song.id === current}
                 playing={playing}
-                menu={() => trackMenuItems(song)}
+                menu={() => collectionTrackMenuItems(visibleTracks, index, song)}
                 onPlay={() => playAt(index)}
                 numbered
                 showArtist={song.artist !== album.artist}
@@ -241,7 +257,7 @@ function AlbumContent({ page }: { page: ReleasePage }) {
                 song={song}
                 current={song.id === current}
                 playing={playing}
-                menu={() => trackMenuItems(song)}
+                menu={() => collectionTrackMenuItems(visibleTracks, index, song)}
                 onPlay={() => playAt(index)}
               />
             ),

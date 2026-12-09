@@ -1,4 +1,4 @@
-import { VinylRecord, CaretDown, CaretDoubleDown, CaretUp, CaretDoubleUp, Copy, Trash, DownloadSimple, Heart, Info, ListDashes, MusicNotesPlus, Moon, PencilSimple, Play, ListPlus, Playlist as PlaylistIcon, Radio, ShareNetwork, User } from "@phosphor-icons/react";
+import { VinylRecord, CaretDown, CaretDoubleDown, CaretUp, CaretDoubleUp, Copy, Trash, DownloadSimple, Heart, Info, ListDashes, MusicNotesPlus, Moon, PencilSimple, Play, ListPlus, Playlist as PlaylistIcon, Radio, Repeat, ShareNetwork, User } from "@phosphor-icons/react";
 import type { Box } from "./pickerLayout";
 import { canEditTags } from "./localLibrary";
 import { isCueTrackId } from "./clip";
@@ -20,6 +20,7 @@ import { currentTrack, usePlayer } from "../stores/player";
 import { useSongInfo } from "../stores/songInfo";
 import { type MenuItem, type ToastAction, useUI } from "../stores/ui";
 import { trackToastOptions } from "./toastStack";
+import { t } from "./i18n";
 import type { Track } from "../types";
 
 const PLAYLIST_CAP = 6;
@@ -189,6 +190,19 @@ export function trackMenuItems(track: SearchSong): MenuItem[] {
   return items;
 }
 
+export function collectionTrackMenuItems(tracks: Track[], index: number, track: SearchSong): MenuItem[] {
+  const items = trackMenuItems(track);
+  return [
+    {
+      label: t("track.repeatSong"),
+      icon: Repeat,
+      separatorBefore: true,
+      onSelect: () => usePlayer.getState().playCollectionRepeating(tracks, index, "one"),
+    },
+    ...items,
+  ];
+}
+
 export function historyMenuItems(track: LibraryTrack): MenuItem[] {
   return [
     {
@@ -207,7 +221,7 @@ export function historyMenuItems(track: LibraryTrack): MenuItem[] {
   ];
 }
 
-export function playlistTrackMenuItems(playlist: Playlist, index: number): MenuItem[] {
+export function playlistTrackMenuItems(playlist: Playlist, index: number, collection: Track[] = playlist.tracks, collectionIndex = index): MenuItem[] {
   const tracks = playlist.tracks;
   const track = tracks[index];
   const last = tracks.length - 1;
@@ -236,6 +250,12 @@ export function playlistTrackMenuItems(playlist: Playlist, index: number): MenuI
   return [
     ...moves,
     remove,
+    {
+      label: t("track.repeatSong"),
+      icon: Repeat,
+      separatorBefore: true,
+      onSelect: () => usePlayer.getState().playCollectionRepeating(collection, collectionIndex, "one"),
+    },
     ...trackMenuItems(toSong(track)).map((item, position) => (position === 0 ? { ...item, separatorBefore: true } : item)),
   ];
 }

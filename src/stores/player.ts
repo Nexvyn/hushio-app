@@ -137,6 +137,7 @@ type PlayerPersisted = Pick<
 
 export type PlayerState = PlayerValues & {
   playQueue: (tracks: Track[], startIndex?: number, from?: string) => void;
+  playCollectionRepeating: (tracks: Track[], startIndex: number, mode: "all" | "one") => void;
   playTrack: (track: Track) => void;
   startRadio: (track: Track) => Promise<void>;
   playArtistMix: (artistId: string, topSongs: Track[]) => void;
@@ -156,6 +157,7 @@ export type PlayerState = PlayerValues & {
   toggleShuffle: () => void;
   cycleShuffle: () => void;
   cycleRepeat: () => void;
+  setRepeat: (mode: RepeatMode) => void;
   handleEnded: () => void;
 };
 
@@ -463,6 +465,12 @@ export const usePlayer = create<PlayerState>()(
         startCurrent();
       },
 
+      playCollectionRepeating: (tracks, startIndex, mode) => {
+        if (tracks.length === 0) return;
+        set({ repeat: mode });
+        get().playQueue(tracks, startIndex);
+      },
+
       playTrack: (incoming) => {
         resetFailureRun();
         const track = plainTrack(incoming);
@@ -732,6 +740,7 @@ export const usePlayer = create<PlayerState>()(
       },
 
       cycleRepeat: () => set((state) => ({ repeat: NEXT_REPEAT[state.repeat] })),
+      setRepeat: (mode) => set({ repeat: mode }),
 
       handleEnded: () => {
         if (useSleepTimer.getState().endOfSong) {

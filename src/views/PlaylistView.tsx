@@ -1,6 +1,6 @@
 import { PlayRound } from "../components/PlayRound";
 import { useEffect, useRef, useState } from "react";
-import { Heart, ListPlus, Playlist as PlaylistIcon, Shuffle, Trash } from "@phosphor-icons/react";
+import { Heart, ListPlus, Playlist as PlaylistIcon, Repeat, Shuffle, Trash } from "@phosphor-icons/react";
 import { ActionMenu } from "../components/ActionMenu";
 import { CollectionHero } from "../components/CollectionHero";
 import { EmptyState } from "../components/EmptyState";
@@ -34,11 +34,13 @@ import { PlaylistRecommendations } from "../components/PlaylistRecommendations";
 import { usePlaylistEdit } from "../stores/playlistEdit";
 import { useStoredTrackSort } from "../stores/trackSort";
 import { TRACK_FIELDS } from "../lib/trackSort";
+import { t } from "../lib/i18n";
+import { sameCollection } from "../components/BrowseHero";
 
-function phoneRowMenu(playlist: Playlist, index: number, song: SearchSong): MenuItem[] {
+function phoneRowMenu(playlist: Playlist, index: number, song: SearchSong, collection: SearchSong[], collectionIndex: number): MenuItem[] {
   const liked = useLibrary.getState().liked.some((item) => item.id === song.id);
   return [
-    ...playlistTrackMenuItems(playlist, index),
+    ...playlistTrackMenuItems(playlist, index, collection, collectionIndex),
     {
       label: liked ? "Remove from Liked Songs" : "Add to Liked Songs",
       icon: Heart,
@@ -53,6 +55,8 @@ export function PlaylistView() {
   const playlist = useLibrary((state) => state.playlists.find((item) => item.id === id));
   const currentId = usePlayer((state) => state.queue[state.index]?.id);
   const playing = usePlayer((state) => state.playing);
+  const queue = usePlayer((state) => state.queue);
+  const repeat = usePlayer((state) => state.repeat);
   const listRef = useRef<HTMLOListElement>(null);
   const phone = usePhone();
   const failed = useFailedCovers();
@@ -66,6 +70,11 @@ export function PlaylistView() {
   const dragOn = sort.field === "custom" && activeQuery.trim() === "";
   const visible = arrangeTracks(tracks, activeQuery, sort);
   const visibleTracks = visible.map((row) => row.item);
+  const repeating = repeat === "all" && sameCollection(queue, visibleTracks);
+  const toggleRepeat = () => {
+    if (repeating) usePlayer.getState().setRepeat("off");
+    else usePlayer.getState().playCollectionRepeating(visibleTracks, 0, "all");
+  };
   const keys = sortKeys(visibleTracks.map((track) => track.id));
   const selection = useTrackSelection(`playlist:${id}`, visibleTracks.map((track) => track.id));
   const sortable = useSortable({
@@ -154,6 +163,9 @@ export function PlaylistView() {
         disabled={empty}
         onPlay={() => playCollection(visibleTracks, playlist.id, false)}
         onShuffle={() => playCollection(tracks, playlist.id, true)}
+        onRepeat={toggleRepeat}
+        repeatActive={repeating}
+        repeatLabel={repeating ? t("collection.repeating") : t("collection.repeatPlaylist")}
         onDownload={() => downloadAll(tracks, playlist.name)}
         menu={headerMenu}
       />
@@ -194,6 +206,9 @@ export function PlaylistView() {
             >
               <HeroIcon icon={Shuffle} />
             </button>
+            <button type="button" aria-label={repeating ? t("collection.repeating") : t("collection.repeatPlaylist")} title={repeating ? t("collection.repeating") : t("collection.repeatPlaylist")} disabled={empty} onClick={toggleRepeat} className={`${PHONE_SHUFFLE} ${repeating ? "bg-accent text-on-accent" : ""}`}>
+              <HeroIcon icon={Repeat} />
+            </button>
             <ActionMenu items={headerMenu} label="More options" triggerClass={PHONE_ICON} phoneIcon />
           </>
         )}
@@ -228,7 +243,7 @@ export function PlaylistView() {
                       song={toSong(track)}
                       current={track.id === currentId}
                       playing={playing}
-                      menu={() => phoneRowMenu(playlist, index, toSong(track))}
+                      menu={() => phoneRowMenu(playlist, index, toSong(track), visibleTracks.map(toSong), position)}
                       onPlay={() => playFromRow(visibleTracks, position, playlist.id)}
                       rowProps={dragOn ? sortable.bind(key) : undefined}
                     />
@@ -244,7 +259,7 @@ export function PlaylistView() {
                     menu={() =>
                       selection.isSelected(track.id) && selection.count > 1
                         ? selectedMenu()
-                        : playlistTrackMenuItems(playlist, index)
+                        : playlistTrackMenuItems(playlist, index, visibleTracks, position)
                     }
                     onPlay={() => playFromRow(visibleTracks, position, playlist.id)}
                     artwork

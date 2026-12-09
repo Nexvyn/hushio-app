@@ -51,6 +51,16 @@ beforeEach(() => {
 });
 
 describe("playQueue and starting playback", () => {
+  it("plays a collection from the requested row with repeat mode", () => {
+    const tracks = list(3);
+
+    state().playCollectionRepeating(tracks, 2, "one");
+
+    expect(queueIds()).toEqual(["t0", "t1", "t2"]);
+    expect(state().index).toBe(2);
+    expect(state().repeat).toBe("one");
+  });
+
   it("ignores a stale stream failure after selecting another song", async () => {
     let fail!: (reason: Error) => void;
     playStream.mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = reject; }));

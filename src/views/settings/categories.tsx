@@ -1,6 +1,6 @@
 import { LANGUAGES, t } from "../../lib/i18n";
-import { VinylRecord, Warning, ChartBar, Waveform, ChartLine, CloudArrowDown, Cloud, Copy, Gauge, Database, Trash, DownloadSimple, Drop, Export, FileArrowDown, FunnelSimple, Flashlight, Lightning, FolderSimple, FolderOpen, GameController, Globe, Infinity, Info, LinkSimple, SignOut, ArrowsOut, DeviceMobile, List, Microphone, MusicNote, PaintBrush, PlayCircle, Radio, ArrowClockwise, Repeat, SidebarSimple, SlidersHorizontal, Sparkle, SpeakerHigh, TextT, Timer, Translate, User, VideoCamera, SpeakerX, WifiHigh, CircleHalf, CaretDown, type Icon as PhosphorIcon } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import { VinylRecord, Warning, ChartBar, Waveform, ChartLine, CloudArrowDown, Cloud, Copy, Gauge, Database, Trash, DownloadSimple, Drop, Export, FileArrowDown, FunnelSimple, Flashlight, Lightning, FolderSimple, FolderOpen, GameController, Globe, Infinity, Info, LinkSimple, SignOut, ArrowsOut, DeviceMobile, List, Microphone, MusicNote, PaintBrush, PlayCircle, Radio, ArrowClockwise, Repeat, SidebarSimple, SlidersHorizontal, Sparkle, SpeakerHigh, TextT, Timer, Translate, User, VideoCamera, SpeakerX, WifiHigh, CircleHalf, CaretDown, ShieldCheck, type Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AboutHeader, AboutMaker, GITHUB_URL, LICENSE_URL, WEBSITE_URL } from "./AboutSettings";
 import { Equalizer } from "../../components/Equalizer";
 import { AndroidUpdateControl } from "./AndroidUpdateControl";

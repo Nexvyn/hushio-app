@@ -1,7 +1,7 @@
 import { PlayRound } from "../components/PlayRound";
-import { Copy, DownloadSimple, ListPlus, Playlist, Shuffle } from "@phosphor-icons/react";
+import { Copy, DownloadSimple, ListPlus, Playlist, Repeat, Shuffle } from "@phosphor-icons/react";
 import { ActionMenu } from "../components/ActionMenu";
-import { HeroControls } from "../components/BrowseHero";
+import { HeroControls, sameCollection } from "../components/BrowseHero";
 import { BrowseSkeleton } from "../components/BrowseSkeleton";
 import { SkeletonSwap } from "../components/SkeletonSwap";
 import { CollectionHero } from "../components/CollectionHero";
@@ -16,12 +16,14 @@ import { getPlaylistPage } from "../lib/browse";
 import { copyLink, queueAll } from "../lib/browseActions";
 import { thumbArtwork } from "../lib/artwork";
 import { downloadAll } from "../lib/downloads";
-import { trackMenuItems } from "../lib/trackActions";
+import { collectionTrackMenuItems } from "../lib/trackActions";
 import { heroCover, ownerCredit, youtubePlaylistLink } from "../lib/browseText";
 import { usePhone } from "../lib/usePhone";
 import { useBrowseLoad } from "../lib/useBrowseLoad";
 import { useBrowsePlayback } from "../lib/useBrowsePlayback";
 import { useNavigation } from "../stores/navigation";
+import { usePlayer } from "../stores/player";
+import { t } from "../lib/i18n";
 
 type PlaylistPage = Awaited<ReturnType<typeof getPlaylistPage>>;
 
@@ -56,10 +58,17 @@ export function RemotePlaylistView() {
 function PlaylistContent({ page, playlistId }: { page: PlaylistPage; playlistId: string }) {
   const { tracks } = page;
   const { current, playing, playAt, shuffle } = useBrowsePlayback(tracks);
+  const queue = usePlayer((state) => state.queue);
+  const repeat = usePlayer((state) => state.repeat);
   const phone = usePhone();
   const empty = tracks.length === 0;
   const credit = ownerCredit(page.credit);
   const cover = phone ? thumbArtwork(page.thumb, HEADER_ART) || null : heroCover(page.thumb);
+  const repeating = repeat === "all" && sameCollection(queue, tracks);
+  const toggleRepeat = () => {
+    if (repeating) usePlayer.getState().setRepeat("off");
+    else usePlayer.getState().playCollectionRepeating(tracks, 0, "all");
+  };
 
   const menu: MenuItem[] = [
     {
@@ -102,6 +111,9 @@ function PlaylistContent({ page, playlistId }: { page: PlaylistPage; playlistId:
           <button type="button" aria-label="Shuffle" title="Shuffle" disabled={empty} onClick={shuffle} className={PHONE_SHUFFLE}>
             <HeroIcon icon={Shuffle} />
           </button>
+          <button type="button" aria-label={repeating ? t("collection.repeating") : t("collection.repeatPlaylist")} title={repeating ? t("collection.repeating") : t("collection.repeatPlaylist")} disabled={empty} onClick={toggleRepeat} className={`${PHONE_SHUFFLE} ${repeating ? "bg-accent text-on-accent" : ""}`}>
+            <HeroIcon icon={Repeat} />
+          </button>
           <ActionMenu items={menu} label="More options" triggerClass={PHONE_ICON} phoneIcon />
         </CollectionHero>
       ) : (
@@ -113,6 +125,9 @@ function PlaylistContent({ page, playlistId }: { page: PlaylistPage; playlistId:
             <HeroControls
               onShuffle={shuffle}
               onPlay={() => playAt(0)}
+              onRepeat={toggleRepeat}
+              repeatActive={repeating}
+              repeatLabel={repeating ? t("collection.repeating") : t("collection.repeatPlaylist")}
               shuffleDisabled={empty}
               playDisabled={empty}
               menu={menu}
@@ -133,7 +148,7 @@ function PlaylistContent({ page, playlistId }: { page: PlaylistPage; playlistId:
                 song={song}
                 current={song.id === current}
                 playing={playing}
-                menu={() => trackMenuItems(song)}
+                menu={() => collectionTrackMenuItems(tracks, index, song)}
                 onPlay={() => playAt(index)}
               />
             ))}
@@ -149,7 +164,7 @@ function PlaylistContent({ page, playlistId }: { page: PlaylistPage; playlistId:
                 playing={playing}
                 artwork
                 showAlbum
-                menu={() => trackMenuItems(song)}
+                menu={() => collectionTrackMenuItems(tracks, index, song)}
                 onPlay={() => playAt(index)}
               />
             ))}

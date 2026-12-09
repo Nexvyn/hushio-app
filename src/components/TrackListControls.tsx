@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowsDownUp, Check, Plus, X, XCircle, DownloadSimple, Play, MagnifyingGlass, Shuffle } from "@phosphor-icons/react";
+import { ArrowsDownUp, Check, Plus, Repeat, X, XCircle, DownloadSimple, Play, MagnifyingGlass, Shuffle } from "@phosphor-icons/react";
 import { ActionMenu } from "./ActionMenu";
 import { Icon } from "./Icon";
 import { PhoneIcon } from "./phone/PhoneIcon";
@@ -15,6 +15,7 @@ import {
   type TrackSort,
 } from "../lib/trackSort";
 import type { MenuItem } from "../stores/ui";
+import { t } from "../lib/i18n";
 
 export type Arranged<T> = { item: T; index: number };
 
@@ -47,9 +48,12 @@ type CollectionActionsProps = {
   saved?: boolean;
   onToggleSaved?: () => void;
   menu?: MenuItem[];
+  onRepeat?: () => void;
+  repeatActive?: boolean;
+  repeatLabel?: string;
 };
 
-export function CollectionActions({ playLabel, disabled, onPlay, onShuffle, onDownload, saved = false, onToggleSaved, menu }: CollectionActionsProps) {
+export function CollectionActions({ playLabel, disabled, onPlay, onShuffle, onDownload, saved = false, onToggleSaved, menu, onRepeat, repeatActive = false, repeatLabel = t("collection.repeating") }: CollectionActionsProps) {
   return (
     <div className="flex items-center gap-2">
       <button type="button" aria-label={playLabel} title="Play" disabled={disabled} onClick={onPlay} className={`${PLAY_BUTTON} mr-2`}>
@@ -58,6 +62,11 @@ export function CollectionActions({ playLabel, disabled, onPlay, onShuffle, onDo
       {onShuffle && (
         <button type="button" aria-label="Shuffle" title="Shuffle" disabled={disabled} onClick={onShuffle} className={ICON_BUTTON}>
           <Icon icon={Shuffle} />
+        </button>
+      )}
+      {onRepeat && (
+        <button type="button" aria-label={repeatLabel} title={repeatLabel} disabled={disabled} onClick={onRepeat} className={`${ICON_BUTTON} ${repeatActive ? "bg-accent text-on-accent hover:text-on-accent" : ""}`}>
+          <Icon icon={Repeat} />
         </button>
       )}
       {onToggleSaved && (
