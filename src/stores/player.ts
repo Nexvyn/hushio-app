@@ -187,7 +187,17 @@ function load(track: Track, fromSeconds = 0) {
   loadedId = track.id;
   usePlayer.setState({ duration: 0 });
   prefetchLyrics(track);
-  const started = playStream(track.id, track.title, fromSeconds, playMetaFor(track));
+  if (useSettings.getState().playAlbumAudio && mayHaveAlbumAudio(track)) {
+    void findAlbumAudio(track).then((sourceId) => {
+      if (generation === loadGeneration) startStream(track, sourceId ?? track.id, fromSeconds, generation);
+    });
+    return;
+  }
+  startStream(track, track.id, fromSeconds, generation);
+}
+
+function startStream(track: Track, sourceId: string, fromSeconds: number, generation: number) {
+  const started = playStream(sourceId, track.title, fromSeconds, playMetaFor(track));
   started.catch(() => {
     if (generation !== loadGeneration || usePlayer.getState().queue[usePlayer.getState().index]?.id !== track.id) return;
     usePlayer.setState({ playing: false, buffering: false });
