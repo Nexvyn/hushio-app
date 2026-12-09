@@ -218,6 +218,16 @@ impl<S: EventSink> Downloads<S> {
         url: String,
         dir: Option<PathBuf>,
     ) -> Result<(), String> {
+        self.enqueue_with_subfolder(track, url, dir, None)
+    }
+
+    pub fn enqueue_with_subfolder(
+        &self,
+        track: TrackInfo,
+        url: String,
+        dir: Option<PathBuf>,
+        subfolder: Option<String>,
+    ) -> Result<(), String> {
         if !valid_id(&track.id) {
             return Err("Track id is not valid".to_owned());
         }
@@ -229,6 +239,7 @@ impl<S: EventSink> Downloads<S> {
             Some(dir) => dir,
             None => self.inner.default_dir.clone(),
         };
+        let dir = join_subfolder(dir, subfolder.as_deref())?;
         let part = part_path(&dir, &track.id);
         let token = CancellationToken::new();
         {
@@ -615,6 +626,24 @@ fn valid_id(id: &str) -> bool {
 
 fn part_path(dir: &Path, id: &str) -> PathBuf {
     dir.join(format!(".{APP_SLUG}-{id}.part"))
+}
+
+fn join_subfolder(dir: PathBuf, subfolder: Option<&str>) -> Result<PathBuf, String> {
+    let Some(subfolder) = subfolder else { return Ok(dir) };
+    if subfolder.is_empty() || subfolder == "." || subfolder == ".." || subfolder.contains('/') || subfolder.contains('\\') {
+        return Err("Download subfolder is not valid".to_owned());
+    }
+    Ok(dir.join(sanitize_subfolder(subfolder)))
+}
+
+fn sanitize_subfolder(input: &str) -> String {
+    let replaced: String = input.chars().map(|c| if is_unsafe_char(c) { '_' } else { c }).collect();
+    let collapsed = replaced.split_whitespace().collect::<Vec<_>>().join(" ");
+    let trimmed = collapsed.trim().trim_end_matches(['.', ' ']);
+    let capped: String = trimmed.chars().take(100).collect();
+    let capped = capped.trim_end_matches(['.', ' ']);
+    if capped.is_empty() { return "artist".to_owned(); }
+    if is_reserved(capped) { format!("_{capped}") } else { capped.to_owned() }
 }
 
 fn remove_partials(part: &Path) {

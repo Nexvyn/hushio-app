@@ -15,8 +15,8 @@ use tokio::time::{sleep, timeout};
 use super::tags::{self, Cover, CoverFormat, Tags};
 use super::{
     DownloadEvent, Downloads, EventKind, EventSink, Policy, Throttle, TrackInfo, claim_name,
-    cover_url, is_webm, link_expires_soon, part_path, remove_partials, require_https,
-    sanitize_filename, valid_id,
+    cover_url, is_webm, join_subfolder, link_expires_soon, part_path, remove_partials, require_https,
+    sanitize_filename, sanitize_subfolder, valid_id,
 };
 
 struct Channel(mpsc::UnboundedSender<DownloadEvent>);
@@ -708,6 +708,21 @@ fn filenames_replace_unsafe_characters_and_collapse_spaces() {
     assert_eq!(sanitize_filename("a\u{200b}b\u{feff}c"), "a_b_c");
     assert_eq!(sanitize_filename("   "), "track");
     assert_eq!(sanitize_filename(&"x".repeat(150)).chars().count(), 120);
+}
+
+#[test]
+fn artist_subfolders_are_sanitized_and_capped() {
+    assert_eq!(sanitize_subfolder(" AC/DC. "), "AC_DC");
+    assert_eq!(sanitize_subfolder("CON"), "_CON");
+    assert_eq!(sanitize_subfolder(&"x".repeat(120)).chars().count(), 100);
+}
+
+#[test]
+fn artist_subfolder_join_rejects_path_traversal() {
+    let root = PathBuf::from("downloads");
+    assert_eq!(join_subfolder(root.clone(), Some("Artist")).expect("joined"), root.join("Artist"));
+    assert!(join_subfolder(root.clone(), Some("..")).is_err());
+    assert!(join_subfolder(root, Some("nested/escape")).is_err());
 }
 
 #[test]

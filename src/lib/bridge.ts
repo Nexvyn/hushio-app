@@ -514,8 +514,9 @@ export function downloadStart(
   dir?: string,
   exportCompat = false,
   resume = false,
+  subfolder?: string,
 ): Promise<void> {
-  return call<void>("download_start", { track: { ...track, resume }, url, dir, exportCompat });
+  return call<void>("download_start", { track: { ...track, resume }, url, dir, exportCompat, subfolder });
 }
 
 export function pickFolder(title?: string): Promise<string | null> {

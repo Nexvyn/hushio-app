@@ -17,6 +17,7 @@ import {
   revealDownload,
   removeDownload,
   openDownloadFolder,
+  sanitizeDownloadSubfolder,
   startDownload,
   type DownloadSource,
 } from "./downloads";
@@ -488,6 +489,23 @@ describe("downloadAll", () => {
   it("rounds the size estimate to a tenth of a GB", () => {
     downloadAll(songs(26), "Tiny");
     expect(useUI.getState().dialog?.body).toContain("roughly 1 GB");
+  });
+
+  it("passes a sanitized artist folder and leaves other downloads unchanged", async () => {
+    downloadAll([SONG], "Artist", "AC/DC. ");
+    await vi.waitFor(() => expect(bridge.downloadStart).toHaveBeenCalledTimes(1));
+    expect(bridge.downloadStart).toHaveBeenCalledWith(expect.anything(), expect.any(String), undefined, false, false, "AC_DC");
+
+    bridge.downloadStart.mockReset().mockResolvedValue(undefined);
+    useLibrary.setState({ downloads: {} });
+    downloadAll([SONG], "Album");
+    await vi.waitFor(() => expect(bridge.downloadStart).toHaveBeenCalledTimes(1));
+    expect(bridge.downloadStart.mock.calls[0]).toHaveLength(5);
+  });
+
+  it("sanitizes reserved and overlong artist folder names", () => {
+    expect(sanitizeDownloadSubfolder("CON")).toBe("_CON");
+    expect(sanitizeDownloadSubfolder("x".repeat(120))).toHaveLength(100);
   });
 });
 

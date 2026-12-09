@@ -1170,10 +1170,11 @@ fn download_start(
     url: String,
     dir: Option<String>,
     export_compat: Option<bool>,
+    subfolder: Option<String>,
 ) -> Result<(), String> {
     downloads::require_https(&url)?;
     let dir = reveal::target_dir(&folders, export_compat == Some(true), dir.map(PathBuf::from))?;
-    state.enqueue(track, url, dir)
+    state.enqueue_with_subfolder(track, url, dir, subfolder)
 }
 
 #[tauri::command]

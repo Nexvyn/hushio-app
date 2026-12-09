@@ -36,7 +36,7 @@ export type DownloadSource = {
   duration?: number;
 };
 
-type SentStream = { dir?: string; itag?: number; clen?: number };
+type SentStream = { dir?: string; subfolder?: string; itag?: number; clen?: number };
 
 const retried = new Set<string>();
 const sent = new Map<string, SentStream>();
@@ -86,7 +86,7 @@ function trackOf(source: DownloadSource): DownloadTrack {
   };
 }
 
-async function queue(source: DownloadSource, dir?: string, expired?: SentStream): Promise<void> {
+async function queue(source: DownloadSource, dir?: string, subfolder?: string, expired?: SentStream): Promise<void> {
   const library = useLibrary.getState();
   const track = trackOf(source);
   const hold = holding();
@@ -104,13 +104,17 @@ async function queue(source: DownloadSource, dir?: string, expired?: SentStream)
   try {
     const stream = await resolveStream(source.id, true, QUALITY_KBPS[downloadQuality], true);
     const resume = expired?.itag !== undefined && expired.itag === stream.itag && expired.clen === stream.clen;
-    sent.set(source.id, { dir: target, itag: stream.itag, clen: stream.clen });
+    sent.set(source.id, { dir: target, subfolder, itag: stream.itag, clen: stream.clen });
     if (holding()) {
       patch(source.id, { status: "waiting", progress: 0 });
       return;
     }
     paused.delete(source.id);
-    await downloadStart({ ...track, clen: stream.clen }, stream.url, target, exportDownloads, resume);
+    if (subfolder === undefined) {
+      await downloadStart({ ...track, clen: stream.clen }, stream.url, target, exportDownloads, resume);
+    } else {
+      await downloadStart({ ...track, clen: stream.clen }, stream.url, target, exportDownloads, resume, subfolder);
+    }
   } catch (error) {
     patch(source.id, { status: "failed", progress: 0 });
     notify(`Download failed: ${describe(error)}`, "error", source.thumb);
@@ -224,7 +228,7 @@ export function handleDownloadEvent(event: DownloadEvent): void {
       }
       retried.add(id);
       const last = sent.get(id);
-      void queue(item.track, last?.dir, last);
+      void queue(item.track, last?.dir, last?.subfolder, last);
       return;
     }
     case "failed":
@@ -329,7 +333,16 @@ export async function chooseDownloadFolder(): Promise<void> {
   notify("Download folder updated", "success");
 }
 
-export function downloadAll(sources: DownloadSource[], what: string): void {
+export function sanitizeDownloadSubfolder(input: string): string {
+  const replaced = Array.from(input, (char) => /[\\/:*?"<>|\u0000-\u001f]/u.test(char) ? "_" : char).join("");
+  const collapsed = replaced.split(/\s+/u).filter(Boolean).join(" ");
+  const trimmed = collapsed.replace(/[. ]+$/u, "").slice(0, 100).replace(/[. ]+$/u, "");
+  if (!trimmed) return "artist";
+  const stem = trimmed.split(".", 1)[0].toLowerCase();
+  return /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/u.test(stem) ? `_${trimmed}` : trimmed;
+}
+
+export function downloadAll(sources: DownloadSource[], what: string, subfolder?: string): void {
   const downloads = useLibrary.getState().downloads;
   const seen = new Set<string>();
   const pending = sources.filter((source) => {
@@ -344,7 +357,8 @@ export function downloadAll(sources: DownloadSource[], what: string): void {
   }
   const start = () => {
     notify(`Downloading ${plural(pending.length, "song", "songs")} from ${what}`);
-    for (const source of pending) void startDownload(source);
+    const folder = subfolder ? sanitizeDownloadSubfolder(subfolder) : undefined;
+    for (const source of pending) void queue(source, undefined, folder);
   };
   if (pending.length <= DOWNLOAD_ALL_CONFIRM) {
     start();
