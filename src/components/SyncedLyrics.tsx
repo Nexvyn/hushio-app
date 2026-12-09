@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { animate, motion, useMotionValue, useTransform, type AnimationPlaybackControls } from "motion/react";
+import { ArrowDown } from "@phosphor-icons/react";
+import { Icon } from "./Icon";
 import { getPlaybackPosition } from "../lib/audio";
 import type { LyricsResult, SyncedLyricLine, SyncedLyricWord } from "../lib/bridge";
 import {
@@ -221,6 +223,7 @@ export function SyncedLyrics({ lyrics, loading, offset = 0, trackKey, onArt = fa
   const glideRef = useRef<AnimationPlaybackControls | null>(null);
   const lastActive = useRef(-1);
   const [browsing, setBrowsing] = useState(false);
+  const [activeLineVisible, setActiveLineVisible] = useState(true);
   const browsingRef = useRef(false);
   const pressAt = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
@@ -243,6 +246,23 @@ export function SyncedLyrics({ lyrics, loading, offset = 0, trackKey, onArt = fa
     lastActive.current = -1;
     setBrowsing(true);
   }, [autoOffset]);
+
+  const updateActiveLineVisibility = useCallback(() => {
+    const scroller = scrollerRef.current;
+    const line = activeRef.current;
+    if (!scroller || !line) return;
+    const lineBox = line.getBoundingClientRect();
+    const box = scroller.getBoundingClientRect();
+    setActiveLineVisible(lineBox.bottom > box.top && lineBox.top < box.bottom);
+  }, []);
+
+  const returnToCurrent = useCallback(() => {
+    glideRef.current?.stop();
+    glideRef.current = null;
+    lastActive.current = -1;
+    setActiveLineVisible(true);
+    endBrowsing();
+  }, [endBrowsing]);
 
   useEffect(() => () => glideRef.current?.stop(), []);
 
@@ -267,6 +287,12 @@ export function SyncedLyrics({ lyrics, loading, offset = 0, trackKey, onArt = fa
     });
     return () => cancelAnimationFrame(frame);
   }, [activeIndex, lines, still, browsing, anchor, autoOffset]);
+
+  useEffect(() => {
+    if (!browsing) return;
+    const frame = requestAnimationFrame(updateActiveLineVisibility);
+    return () => cancelAnimationFrame(frame);
+  }, [activeIndex, browsing, updateActiveLineVisibility]);
 
   useEffect(() => {
     const scroller = scrollerRef.current;
@@ -294,6 +320,7 @@ export function SyncedLyrics({ lyrics, loading, offset = 0, trackKey, onArt = fa
   }
 
   const fadeMask = onArt ? ART_FADE_MASK : FADE_MASK;
+  const showReturnButton = browsing && !activeLineVisible;
 
   const moveFocus = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -409,6 +436,21 @@ export function SyncedLyrics({ lyrics, loading, offset = 0, trackKey, onArt = fa
 
   return (
     <div className="relative -mx-6 flex min-h-0 flex-1" style={{ maskImage: EDGE_MASK, WebkitMaskImage: EDGE_MASK }}>
+      <motion.button
+        type="button"
+        aria-label="Back to current lyric"
+        aria-hidden={!showReturnButton}
+        tabIndex={showReturnButton ? 0 : -1}
+        title="Back to current lyric"
+        onClick={returnToCurrent}
+        initial={false}
+        animate={showReturnButton ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.9 }}
+        transition={still ? { duration: 0 } : { duration: DURATION_MS.fade / 1000, ease: EASE_IN_OUT }}
+        style={{ pointerEvents: showReturnButton ? "auto" : "none" }}
+        className={`absolute bottom-4 right-4 z-20 grid h-9 w-9 place-items-center rounded-full bg-black/40 ${onArt ? "text-art" : "text-ink-1"} shadow-sm hover:bg-black/60 ${FOCUS_RING}`}
+      >
+        <Icon icon={ArrowDown} />
+      </motion.button>
       <div
         ref={scrollerRef}
         data-lyrics-scroll=""
@@ -423,6 +465,7 @@ export function SyncedLyrics({ lyrics, loading, offset = 0, trackKey, onArt = fa
           if (!scroller || !line) return;
           const lineBox = line.getBoundingClientRect();
           const box = scroller.getBoundingClientRect();
+          setActiveLineVisible(lineBox.bottom > box.top && lineBox.top < box.bottom);
           if (lineBox.bottom >= box.top - scroller.clientHeight && lineBox.top <= box.bottom + scroller.clientHeight) endBrowsing();
         }}
         onPointerDown={(event) => {

@@ -157,7 +157,7 @@ describe("SyncedLyrics", () => {
   });
 
   it("renders one button per visible line and highlights the active one", () => {
-    usePlayer.setState({ position: 2.2 });
+    usePlayer.setState({ position: 2.2, playing: true });
     render(<SyncedLyrics lyrics={lyricsWith(FOUR_LINES)} loading={false} />);
     const buttons = lineButtons();
     expect(buttons).toHaveLength(4);
@@ -389,6 +389,41 @@ describe("SyncedLyrics", () => {
     expect(lineButtons()[5].style.filter).toBe("");
 
     expect(lineButtons()[5].style.filter).toBe("");
+  });
+
+  it("shows the return button only when browsing with the active line off-screen", () => {
+    usePlayer.setState({ position: 2.2 });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.hasAttribute("data-line")) return rect(1000, 40);
+      return rect(0, 400);
+    });
+    const { container } = render(<SyncedLyrics lyrics={lyricsWith(SIX_LINES)} loading={false} />);
+    const scroller = scrollerOf(container);
+    Object.defineProperty(scroller, "clientHeight", { value: 400, configurable: true });
+
+    expect(screen.queryByRole("button", { name: "Back to current lyric" })).toBeNull();
+    fireEvent.wheel(scroller);
+    fireEvent.scroll(scroller);
+    act(() => flushFrames(0));
+    expect(screen.getByRole("button", { name: "Back to current lyric" })).toBeTruthy();
+  });
+
+  it("returns to the active line and ends browsing", () => {
+    usePlayer.setState({ position: 2.2, playing: true });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.hasAttribute("data-line")) return rect(1000, 40);
+      return rect(0, 400);
+    });
+    const { container } = render(<SyncedLyrics lyrics={lyricsWith(SIX_LINES)} loading={false} />);
+    const scroller = scrollerOf(container);
+    Object.defineProperty(scroller, "clientHeight", { value: 400, configurable: true });
+    fireEvent.wheel(scroller);
+    fireEvent.scroll(scroller);
+    act(() => flushFrames(0));
+    fireEvent.click(screen.getByRole("button", { name: "Back to current lyric" }));
+
+    expect(screen.queryByRole("button", { name: "Back to current lyric" })).toBeNull();
+    expect(lineButtons()[4].style.filter).toContain("blur");
   });
 
   it("restores focus mode at once when a line is clicked", () => {
