@@ -14,6 +14,7 @@ import {
   lift,
   loadCardImages,
   renderReplayCard,
+  replayCardTextLines,
   type CardImages,
   type ReplayCardInput,
 } from "./replayCard";
@@ -220,10 +221,10 @@ describe("renderReplayCard", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders a 1080 by 1920 PNG", async () => {
+  it("renders a 1080 by 1350 PNG", async () => {
     const blob = await renderReplayCard(card);
     expect(blob.type).toBe("image/png");
-    expect(sizes).toEqual({ width: 1080, height: 1920 });
+    expect(sizes).toEqual({ width: 1080, height: 1350 });
     expect(textDrawn(ctx)).toContain("REPLAY");
   });
 
@@ -284,5 +285,18 @@ describe("buildReplayCard", () => {
   it("leaves the sleeve empty when no album is listed", () => {
     const built = buildReplayCard({ data: { ...data, albums: [] }, periodLabel: "x", activeDays: 0, tint: "1 2 3" });
     expect(built.sleeve).toBeNull();
+  });
+
+  it("returns the recap text lines in layout order", () => {
+    const built = buildReplayCard({ data, periodLabel: "November 2026", activeDays: 2, tint: "60 60 64" });
+    expect(replayCardTextLines(built)).toEqual([
+      "121 minutes listened",
+      "9 songs played",
+      "Top song: Song 0",
+      "Top artist: Top artist",
+      "Top album: Album",
+      "Busiest day: No busiest day",
+      "Favourite time: No favourite time",
+    ]);
   });
 });

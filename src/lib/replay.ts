@@ -34,6 +34,16 @@ export type ReplayData = {
   counts: { tracks: number; artists: number; albums: number };
 };
 
+export type ReplayRecap = {
+  minutes: number;
+  songsPlayed: number;
+  topSong: ReplayData["tracks"][number] | null;
+  topArtist: ReplayData["artists"][number] | null;
+  topAlbum: ReplayData["albums"][number] | null;
+  busiestDay: DayMs | null;
+  favouriteTime: ReturnType<typeof topDayPart>;
+};
+
 const LIST_LIMIT = 50;
 const UNKNOWN_ARTIST = "unknown artist";
 const CREDIT_SPLIT = /\s*(?:,|&|\bfeat\.?(?=\s)|\bft\.?(?=\s)|\bfeaturing\b)\s*/i;
@@ -119,6 +129,18 @@ export function biggestDay(days: DayMs[]): DayMs | null {
     if (entry.ms > 0 && (best === null || entry.ms > best.ms)) best = entry;
   }
   return best;
+}
+
+export function replayRecap(data: ReplayData): ReplayRecap {
+  return {
+    minutes: fmtMinutes(data.totalMs),
+    songsPlayed: data.plays,
+    topSong: data.tracks[0] ?? null,
+    topArtist: data.artists[0] ?? null,
+    topAlbum: data.albums[0] ?? null,
+    busiestDay: biggestDay(data.days),
+    favouriteTime: topDayPart(data.hours),
+  };
 }
 
 export function peakHour(hours: number[]): number | null {

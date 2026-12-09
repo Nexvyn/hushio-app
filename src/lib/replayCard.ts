@@ -1,10 +1,10 @@
 import { APP_NAME } from "./app";
 import { copyImage } from "./bridge";
 import { downloadBlob } from "./downloadText";
-import { fmtHours, fmtMinutes, type ReplayData } from "./replay";
+import { fmtHours, fmtMinutes, replayRecap, type ReplayData, type ReplayRecap } from "./replay";
 
 export const CARD_WIDTH = 1080;
-export const CARD_HEIGHT = 1920;
+export const CARD_HEIGHT = 1350;
 export const COVER_TIMEOUT_MS = 8000;
 
 const PAD = 84;
@@ -30,6 +30,7 @@ export type ReplayCardInput = {
   sleeve: string | null;
   label: string | null;
   colors: [string, string];
+  recap?: ReplayRecap;
 };
 
 export type CardImages = Map<string, HTMLImageElement | null>;
@@ -214,10 +215,10 @@ function drawColumn(
   ctx.font = `700 25px ${BODY}`;
   ctx.letterSpacing = "6px";
   ctx.fillStyle = "rgb(255 255 255 / 0.6)";
-  ctx.fillText(heading, x, 1196);
+  ctx.fillText(heading, x, 1400);
   ctx.letterSpacing = "0px";
   rows.slice(0, 5).forEach((row, index) => {
-    const y = 1228 + index * 106;
+    const y = 1432 + index * 78;
     ctx.font = `800 30px ${DISPLAY}`;
     ctx.fillStyle = index === 0 ? WHITE : "rgb(255 255 255 / 0.45)";
     ctx.fillText(String(index + 1).padStart(2, "0"), x, y + 50);
@@ -237,6 +238,8 @@ export function drawReplayCard(ctx: CanvasRenderingContext2D, card: ReplayCardIn
 
   ctx.fillStyle = BACKGROUND;
   ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+  ctx.save();
+  ctx.scale(1, CARD_HEIGHT / 1920);
 
   if (label) {
     ctx.save();
@@ -325,6 +328,11 @@ export function drawReplayCard(ctx: CanvasRenderingContext2D, card: ReplayCardIn
   ctx.fillStyle = "rgb(255 255 255 / 0.88)";
   ctx.fillText(fit(ctx, facts.join("  ·  "), 912), PAD, 1108);
 
+  const lines = replayCardTextLines(card);
+  ctx.font = `500 25px ${BODY}`;
+  ctx.fillStyle = "rgb(255 255 255 / 0.72)";
+  lines.slice(1).forEach((line, index) => ctx.fillText(fit(ctx, line, 912), PAD, 1150 + index * 32));
+
   drawColumn(
     ctx,
     PAD,
@@ -347,6 +355,21 @@ export function drawReplayCard(ctx: CanvasRenderingContext2D, card: ReplayCardIn
   ctx.font = `500 26px ${BODY}`;
   ctx.fillStyle = "rgb(255 255 255 / 0.6)";
   ctx.fillText(`Your listening, counted by ${APP_NAME}`, PAD, 1850);
+  ctx.restore();
+}
+
+export function replayCardTextLines(card: ReplayCardInput): string[] {
+  const recap = card.recap;
+  if (!recap) return [`${card.minutes.toLocaleString()} minutes listened`, `${card.plays} plays`, `${card.activeDays} active days`];
+  return [
+    `${recap.minutes.toLocaleString()} minutes listened`,
+    `${recap.songsPlayed.toLocaleString()} songs played`,
+    `Top song: ${recap.topSong?.title ?? "No top song"}`,
+    `Top artist: ${recap.topArtist?.name ?? "No top artist"}`,
+    `Top album: ${recap.topAlbum?.title ?? "No top album"}`,
+    `Busiest day: ${recap.busiestDay?.date ?? "No busiest day"}`,
+    `Favourite time: ${recap.favouriteTime?.label ?? "No favourite time"}`,
+  ];
 }
 
 function loadImage(url: string): Promise<HTMLImageElement | null> {
@@ -425,5 +448,6 @@ export function buildReplayCard(input: {
     sleeve: data.albums[0]?.thumb ?? null,
     label: top?.thumb ?? null,
     colors: [tint, lift(tint, 40)],
+    recap: replayRecap(data),
   };
 }

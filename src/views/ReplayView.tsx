@@ -26,6 +26,7 @@ import {
   periodLabel,
   peakHour,
   replayEmptyMessage,
+  replayRecap,
   type ReplayData,
   type ReplayPeriod,
 } from "../lib/replay";
@@ -160,6 +161,50 @@ function LinerNotes({ data }: { data: ReplayData }) {
         </div>
       )}
     </div>
+  );
+}
+
+function YearRecap({ data }: { data: ReplayData }) {
+  const recap = replayRecap(data);
+  const busiest = recap.busiestDay
+    ? new Date(`${recap.busiestDay.date}T12:00:00`).toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "short",
+        day: "numeric",
+      })
+    : "—";
+  const facts = [
+    { label: "Total minutes", value: recap.minutes.toLocaleString() },
+    { label: "Songs played", value: recap.songsPlayed.toLocaleString() },
+    { label: "Top song", value: recap.topSong?.title ?? "—", detail: recap.topSong?.artist },
+    { label: "Top artist", value: recap.topArtist?.name ?? "—" },
+    { label: "Top album", value: recap.topAlbum?.title ?? "—", detail: recap.topAlbum?.artist },
+    { label: "Busiest day", value: busiest },
+    { label: "Favourite time", value: recap.favouriteTime?.label ?? "—" },
+  ];
+  return (
+    <section aria-labelledby="replay-year-recap" className="rounded-[26px] bg-accent p-6 text-on-accent md:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-meta font-medium opacity-75">Hushio presents</p>
+          <h2 id="replay-year-recap" className="mt-1 font-display text-[36px] font-extrabold tracking-[-0.03em]">
+            Your year in music
+          </h2>
+        </div>
+        {recap.topSong?.thumb && (
+          <img src={recap.topSong.thumb} alt="" className="h-20 w-20 rounded-[14px] object-cover outline outline-1 outline-white/20" />
+        )}
+      </div>
+      <div className="mt-7 grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+        {facts.map((fact) => (
+          <div key={fact.label} className="rounded-[16px] bg-black/15 p-4">
+            <p className="text-meta opacity-75">{fact.label}</p>
+            <p className="mt-2 truncate text-body font-semibold" title={fact.value}>{fact.value}</p>
+            {fact.detail && <p className="mt-1 truncate text-meta opacity-75">{fact.detail}</p>}
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -339,6 +384,7 @@ function Body({
 }) {
   return (
     <div className="space-y-10">
+      {period === "year" && <YearRecap data={data} />}
       <Hero
         minutes={fmtMinutes(data.totalMs)}
         plays={data.plays}

@@ -12,6 +12,7 @@ import {
   dayPartShares,
   isThinHistory,
   replayEmptyMessage,
+  replayRecap,
   topDayPart,
   type JournalEntry,
 } from "./replay";
@@ -173,6 +174,16 @@ describe("journalReplay", () => {
       { date: "2026-11-05", ms: 30_000 },
       { date: "2026-11-09", ms: 120_000 },
     ]);
+  });
+
+  it("builds the year recap from the journal summary", () => {
+    const recap = replayRecap(data);
+    expect(recap.minutes).toBe(4);
+    expect(recap.songsPlayed).toBe(3);
+    expect(recap.topSong?.title).toBe("New");
+    expect(recap.topArtist?.name).toBe("Dua Lipa");
+    expect(recap.busiestDay?.date).toBe("2026-11-09");
+    expect(recap.favouriteTime?.label).toBe("Evening");
   });
 });
 
