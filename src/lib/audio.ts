@@ -41,6 +41,7 @@ import { NativeAudioDeck, onExclusiveRejected, usesNativeAudio } from "./nativeA
 import { appVolume, blendForOutput, EXCLUSIVE_UNAVAILABLE, eqForOutput, exclusiveActive, levelGain } from "./exclusive";
 import { gaplessEligible, keepsPrepared, shouldPrepareGapless } from "./gapless";
 import { type Clip, clipDeckTime, clipDuration, clipEnded, clipFrom, clipPosition, isCueTrackId } from "./clip";
+import { syncMediaShortcuts } from "./mediaShortcuts";
 
 export { TEST_SONG_ID, TEST_SONG_TITLE } from "./devSong";
 
@@ -1134,6 +1135,8 @@ useSettings.subscribe((state, previous) => {
 });
 
 applySpeed();
+applyTranspose();
 applyEq(eqSettingsOf(useSettings.getState()));
 applySink(useSettings.getState().audioSinkId);
 if (ANDROID) startAndroidEngine((type) => audio.dispatchEvent(new Event(type)));
+void syncMediaShortcuts();

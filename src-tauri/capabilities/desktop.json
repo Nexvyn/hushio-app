@@ -11,6 +11,7 @@
     "macOS"
   ],
   "permissions": [
-    "updater:default"
+    "updater:default",
+    "global-shortcut:default"
   ]
 }

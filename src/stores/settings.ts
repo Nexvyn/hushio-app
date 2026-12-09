@@ -40,6 +40,22 @@ const LYRICS_OFFSET_STEPS_PER_SECOND = 20;
 
 export const CROSSFADE_LIMIT = 12;
 export const PLAYBACK_SPEED_RANGE = [0.5, 2] as const;
+export const TRANSPOSE_RANGE = [-6, 6] as const;
+export type Accent = "default" | "system" | `#${string}`;
+export type ShortcutBindings = {
+  playPause: string;
+  next: string;
+  previous: string;
+  volumeUp: string;
+  volumeDown: string;
+};
+export const DEFAULT_SHORTCUT_BINDINGS: ShortcutBindings = {
+  playPause: "Ctrl+Alt+Space",
+  next: "Ctrl+Alt+Right",
+  previous: "Ctrl+Alt+Left",
+  volumeUp: "Ctrl+Alt+Up",
+  volumeDown: "Ctrl+Alt+Down",
+};
 
 export const STREAMING_QUALITIES = ["low", "medium", "high", "lossless"] as const;
 export type StreamingQuality = (typeof STREAMING_QUALITIES)[number];
@@ -220,6 +236,8 @@ function nullable(check: SettingCheck): SettingCheck {
 
 const isBoolean: SettingCheck = (value) => typeof value === "boolean";
 const isString: SettingCheck = (value) => typeof value === "string";
+const isAccent: SettingCheck = (value) => value === "default" || value === "system" || (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value));
+const isShortcutBindings: SettingCheck = (value) => typeof value === "object" && value !== null && ["playPause", "next", "previous", "volumeUp", "volumeDown"].every((key) => typeof (value as Record<string, unknown>)[key] === "string");
 
 export const SETTING_CHECKS: Record<string, SettingCheck> = {
   theme: isThemeMode,

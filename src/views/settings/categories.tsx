@@ -28,7 +28,7 @@ import type { View } from "../../stores/navigation";
 import { scrobbleRows, type ScrobbleContext } from "./scrobble";
 import type { DiscordContext } from "./discord";
 import type { SettingsState, SettingsValues } from "../../stores/settings";
-import { CROSSFADE_LIMIT, DOWNLOAD_QUALITIES, LOUDNESS_LEVELS, LYRICS_OFFSET_LIMIT, LYRICS_PROVIDERS, LYRICS_TEXT_SIZES, PLAYBACK_SPEED_RANGE, STREAMING_QUALITIES, toggleLyricsProvider } from "../../stores/settings";
+import { CROSSFADE_LIMIT, DOWNLOAD_QUALITIES, LOUDNESS_LEVELS, LYRICS_OFFSET_LIMIT, LYRICS_PROVIDERS, LYRICS_TEXT_SIZES, PLAYBACK_SPEED_RANGE, STREAMING_QUALITIES, TRANSPOSE_RANGE, toggleLyricsProvider, type ShortcutBindings } from "../../stores/settings";
 
 export const CATEGORY_IDS = [
   "account",
@@ -119,6 +119,45 @@ type Choice = (typeof THEME_OPTIONS | typeof STREAMING_QUALITIES | typeof DOWNLO
 
 function choices<T extends Choice>(values: readonly T[]): RadioOption<T>[] {
   return values.map((value) => ({ value, label: t(`settings.choice.${value}`) }));
+}
+
+const SHORTCUT_KEYS: (keyof ShortcutBindings)[] = ["playPause", "next", "previous", "volumeUp", "volumeDown"];
+
+function shortcutLabel(key: keyof ShortcutBindings): string {
+  return t(`settings.shortcut.${key}`);
+}
+
+function shortcutCombo(event: KeyboardEvent): string | null {
+  if (event.key === "Escape") return null;
+  const modifiers = [event.ctrlKey ? "Ctrl" : "", event.altKey ? "Alt" : "", event.shiftKey ? "Shift" : "", event.metaKey ? "Meta" : ""].filter(Boolean);
+  const key = event.key.length === 1 ? event.key.toUpperCase() : event.key;
+  return modifiers.length > 0 ? [...modifiers, key].join("+") : key;
+}
+
+function ShortcutEditor({ settings }: { settings: SettingsState }) {
+  const [recording, setRecording] = useState<keyof ShortcutBindings | null>(null);
+  useEffect(() => {
+    if (!recording) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      event.preventDefault();
+      if (event.key === "Escape") {
+        setRecording(null);
+        return;
+      }
+      const combo = shortcutCombo(event);
+      if (!combo) return;
+      settings.setValue("shortcutBindings", { ...settings.shortcutBindings, [recording]: combo });
+      setRecording(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [recording, settings]);
+  return <div className="flex flex-col items-end gap-1">
+    {SHORTCUT_KEYS.map((key) => <div key={key} className="flex items-center gap-3">
+      <span className="text-meta text-ink-2">{shortcutLabel(key)}: {settings.shortcutBindings[key]}</span>
+      <SettingsButton onClick={() => setRecording(key)}>{recording === key ? t("settings.action.pressKey") : t("settings.action.change")}</SettingsButton>
+    </div>)}
+  </div>;
 }
 
 function flag(settings: SettingsState, key: BooleanKey) {
@@ -396,6 +435,25 @@ function playbackCategory(context: BuildContext): SettingsCategory {
     });
   }
 
+  const shortcuts: SettingsGroup = {
+    title: t("settings.group.keyboardShortcuts"),
+    rows: platform === "android" ? [] : [
+      {
+        id: "media-shortcuts",
+        icon: SpeakerHigh,
+        title: t("settings.row.mediaShortcuts"),
+        toggle: flag(s, "mediaShortcuts"),
+      },
+      {
+        id: "shortcut-bindings",
+        icon: SpeakerHigh,
+        title: t("settings.row.shortcutBindings"),
+        stacked: true,
+        control: <ShortcutEditor settings={s} />,
+      },
+    ],
+  };
+
   const advanced: RowSpec[] = [{
     id: "stats-for-nerds",
     icon: ChartBar,
@@ -429,6 +487,7 @@ function playbackCategory(context: BuildContext): SettingsCategory {
       { title: t("settings.group.transitions"), rows: transitions },
       { title: t("settings.group.queue"), rows: queue },
       { title: t("settings.group.playbackBehavior"), rows: behavior },
+      shortcuts,
       { title: t("settings.group.advanced"), rows: advanced },
     ].filter((group) => group.rows.length > 0),
   };

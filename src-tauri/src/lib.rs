@@ -758,6 +758,7 @@ pub fn run() {
     #[cfg(desktop)]
     {
         builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+        builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
     }
     builder = builder.plugin(tauri_plugin_deep_link::init());
     #[cfg(desktop)]
