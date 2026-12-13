@@ -274,6 +274,7 @@ function MarqueeTitle({ text }: { text: string }) {
 
 function NowPlayingView({ exiting, hintVisible }: { exiting: boolean; hintVisible: boolean }) {
   const panelRef = useRef<HTMLElement>(null);
+  const collapseRef = useRef<HTMLButtonElement>(null);
   const reduced = reducedMotion();
   const track = usePlayer(currentTrack);
   const duration = usePlayer((state) => state.duration);
@@ -331,7 +332,7 @@ function NowPlayingView({ exiting, hintVisible }: { exiting: boolean; hintVisibl
   const idle = useIdleChrome(playing && !menuOpen && !exiting);
   useEffect(() => {
     const previous = document.activeElement;
-    panelRef.current?.querySelector<HTMLElement>("button:not([disabled])")?.focus({ preventScroll: true });
+    collapseRef.current?.focus({ preventScroll: true });
     return () => { if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true }); };
   }, []);
   const trapFocus = (event: KeyboardEvent<HTMLElement>) => {
@@ -394,7 +395,9 @@ function NowPlayingView({ exiting, hintVisible }: { exiting: boolean; hintVisibl
           className={`relative z-10 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] pl-3 pr-4 ${chrome} ${chromeMotion}`}
         >
           <div data-tauri-drag-region className="flex items-center justify-start">
+            {hasCaptionButtons(platform) && <CaptionButtons side="left" variant="compact" />}
             <button
+              ref={collapseRef}
               type="button"
               title="Close (Esc)"
               aria-label="Close Now Playing"
@@ -435,7 +438,7 @@ function NowPlayingView({ exiting, hintVisible }: { exiting: boolean; hintVisibl
             </div>
           </div>
           <div data-tauri-drag-region className="flex h-full items-stretch justify-end pl-3">
-            {hasCaptionButtons(platform) && <CaptionButtons variant="compact" />}
+            {hasCaptionButtons(platform) && <CaptionButtons side="right" variant="compact" />}
           </div>
         </header>
 

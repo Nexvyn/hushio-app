@@ -1,0 +1,31 @@
+[data-caption-side="left"] { margin-right: auto; }
+[data-caption-side="left"]:not(:last-child) { margin-right: 8px; }
+[data-caption-style="macos"] button {
+  display: grid;
+  width: 24px;
+  height: 36px;
+  place-items: center;
+  border-radius: 8px;
+}
+[data-caption-style="macos"] span {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  color: rgb(20 12 6 / 80%);
+}
+[data-caption-action="close"] span { background: #ff605c; }
+[data-caption-action="minimize"] span { background: #ffbd44; }
+[data-caption-action="maximize"] span { background: #28c840; }
+[data-caption-style="macos"] svg { opacity: 0; }
+[data-caption-style="macos"]:is(:hover, :focus-within) svg { opacity: 1; }
+[data-caption-style="macos"] button:active span { transform: scale(0.87); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-caption-style="macos"] svg { transition: opacity var(--dur-press) var(--ease-out); }
+  [data-caption-style="macos"] span { transition: transform var(--dur-press) var(--ease-out); }
+}
+.app-toolbar:has(.studio-wordmark):has([data-caption-side="left"]) > div:first-child > span { width: auto; }
+.app-toolbar:has(.studio-wordmark):has([data-caption-side="left"]) {
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 36vw) minmax(max-content, 1fr);
+}

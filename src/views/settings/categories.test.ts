@@ -9,6 +9,7 @@ vi.mock("../../lib/persist", () => ({
 }));
 
 import { buildCategories, type BuildContext, type RowSpec } from "./categories";
+import { filterCategories } from "./search";
 import { INITIAL_UPDATE_STATE } from "../../lib/updates";
 import { useSettings } from "../../stores/settings";
 
@@ -46,6 +47,29 @@ function row(platform: BuildContext["platform"], id: string): RowSpec {
   if (found === undefined) throw new Error(`missing row ${id}`);
   return found;
 }
+
+describe("Desktop appearance", () => {
+  it.each(["linux", "windows", "macos"] as const)("finds the theme picker on %s", (platform) => {
+    const [display] = filterCategories(buildCategories(context(platform)), "dynamic theme");
+    expect(display?.groups[0].body).toBeDefined();
+    expect(display?.id).toBe("display");
+  });
+
+  it("keeps the existing Android color scheme options", () => {
+    expect(filterCategories(buildCategories(context("android")), "Liquid Design")).toEqual([]);
+    expect(soundOrPlayback("android", "theme").control).toBeDefined();
+  });
+
+  it.each(["linux", "windows"] as const)("finds window controls by button name on %s", (platform) => {
+    const [display] = filterCategories(buildCategories(context(platform)), "maximize");
+    expect(display?.id).toBe("display");
+    expect(display?.groups[0].body).toBeDefined();
+  });
+
+  it.each(["macos", "android"] as const)("omits custom window controls on %s", (platform) => {
+    expect(filterCategories(buildCategories(context(platform)), "Show window controls")).toEqual([]);
+  });
+});
 
 describe("About app downloads row", () => {
   it("explains that the page offers downloads for other devices", () => {
