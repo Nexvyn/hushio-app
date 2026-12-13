@@ -1,0 +1,77 @@
+/* Keep the same moving light under the library, lyrics and expanded player. */
+.app-shell[data-glass] {
+  --glass-tint: .50;
+  --glass-shade: .30;
+  --ink-2: 222 220 226;
+  --ink-3: 195 192 204;
+  --frost: linear-gradient(145deg, #ffffff1a, #ffffff03 32%, transparent 60%, #ffffff0b), rgb(var(--surface) / var(--glass-tint));
+  --lens: radial-gradient(ellipse at 21% -28%, #ffffff29, transparent 61%), linear-gradient(123deg, #ffffff0b, transparent 74%, #ffffff10), rgb(var(--base) / .36);
+}
+:root[data-theme=light] .app-shell[data-glass] {
+  --glass-tint: .63;
+  --glass-shade: .42;
+  --ink-2: 67 63 72;
+  --ink-3: 87 80 94;
+}
+.studio-glass {
+  position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background: linear-gradient(130deg, rgb(var(--ambient-0)), rgb(var(--ambient-1)));
+}
+.studio-glass canvas { position: absolute; width: 100%; height: 100%; }
+.studio-glass img {
+  position: absolute; inset: -12%; width: 124%; height: 124%; max-width: none; object-fit: cover;
+  filter: blur(64px) saturate(1.7); mix-blend-mode: color;
+}
+.studio-glass::after { content: ''; position: absolute; inset: 0; background: rgb(var(--base) / var(--glass-shade)); }
+.app-shell[data-glass] :is(.app-toolbar, .app-player-bar) { background: transparent; }
+[data-glass] .studio-panels > :is(.shell-sidebar, .app-main, .shell-rail) {
+  background: var(--frost);
+  backdrop-filter: blur(5px) saturate(1.18);
+}
+[data-glass] .studio-panels > aside.fixed, [data-glass] .theme-popover {
+  background: linear-gradient(145deg, #ffffff14, transparent 55%), rgb(var(--panel) / .9);
+  backdrop-filter: blur(28px) saturate(1.36);
+}
+[data-glass] .studio-search #global-search {
+  background: var(--lens);
+  backdrop-filter: blur(16px) saturate(1.3);
+}
+[data-glass] .studio-search #global-search:is(:hover, :focus) { background-color: rgb(var(--base) / .54); }
+/* A clipped popover can lose its backdrop blur in WebKitGTK. Keep titles legible over artwork. */
+[data-glass] .studio-search .search-suggestions-panel {
+  background: linear-gradient(140deg, #ffffff14, transparent 60%),
+    radial-gradient(ellipse at 96% 0%, rgb(var(--ambient-0) / .24), transparent 75%), rgb(var(--panel));
+}
+[data-glass] :is(.studio-rail-body .studio-stage, .shell-rail [role=tablist], .desktop-settings-layout > aside,
+  .desktop-settings-layout [data-group-box], .studio-view-replay .bg-panel, .app-main input[type=search],
+  .lyrics-center > button, .lyrics-center [role=group], .lyrics-center button[aria-pressed=false]) { background: var(--lens); }
+[data-glass] :is(.studio-nav [aria-current], .shell-rail [role=tab] > .bg-selected,
+  .shell-sidebar button[aria-current], .desktop-settings-layout [aria-current=page], .theme-schemes label:has(:checked)) {
+  background: linear-gradient(125deg, rgb(var(--ink-1) / .20), rgb(var(--ink-1) / .08));
+}
+[data-glass] .studio-actions button:first-child { background-color: #fff4f7; }
+[data-glass] .studio-feature { background: radial-gradient(ellipse at 95% 20%, #ffffff18, transparent 64%), linear-gradient(108deg, #1c1320d6, #19182283 60%, #17192736), rgb(var(--ambient-0) / .36); }
+[data-glass] .studio-rail-body .studio-backdrop { opacity: .64; }
+/* Leave the route mounted so closing lyrics preserves its scroll position. */
+.app-main:has(.lyrics-center) #view-scroll { visibility: hidden; }
+.app-main .lyrics-content { padding-inline: clamp(28px, 5cqw, 64px); }
+.app-main .lyrics-content [data-line] > span > span:first-child { font-size: calc(clamp(27px, 4.3cqw, 42px) * var(--lyric-scale)); }
+[data-glass] .studio-panels > .app-main:has(.lyrics-center) { --glass-tint: .32; background: rgb(var(--surface) / var(--glass-tint)); backdrop-filter: none; }
+[data-glass] .app-main .lyrics-center { background: linear-gradient(105deg, rgb(var(--base) / .47), rgb(var(--base) / .24) 57%, transparent); }
+[data-glass] [role=dialog][data-idle] { background: rgb(var(--base) / .55); }
+[data-glass] [role=dialog][data-idle] > [data-ambient-backdrop] { display: none; }
+[data-glass] [role=dialog][data-idle] [role=group][aria-label="Now Playing panel"] { background: var(--lens); }
+[data-glass] .studio-view-local button.border, [data-glass] .studio-view-local [class~="bg-panel"] { background: var(--lens); }
+:root:not(.platform-android) .desktop-settings-layout .settings-content [data-group-box] button.border { border: none; background-color: rgb(var(--ink-1) / .065); }
+:root:not(.platform-android) .desktop-settings-layout .settings-content [data-group-box] button.border:hover { background-color: rgb(var(--ink-1) / .12); }
+@container settings (width < 390px) {
+  .settings-content [data-group-box] > div:has(> .settings-row-controls [role=combobox]),
+  .settings-content [data-group-box] > div:has(> .settings-row-controls [aria-haspopup=menu]) { flex-wrap: wrap; gap: 12px; padding-block: 16px; }
+  .settings-content .settings-row-controls:has([aria-haspopup=menu]) { height: auto; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-glass] .studio-search :is(#global-search, .search-suggestions-panel) { background: rgb(var(--panel)); backdrop-filter: none; }
+  .app-shell[data-glass] { --glass-tint: .97; --glass-shade: .81; --lens: rgb(var(--wash)); }
+  .app-shell[data-glass] .studio-panels > :is(.shell-sidebar, .app-main, .shell-rail) { background: rgb(var(--surface)); backdrop-filter: none; }
+  .studio-glass :is(canvas, img) { display: none; }
+}

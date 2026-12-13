@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AppWindow, X, ArrowsOut, Heart, Minus, MusicNote, SkipForward, Pause, Play, SkipBack, Repeat, RepeatOnce, ArrowsIn, Shuffle, SpeakerHigh, SpeakerX, type Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { AppWindow, X, CornersOut, Heart, Minus, MusicNote, SkipForward, Pause, Play, SkipBack, Repeat, RepeatOnce, CornersIn, Shuffle, SpeakerHigh, SpeakerX, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { Groove } from "../components/Groove";
 import { Icon } from "../components/Icon";
 import {
@@ -138,7 +138,7 @@ export function PipApp() {
       <div data-tauri-drag-region className="flex h-[26px] shrink-0 items-center justify-end gap-1 px-1">
         <IconButton
           label={compact ? "Expand mini player" : "Compact mini player"}
-          icon={compact ? ArrowsOut : ArrowsIn}
+          icon={compact ? CornersOut : CornersIn}
           onClick={toggleCompact}
         />
         <IconButton label="Minimize" icon={Minus} onClick={() => void pipMinimize()} />

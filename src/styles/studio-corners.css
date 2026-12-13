@@ -1,0 +1,70 @@
+/* Continuous corners. Keep circles such as the record, avatars and switch knobs intact. */
+:root:not(.platform-android) :is(.app-shell, .menu-sheet, [role=dialog]) :is(
+  [class*="rounded-"]:not(.rounded-full), button:not([role=switch]), input[type=search], #settings-filter,
+  .studio-feature, .studio-art, .theme-option, .theme-sample, .theme-schemes, .theme-schemes label
+) { corner-shape: squircle; }
+
+/* WebKitGTK supports shape() before corner-shape. The tangent controls on each
+   cubic approximate a fourth-order superellipse without stretching the corners. */
+@supports not (corner-shape: squircle) {
+  @supports (clip-path: shape(from 0 0, line to 0 100%, line to 100% 0, close)) {
+    :root:not(.platform-android) :where(
+      .studio-panels > :is(.shell-sidebar,.app-main,.shell-rail), .studio-feature, .studio-art,
+      .app-shell :is(button, input[type=search], #settings-filter, .rounded-art, .rounded-control, .rounded-field,
+        .studio-stage, .studio-cover, .studio-queue-thumb, .studio-queue-row, [data-group-box],
+        .search-suggestions-panel, .studio-search [role=option], .studio-search [role=option] .rounded-md,
+        [role=tablist], [role=tab] > span[aria-hidden=true], [role=radiogroup]:not(.theme-options),
+        .theme-option, .theme-sample, .theme-sample > span, .theme-schemes label, .theme-popover, .desktop-settings-layout > aside,
+        .studio-view-replay .bg-panel, .lyrics-center [role=group], .studio-home-heading [role=group],
+        .studio-panels > aside.fixed, .app-main [role=tab], .studio-view-local button, .app-main .rounded-md,
+        .now-playing-artwork, .shell-sidebar [data-kind] > span:first-child,
+        [class*="rounded-"][class*="overflow-hidden"]), .menu-sheet
+    ):not(:where(.rounded-full:not(button, input[type=search], [role=tablist], [role=group]), button[data-line], [role=switch], .studio-sleeve, .app-logo, [data-caption-style=macos] button, [data-tauri-drag-region], [style*="clip-path"])) {
+      --curve: 15px;
+      --r: min(50%, var(--curve));
+      --k: calc(var(--r) * .17);
+      --end: calc(100% - var(--r));
+      --handle: calc(100% - var(--k));
+      border-radius: 0 !important;
+      clip-path: shape(from var(--r) 0, line to var(--end) 0,
+        curve to 100% var(--r) with var(--handle) 0 / 100% var(--k),
+        line to 100% var(--end), curve to var(--end) 100% with 100% var(--handle) / var(--handle) 100%,
+        line to var(--r) 100%, curve to 0 var(--end) with var(--k) 100% / 0 var(--handle),
+        line to 0 var(--r), curve to var(--r) 0 with 0 var(--k) / var(--k) 0, close);
+    }
+    /* Nested contours share a center. Subtract each inset from its parent curve. */
+    .app-shell {
+      --pane-curve: 32px;
+      --group-curve: 24px;
+      --tab-curve: 16px;
+    }
+    :root .app-shell .studio-panels > :is(.shell-sidebar, .app-main, aside) { --curve: var(--pane-curve); }
+    :root .app-shell :is(.studio-feature, .theme-popover, .now-playing-artwork) { --curve: var(--pane-curve); }
+    :root .app-shell .studio-nav button { --curve: calc(var(--pane-curve) - 12px); }
+    :root .app-shell :is(.rounded-art, [data-group-box], .theme-option, .desktop-settings-layout > aside,
+      .studio-moods button, .studio-view-replay .bg-panel) { --curve: var(--group-curve); }
+    :root .app-shell :is(.desktop-settings-layout aside button, #settings-filter, .studio-queue-thumb) { --curve: calc(var(--group-curve) - 12px); }
+    :root .app-shell .theme-sample { --curve: calc(var(--group-curve) - 7px); }
+    :root .app-shell .theme-sample > span { --curve: 9px; }
+    :root .app-shell :is(.studio-actions button, #global-search, .app-player-bar button.bg-primary, .lyrics-center [role=group]) { --curve: 18px; }
+    :root .app-shell .studio-search #global-search + button { --curve: 12px; }
+    :root .app-shell .studio-search .search-suggestions-panel { --curve: var(--search-curve); }
+    :root .app-shell .studio-search [role=listbox] :is([role=option], button) { --curve: calc(var(--search-curve) - var(--search-inset)); }
+    :root .app-shell .studio-search [role=option] .rounded-md { --curve: calc(var(--search-curve) - var(--search-inset) - 6px); }
+    :root .app-shell :is(.theme-schemes, [role=tablist], [role=radiogroup]:not(.theme-options)) { --curve: var(--tab-curve); }
+    :root .app-shell :is(.theme-schemes label, [role=tablist] button, [role=radio], [role=tab] > span[aria-hidden=true]) { --curve: calc(var(--tab-curve) - 4px); }
+    :root .app-shell .studio-stage { --curve: calc(var(--group-curve) + var(--cover-inset)); }
+    :root .app-shell .studio-cover { --curve: var(--group-curve); }
+    :root:not(.platform-android) .app-shell :is(button, input, [tabindex]):focus-visible {
+      outline: 2px solid rgb(var(--focus) / .9);
+      outline-offset: -4px;
+    }
+    .studio-search #global-search:focus-visible {
+      border-radius: 12px !important;
+      outline: none;
+      box-shadow: inset 0 0 0 2px rgb(var(--focus) / .8);
+    }
+    :root:not(.platform-android) .theme-picker label:has(:focus-visible) { outline-offset: -4px; }
+    :root:not(.platform-android) .theme-picker input:focus-visible { outline: none; }
+  }
+}

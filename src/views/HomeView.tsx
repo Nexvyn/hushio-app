@@ -37,6 +37,8 @@ import { HomeReveal } from "../components/phone/HomeReveal";
 import { claimHomeIntro, type HomeRevealPlan } from "../lib/homeIntro";
 
 import { usePullToRefresh } from "../components/phone/usePullToRefresh";
+import { platform } from "../lib/bridge";
+import { StudioMoods } from "../components/StudioMoods";
 import { HomeFeature } from "../components/HomeFeature";
 import type { FeedSection } from "../lib/feed";
 import "../styles/home.css";
@@ -157,6 +159,7 @@ export function HomeView() {
   const hidden = useHomeEngagement(state => state.hiddenTracks);
   const blocked = useMemo(() => hiddenNow(hidden, Date.now()), [hidden]);
   const phone = usePhone();
+  const studio = !phone && platform !== "android";
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<LoadStatus>("loading");
   const moreRef = useRef<HTMLDivElement>(null);
@@ -288,8 +291,11 @@ export function HomeView() {
 
   const content = (
     <>
+      {!phone && featured && homeFilter === "all" && (
+        <HomeFeature key={featured.target.param} item={featured} menu={() => featuredMenu(featured)} studio={studio} />
+      )}
+      {studio && homeFilter === "all" && !hiddenSections.includes("market") && <StudioMoods />}
       {phone ? phoneLead : shownQuick.length > 0 && <QuickTiles items={shownQuick} />}
-      {!phone && featured && homeFilter === "all" && <HomeFeature item={featured} />}
       {shownSections.map((section) =>
         revealed(section.id, <FeedSectionView section={section} />),
       )}
@@ -332,6 +338,8 @@ export function HomeView() {
       <motion.div className="relative" style={phone ? { y: pull.distance, willChange: pullWillChange } : undefined}>
       {phone && <PageHeader title={greetingFor(new Date())} actions={<PhoneProfileButton />} />}
       {!phone && (
+        <div className="studio-home-heading">
+        {studio && <h1>{greetingFor(new Date())}</h1>}
         <div role="group" aria-label="Filter Home" className="flex flex-wrap gap-2 pb-4">
           {HOME_FILTERS.map((item) => (
             <button
@@ -346,6 +354,7 @@ export function HomeView() {
               {item.label}
             </button>
           ))}
+        </div>
         </div>
       )}
       <div className="home-sections">
