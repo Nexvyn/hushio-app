@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { animate, motion, useMotionValue, useTransform, type AnimationPlaybackControls } from "motion/react";
-import { ArrowDown } from "@phosphor-icons/react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { animate, motion, type AnimationPlaybackControls } from "motion/react";
+import { Crosshair } from "@phosphor-icons/react";
 import { Icon } from "./Icon";
 import { getPlaybackPosition } from "../lib/audio";
-import type { LyricsResult, SyncedLyricLine, SyncedLyricWord } from "../lib/bridge";
+import type { LyricsResult, SyncedLyricLine } from "../lib/bridge";
 import {
   activeLineIndex,
+  estimatedWordEnd,
   isSectionLabel,
   lyricFalloff,
   resolveWordSpans,
@@ -13,23 +14,18 @@ import {
   sweepWindow,
   visibleLyricLines,
   wordPercent,
-  type WordSpan,
 } from "../lib/lyricsLines";
 import { LYRICS_LOADING_LINES, pickLyricsLine } from "../lib/lyricsPhrases";
-import { DURATION_MS, EASE_IN_OUT, reducedMotion } from "../lib/motion";
+import { DURATION_MS, EASE_IN_OUT, EASE_OUT, useMotionReduced } from "../lib/motion";
 import { romanize } from "../lib/romanize";
 import { usePhone } from "../lib/usePhone";
 import { usePlayer } from "../stores/player";
 import { useSettings } from "../stores/settings";
+import "./SyncedLyrics.css";
 
-const ANCHOR = 0.5;
-const ART_ANCHOR = 0.4;
 const LOADING_DELAY_MS = 300;
 const GLIDE_CANCEL_SCREENS = 1.5;
-const DEPTH_TRANSITION = "opacity var(--dur-quick) var(--ease-out)";
-const LINE_BLUR_PX = [0, 0, 1.5, 3];
-const DESKTOP_BLUR_MAX_PX = 2;
-const ART_TRANSITION = "opacity var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out)";
+const DEPTH_TRANSITION = "opacity var(--dur-settle) var(--ease-out), color var(--dur-quick) var(--ease-out), filter var(--dur-quick) var(--ease-out)";
 const BROWSE_DRAG_PX = 6;
 const CLICK_MOVE_PX = 5;
 const EDGE_MASK = "linear-gradient(to right, transparent 0%, black 24px, black calc(100% - 24px), transparent 100%)";
@@ -41,15 +37,11 @@ const LINE_CLASS = "font-display text-[calc(40px*var(--lyric-scale))] leading-[1
 const ART_LINE_CLASS = "text-[calc(30px*var(--lyric-scale))] leading-[1.28] tracking-[-0.01em] font-medium [font-family:var(--font-lyric)] font-synthesis-none";
 const SUB_CLASS = "font-display text-[calc(22px*var(--lyric-scale))] leading-[1.3] font-bold";
 const ART_SUB_CLASS = "text-[calc(22px*var(--lyric-scale))] leading-[1.3] font-medium [font-family:var(--font-lyric)] font-synthesis-none";
-const PHONE_ANCHOR = 0.34;
 const PHONE_LINE_CLASS = "text-section font-semibold";
 const PHONE_SUB_CLASS = "text-body leading-[22px] font-medium";
 const TRANSLATION_CLASS = "text-body font-medium";
 const BROWSING_OPACITY = 0.8;
-const WORD_LIFT = "translateY(-2px)";
 const RTL_SCRIPT = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
-
-type Words = NonNullable<SyncedLyricLine["words"]>;
 
 type SyncedLyricsProps = {
   lyrics: LyricsResult | null;
@@ -60,11 +52,13 @@ type SyncedLyricsProps = {
   translate?: boolean;
 };
 
-function scrollTargetFor(scroller: HTMLElement, line: HTMLElement, anchor: number): number {
+function scrollTargetFor(scroller: HTMLElement, line: Element): number {
   const lineBox = line.getBoundingClientRect();
   const scrollerBox = scroller.getBoundingClientRect();
-  const middle = scroller.scrollTop + lineBox.top - scrollerBox.top + lineBox.height / 2;
-  return Math.max(0, middle - scroller.clientHeight * anchor);
+  // The overlay scales during entry. Convert viewport distances to scroll coordinates.
+  const scale = scrollerBox.height / scroller.clientHeight || 1;
+  const center = (lineBox.top - scrollerBox.top + lineBox.height / 2) / scale;
+  return Math.max(0, scroller.scrollTop + center - scroller.clientHeight / 2);
 }
 
 function LoadingLine({ phrase, onArt }: { phrase: string; onArt: boolean }) {
@@ -85,69 +79,82 @@ function LoadingLine({ phrase, onArt }: { phrase: string; onArt: boolean }) {
 }
 
 function WordLine({
-  words,
-  spans,
+  line,
+  end,
   offset,
   still,
+  blur,
   onArt,
   lineClass,
-  lineStyle,
 }: {
-  words: Words;
-  spans: WordSpan[];
+  line: SyncedLyricLine;
+  end: number;
   offset: number;
   still: boolean;
+  blur: boolean;
   onArt: boolean;
   lineClass: string;
-  lineStyle?: CSSProperties;
 }) {
-  const playing = usePlayer((state) => state.playing);
-  const [, redraw] = useReducer((count: number) => (count + 1) % 1000000, 0);
-  const position = useRef(0);
+  const root = useRef<HTMLSpanElement>(null);
+  const pausedAt = usePlayer((state) => state.playing ? null : state.position);
+  const words = useMemo(() => {
+    if (line.words?.length) {
+      const spans = resolveWordSpans(line.words, line.time, end);
+      return line.words.map(({ text }, index) => ({ text, ...spans[index] }));
+    }
 
-  useEffect(() => {
-    position.current = getPlaybackPosition() - offset;
-    redraw();
-    if (!playing) return;
+    // Plain LRC provides a line interval only. Space words evenly within it.
+    const parts = line.text.trim().split(/\s+/);
+    const step = (end - line.time) / parts.length;
+    return parts.map((text, i) => ({ text, start: line.time + step * i, end: line.time + step * (i + 1) }));
+  }, [line, end]);
+
+  useLayoutEffect(() => {
+    if (!root.current) return;
+    const nodes = root.current.querySelectorAll<HTMLElement>("[data-word]");
+    const color = onArt ? "var(--on-art)" : "var(--ink-1)";
+    const angle = RTL_SCRIPT.test(line.text) ? 270 : 90;
+    let previous = -1;
+    let live = -1;
     let frame = 0;
-    const tick = () => {
-      position.current = getPlaybackPosition() - offset;
-      redraw();
-      frame = requestAnimationFrame(tick);
+    const draw = () => {
+      const time = (pausedAt ?? getPlaybackPosition()) - offset;
+      const next = words.findIndex((word) => word.end > time);
+      const cursor = next === -1 ? words.length : next;
+      const current = words[cursor]?.start <= time ? cursor : -1;
+      // Only the current word needs a per-frame update. CSS handles the surrounding fades.
+      if (previous !== cursor || live !== current) {
+        if (live >= 0) nodes[live].style.backgroundImage = "";
+        previous = cursor;
+        live = current;
+        nodes.forEach((node, index) => {
+          const distance = index - cursor;
+          node.dataset.word = index === live ? "live" : distance < 0 ? "past" : "next";
+          node.style.opacity = distance < 0 ? String(Math.max(0.34, 1 + distance * 0.16)) : index === live ? "1" : "0.78";
+          node.style.filter = blur && distance > 0 ? `blur(${Math.min(1.8, distance * 0.45)}px)` : "";
+        });
+      }
+      if (live >= 0) {
+        const percent = wordPercent(time, words[live]);
+        nodes[live].style.backgroundImage = `linear-gradient(${angle}deg, rgb(${color}) ${percent}%, rgb(${color} / 0.66) ${percent}%)`;
+      }
+      if (pausedAt === null) frame = requestAnimationFrame(draw);
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [playing, offset]);
+    draw();
+    return () => {
+      cancelAnimationFrame(frame);
+      if (live >= 0) nodes[live].style.backgroundImage = "";
+    };
+  }, [blur, line.text, offset, onArt, pausedAt, words]);
 
   return (
-    <span className={lineClass} style={lineStyle}>
-      {words.map((word: SyncedLyricWord, index) => {
-        const percent = wordPercent(position.current, spans[index] ?? { start: word.start, end: word.end });
-        return (
-          <span key={index}>
-            {index > 0 ? " " : ""}
-            <span
-              style={{
-                backgroundImage: onArt
-                  ? `linear-gradient(90deg, rgb(var(--on-art)) ${percent}%, rgb(var(--on-art) / 0.18) ${percent}%)`
-                  : `linear-gradient(90deg, rgb(var(--ink-1)) ${percent}%, rgb(var(--ink-1) / 0.28) ${percent}%)`,
-                WebkitBackgroundClip: "text",
-                backgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                ...(still
-                  ? {}
-                  : {
-                      display: "inline-block",
-                      transform: percent > 0 && percent < 100 ? WORD_LIFT : undefined,
-                      transition: `transform ${DURATION_MS.lyricWordLift}ms var(--ease-in-out)`,
-                    }),
-              }}
-            >
-              {word.text}
-            </span>
-          </span>
-        );
-      })}
+    <span ref={root} className={lineClass} data-word-motion={still ? "off" : "on"}>
+      {words.map(({ text }, index) => (
+        <span key={index}>
+          {index > 0 ? " " : ""}
+          <span data-word="">{text}</span>
+        </span>
+      ))}
     </span>
   );
 }
@@ -182,7 +189,6 @@ function EmptyText({ onArt }: { onArt: boolean }) {
 }
 
 export function SyncedLyrics({ lyrics, loading, offset = 0, trackKey, onArt = false, translate = false }: SyncedLyricsProps) {
-  const position = usePlayer((state) => state.position);
   const playing = usePlayer((state) => state.playing);
   const seek = usePlayer((state) => state.seek);
   const syncedOn = useSettings((state) => state.syncedLyrics);
@@ -190,9 +196,8 @@ export function SyncedLyrics({ lyrics, loading, offset = 0, trackKey, onArt = fa
   const romanOn = useSettings((state) => state.romanizeLyrics);
   const reduceAnimation = useSettings((state) => state.reduceAnimation);
   const reduceBlur = useSettings((state) => state.reduceDynamicBlur);
-  const still = reduceAnimation || reducedMotion();
+  const still = useMotionReduced() || reduceAnimation;
   const phone = usePhone();
-  const anchor = phone ? PHONE_ANCHOR : onArt ? ART_ANCHOR : ANCHOR;
   const blurLines = blurOn && !still && !reduceBlur && !phone;
   const source = lyrics?.source ?? "";
   const phrase = useMemo(() => pickLyricsLine(LYRICS_LOADING_LINES, trackKey ?? source), [trackKey, source]);
@@ -212,99 +217,68 @@ export function SyncedLyrics({ lyrics, loading, offset = 0, trackKey, onArt = fa
     return joined === "" ? null : joined;
   }, [lyrics, synced]);
 
-  const activeIndex = lines ? activeLineIndex(lines, position - offset) : -1;
-
+  const activeIndex = usePlayer((state) => lines ? activeLineIndex(lines, state.position - offset) : -1);
+  const anchorIndex = Math.max(0, activeIndex);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const [fits, setFits] = useState(false);
-  const activeRef = useRef<HTMLButtonElement | null>(null);
-  const autoOffset = useMotionValue(0);
-  const contentY = useTransform(autoOffset, (value) => -value);
   const glideRef = useRef<AnimationPlaybackControls | null>(null);
-  const lastActive = useRef(-1);
+  const lastRow = useRef<Element | null>(null);
   const [browsing, setBrowsing] = useState(false);
-  const [activeLineVisible, setActiveLineVisible] = useState(true);
-  const browsingRef = useRef(false);
   const pressAt = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
 
-  const endBrowsing = useCallback(() => {
-    browsingRef.current = false;
-    setBrowsing(false);
-  }, []);
-
   const markBrowsing = useCallback(() => {
     glideRef.current?.stop();
-    glideRef.current = null;
-    const scroller = scrollerRef.current;
-    if (scroller && autoOffset.get() !== 0) {
-      scroller.scrollTop += autoOffset.get();
-      autoOffset.set(0);
-    }
-    if (browsingRef.current) return;
-    browsingRef.current = true;
-    lastActive.current = -1;
     setBrowsing(true);
-  }, [autoOffset]);
-
-  const updateActiveLineVisibility = useCallback(() => {
-    const scroller = scrollerRef.current;
-    const line = activeRef.current;
-    if (!scroller || !line) return;
-    const lineBox = line.getBoundingClientRect();
-    const box = scroller.getBoundingClientRect();
-    setActiveLineVisible(lineBox.bottom > box.top && lineBox.top < box.bottom);
   }, []);
 
-  const returnToCurrent = useCallback(() => {
-    glideRef.current?.stop();
-    glideRef.current = null;
-    lastActive.current = -1;
-    setActiveLineVisible(true);
-    endBrowsing();
-  }, [endBrowsing]);
+  const returnToCurrent = () => {
+    contentRef.current?.querySelector<HTMLButtonElement>("button[tabindex='0']")?.focus({ preventScroll: true });
+    setBrowsing(false);
+  };
 
-  useEffect(() => () => glideRef.current?.stop(), []);
+  useLayoutEffect(() => {
+    setBrowsing(false);
+  }, [trackKey, syncedOn]);
 
-  useEffect(() => {
-    if (activeIndex < 0 || browsing) return;
-    const moved = lastActive.current !== activeIndex;
-    lastActive.current = activeIndex;
-    const frame = requestAnimationFrame(() => {
-      const scroller = scrollerRef.current;
-      const line = activeRef.current;
-      if (!scroller || !line) return;
-      const target = scrollTargetFor(scroller, line, anchor);
-      if (!moved && !glideRef.current) return;
-      glideRef.current?.stop();
-      glideRef.current = null;
-      if (still || Math.abs(target) > scroller.clientHeight * GLIDE_CANCEL_SCREENS) {
-        scroller.scrollTop += target;
-        autoOffset.set(0);
-        return;
-      }
-      glideRef.current = animate(autoOffset, autoOffset.get() + target, { duration: DURATION_MS.lyricScroll / 1000, ease: EASE_IN_OUT });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [activeIndex, lines, still, browsing, anchor, autoOffset]);
-
-  useEffect(() => {
-    if (!browsing) return;
-    const frame = requestAnimationFrame(updateActiveLineVisibility);
-    return () => cancelAnimationFrame(frame);
-  }, [activeIndex, browsing, updateActiveLineVisibility]);
-
-  useEffect(() => {
+  useLayoutEffect(() => {
     const scroller = scrollerRef.current;
     const content = contentRef.current;
-    if (!onArt || !scroller || !content || typeof ResizeObserver === "undefined") return;
-    const measure = () => setFits(content.offsetHeight <= scroller.clientHeight);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(scroller);
-    observer.observe(content);
-    return () => observer.disconnect();
-  }, [onArt, lines, loading, staticText]);
+    const row = content?.children[anchorIndex];
+    if (!scroller || !content || !row || browsing) {
+      lastRow.current = null;
+      return;
+    }
+
+    let target: number | undefined;
+    const center = (glide: boolean) => {
+      if (!scroller.clientHeight) return;
+      const next = scrollTargetFor(scroller, row);
+      if (target !== undefined && Math.abs(target - next) < 1) return;
+      target = next;
+      const from = scroller.scrollTop;
+      glideRef.current?.stop();
+      if (!glide || still || Math.abs(next - from) > scroller.clientHeight * GLIDE_CANCEL_SCREENS) {
+        scroller.scrollTop = next;
+        return;
+      }
+      glideRef.current = animate(from, next, {
+        duration: DURATION_MS.lyricScroll / 1000,
+        ease: EASE_OUT,
+        onUpdate: (value) => { scroller.scrollTop = value; },
+      });
+    };
+    center(lastRow.current !== null && row !== lastRow.current);
+    lastRow.current = row;
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => center(false));
+    observer?.observe(scroller);
+    observer?.observe(content);
+    observer?.observe(row);
+    return () => {
+      observer?.disconnect();
+      glideRef.current?.stop();
+    };
+  }, [anchorIndex, lines, still, browsing, loading, syncedOn, translate, romanOn]);
 
   if (loading) return <LoadingLine phrase={phrase} onArt={onArt} />;
 
@@ -320,26 +294,52 @@ export function SyncedLyrics({ lyrics, loading, offset = 0, trackKey, onArt = fa
   }
 
   const fadeMask = onArt ? ART_FADE_MASK : FADE_MASK;
-  const showReturnButton = browsing && !activeLineVisible;
-
+  const seekable = (line: SyncedLyricLine) => !line.gap && !isSectionLabel(line.text);
+  let tabStop = anchorIndex;
+  while (tabStop < lines.length && !seekable(lines[tabStop])) tabStop++;
+  if (tabStop === lines.length) {
+    while (tabStop > 0 && !seekable(lines[--tabStop])) continue;
+  }
   const moveFocus = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    if (event.key === "Escape" && browsing) {
+      event.preventDefault();
+      event.stopPropagation();
+      returnToCurrent();
+      return;
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      dragged.current = false;
+      event.stopPropagation();
+      return;
+    }
+    if (event.key === "PageUp" || event.key === "PageDown") {
+      markBrowsing();
+      event.stopPropagation();
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
     const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button[data-line]"));
-    const index = buttons.indexOf(event.target as HTMLButtonElement);
-    if (index < 0) return;
+    if (!buttons.length) return;
     event.preventDefault();
+    event.stopPropagation();
+    markBrowsing();
+    const index = buttons.indexOf(event.target as HTMLButtonElement);
     const step = event.key === "ArrowDown" ? 1 : -1;
-    buttons[Math.min(buttons.length - 1, Math.max(0, index + step))].focus();
+    const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : index + step;
+    const button = buttons[Math.min(buttons.length - 1, Math.max(0, next))];
+    button.focus({ preventScroll: true });
+    event.currentTarget.scrollTop = scrollTargetFor(event.currentTarget, button);
   };
 
   const renderLine = (line: SyncedLyricLine, index: number) => {
     const focus = !browsing;
-    const anchorIndex = activeIndex < 0 && (phone || !onArt) ? 0 : activeIndex;
     const distance = Math.abs(index - anchorIndex);
     const active = index === activeIndex;
     const current = index === anchorIndex;
     const fall = lyricFalloff(index - anchorIndex);
-    const opacity = phone ? (browsing ? BROWSING_OPACITY : fall.opacity) : 1;
+    const past = index < anchorIndex;
+    const faded = focus && playing && past ? Math.max(0.22, 1 - distance * 0.19) : 1;
+    const opacity = phone ? (browsing ? BROWSING_OPACITY : fall.opacity) : faded;
     const phoneMotion = still
       ? { transition: `opacity ${DURATION_MS.lyricFocusReduced}ms ease-out` }
       : {
@@ -349,7 +349,7 @@ export function SyncedLyrics({ lyrics, loading, offset = 0, trackKey, onArt = fa
       ? phoneMotion
       : still
         ? { transition: "none" }
-        : { transition: onArt ? ART_TRANSITION : DEPTH_TRANSITION };
+        : { transition: DEPTH_TRANSITION };
     if (line.gap) {
       return (
         <div key={index} style={{ ...motionStyle, opacity }}>
@@ -365,36 +365,34 @@ export function SyncedLyrics({ lyrics, loading, offset = 0, trackKey, onArt = fa
       );
     }
 
-    const artBlur = focus && !still && !reduceBlur && distance > 2 ? 1 : 0;
-    const phoneBlur = 0;
-    const deskBlur = focus && blurLines && playing && distance <= 3 ? Math.min(LINE_BLUR_PX[distance], DESKTOP_BLUR_MAX_PX) : 0;
-    const blurPx = phone ? phoneBlur : onArt ? artBlur : deskBlur;
-    const filters = [blurPx > 0 ? `blur(${blurPx}px)` : "", !onArt && current && focus && blurLines ? GLOW : ""].filter(Boolean).join(" ");
+    const canBlur = focus && blurLines && !past;
+    const blurPx = canBlur && playing && distance >= 2 ? Math.min(2, distance * 0.75)
+      : canBlur && onArt && distance > 2 ? 1 : 0;
     const roman = romanOn ? (line.roman ?? romanize(line.text)) : null;
-    const words = line.words ?? [];
-    const wordSynced = active && words.length > 0;
-    const [spanStart, spanEnd] = wordSynced ? sweepWindow(lines, index) : [0, 0];
+    const wordSynced = active && focus && (Boolean(line.words?.length) || (!phone && playing));
+    const filters = blurPx ? `blur(${blurPx}px)` : !onArt && current && focus && blurLines && !wordSynced ? GLOW : "";
     const ink = phone
       ? onArt ? "text-art" : active ? "text-ink-1" : "text-ink-2"
-      : onArt ? (active ? "text-art" : "text-art/[0.45]") : current ? "text-ink-1" : distance <= 2 ? "text-ink-2" : "text-ink-3";
+      : onArt ? (active ? "text-art" : browsing ? "text-art/80" : "text-art/[0.45]")
+        : current ? "text-ink-1" : browsing || distance <= 2 ? "text-ink-2" : "text-ink-3";
     const subInk = onArt ? "text-art/[0.45]" : "text-ink-2";
     const subClass = phone ? PHONE_SUB_CLASS : onArt ? ART_SUB_CLASS : SUB_CLASS;
     const lineClass = phone
       ? PHONE_LINE_CLASS
       : onArt ? ART_LINE_CLASS : LINE_CLASS;
-    const lineStyle: CSSProperties | undefined = undefined;
     const rtl = RTL_SCRIPT.test(line.text);
     const translation = translate ? line.translation : undefined;
     return (
       <motion.button
         key={index}
-        ref={active ? activeRef : undefined}
         type="button"
         data-line
+        aria-current={active ? "true" : undefined}
+        tabIndex={index === tabStop ? 0 : -1}
         title="Jump here"
         onClick={() => {
           if (dragged.current) return;
-          endBrowsing();
+          setBrowsing(false);
           seek(Math.max(0, line.time + offset - SEEK_LEAD_IN_S));
         }}
         dir="auto"
@@ -406,23 +404,23 @@ export function SyncedLyrics({ lyrics, loading, offset = 0, trackKey, onArt = fa
           opacity: phone ? undefined : opacity,
           filter: filters || undefined,
           maxWidth: phone ? "100%" : undefined,
-          overflowWrap: phone ? "anywhere" : undefined,
+          overflowWrap: "anywhere",
           transformOrigin: rtl ? "right center" : "left center",
         }}
       >
         <span className="block">
           {wordSynced ? (
             <WordLine
-              words={words}
-              spans={resolveWordSpans(words, spanStart, spanEnd)}
+              line={line}
+              end={line.words?.length ? sweepWindow(lines, index)[1] : estimatedWordEnd(lines, index)}
+              blur={blurLines && playing}
               offset={offset}
               still={still}
               onArt={onArt}
               lineClass={lineClass}
-              lineStyle={lineStyle}
             />
           ) : (
-            <span className={lineClass} style={lineStyle}>
+            <span className={lineClass}>
               {line.text}
             </span>
           )}
@@ -439,37 +437,27 @@ export function SyncedLyrics({ lyrics, loading, offset = 0, trackKey, onArt = fa
       <motion.button
         type="button"
         aria-label="Back to current lyric"
-        aria-hidden={!showReturnButton}
-        tabIndex={showReturnButton ? 0 : -1}
+        aria-hidden={!browsing}
+        tabIndex={browsing ? 0 : -1}
         title="Back to current lyric"
         onClick={returnToCurrent}
         initial={false}
-        animate={showReturnButton ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.9 }}
+        animate={browsing ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.9 }}
         transition={still ? { duration: 0 } : { duration: DURATION_MS.fade / 1000, ease: EASE_IN_OUT }}
-        style={{ pointerEvents: showReturnButton ? "auto" : "none" }}
-        className={`absolute bottom-4 right-4 z-20 grid h-9 w-9 place-items-center rounded-full bg-black/40 ${onArt ? "text-art" : "text-ink-1"} shadow-sm hover:bg-black/60 ${FOCUS_RING}`}
+        style={{ pointerEvents: browsing ? "auto" : "none" }}
+        className={`absolute bottom-4 right-6 z-20 grid h-9 w-9 place-items-center rounded-full bg-ink-1 text-base shadow-sm hover:opacity-90 ${FOCUS_RING}`}
       >
-        <Icon icon={ArrowDown} />
+        <Icon icon={Crosshair} />
       </motion.button>
       <div
         ref={scrollerRef}
         data-lyrics-scroll=""
         className="no-scrollbar absolute inset-0 touch-pan-y overflow-x-hidden overflow-y-auto px-6"
-        style={{ maskImage: fadeMask, WebkitMaskImage: fadeMask }}
+        style={{ maskImage: fadeMask, WebkitMaskImage: fadeMask, overflowAnchor: "none" }}
+        onKeyDown={moveFocus}
         onWheel={markBrowsing}
         onTouchMove={markBrowsing}
-        onScroll={() => {
-          if (!browsingRef.current) return;
-          const scroller = scrollerRef.current;
-          const line = activeRef.current;
-          if (!scroller || !line) return;
-          const lineBox = line.getBoundingClientRect();
-          const box = scroller.getBoundingClientRect();
-          setActiveLineVisible(lineBox.bottom > box.top && lineBox.top < box.bottom);
-          if (lineBox.bottom >= box.top - scroller.clientHeight && lineBox.top <= box.bottom + scroller.clientHeight) endBrowsing();
-        }}
         onPointerDown={(event) => {
-          glideRef.current?.stop();
           dragged.current = false;
           pressAt.current = { x: event.clientX, y: event.clientY };
         }}
@@ -487,14 +475,12 @@ export function SyncedLyrics({ lyrics, loading, offset = 0, trackKey, onArt = fa
           pressAt.current = null;
         }}
       >
-        {!(onArt && fits) && <div style={{ height: "calc(10% + 4px)" }} />}
-        <div className={onArt && fits ? "flex min-h-full flex-col justify-center" : undefined}>
-          <motion.div ref={contentRef} data-lyrics-follow="" style={{ y: contentY }} className={`flex flex-col ${phone ? "space-y-3.5" : "space-y-5"}`} onKeyDown={moveFocus}>
-            {lines.map(renderLine)}
-          </motion.div>
-          <SourceCredit source={source} onArt={onArt} />
+        <div aria-hidden="true" style={{ height: "50%" }} />
+        <div ref={contentRef} data-lyrics-follow="" className={`flex flex-col ${phone ? "space-y-3.5" : "space-y-5"}`}>
+          {lines.map(renderLine)}
         </div>
-        {!(onArt && fits) && <div style={{ height: `max(12px, calc(${anchor * 100}% - 28px))` }} />}
+        <SourceCredit source={source} onArt={onArt} />
+        <div aria-hidden="true" style={{ height: "50%" }} />
       </div>
     </div>
   );

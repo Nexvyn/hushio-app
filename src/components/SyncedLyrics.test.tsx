@@ -240,6 +240,17 @@ describe("SyncedLyrics", () => {
     expect(screen.getByRole("img", { name: "Instrumental" })).toBeTruthy();
   });
 
+  it("never focuses an empty timestamp from the native LRC parser when returning to playback", () => {
+    usePlayer.setState({ position: 2.1, playing: true });
+    const lines = [FOUR_LINES[0], { time: 2, text: "  " }, FOUR_LINES[2]];
+    const { container } = render(<SyncedLyrics lyrics={lyricsWith(lines)} loading={false} />);
+    fireEvent.wheel(scrollerOf(container));
+    fireEvent.click(screen.getByRole("button", { name: "Back to current lyric" }));
+    expect(lineButtons()).toHaveLength(2);
+    expect(screen.getByRole("img", { name: "Instrumental" })).toBeTruthy();
+    expect(document.activeElement?.textContent).toBe("Third line");
+  });
+
   it("adds a romanized reading when the setting is on", () => {
     useSettings.setState({ romanizeLyrics: true });
     render(<SyncedLyrics lyrics={lyricsWith([{ time: 1, text: "안녕하세요" }])} loading={false} />);
@@ -261,6 +272,14 @@ describe("SyncedLyrics", () => {
     expect(document.activeElement).toBe(buttons[0]);
     fireEvent.keyDown(buttons[0], { key: "ArrowUp" });
     expect(document.activeElement).toBe(buttons[0]);
+    fireEvent.keyDown(buttons[0], { key: "End" });
+    expect(document.activeElement).toBe(buttons.at(-1));
+    expect(screen.getByRole("button", { name: "Back to current lyric" })).toBeTruthy();
+    act(() => { usePlayer.setState({ position: 3.1 }); });
+    fireEvent.keyDown(buttons[3], { key: "Escape" });
+    expect(document.activeElement).toBe(buttons[2]);
+    expect(screen.queryByRole("button", { name: "Back to current lyric" })).toBeNull();
+    expect(seekTo).not.toHaveBeenCalled();
   });
 
   it("highlights words of the active line when word timing is present", () => {
@@ -292,48 +311,84 @@ describe("SyncedLyrics", () => {
     expect(container.querySelector('[style*="90deg"]')?.getAttribute("style")).toContain("90%");
   });
 
-  it("jumps the scroll position at once when reduce motion is on", () => {
-    useSettings.setState({ reduceAnimation: true });
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      if (this.hasAttribute("data-line")) {
-        const index = Array.from(this.parentElement!.children).indexOf(this);
-        return rect(100 + index * 100, 40);
-      }
-      return rect(0, 400);
-    });
-    const { container } = render(<SyncedLyrics lyrics={lyricsWith(FOUR_LINES)} loading={false} />);
-    const scroller = scrollerOf(container);
-    Object.defineProperty(scroller, "clientHeight", { value: 400, configurable: true });
-
-    act(() => {
-      usePlayer.setState({ position: 2.2 });
-    });
+  it("uses the real word timings, fades older words and clears the blur when browsing", () => {
+    usePlayer.setState({ playing: true, position: 2.3 });
+    getPlaybackPosition.mockReturnValue(2.3);
+    const words = [
+      { text: "The", start: 1, end: 1.1 },
+      { text: "long", start: 1.1, end: 1.2 },
+      { text: "road", start: 1.2, end: 3.5 },
+      { text: "back", start: 3.5, end: 3.8 },
+      { text: "home", start: 3.8, end: 4 },
+    ];
+    const line = { time: 1, text: "The long road back home", words, translation: "Le retour" };
+    const { container } = render(<SyncedLyrics lyrics={lyricsWith([line])} loading={false} translate />);
+    const [first, previous, live, next, last] = Array.from(container.querySelectorAll<HTMLElement>("[data-word]"));
+    expect(live.dataset.word).toBe("live");
+    expect(Number(first.style.opacity)).toBeLessThan(Number(previous.style.opacity));
+    expect(previous.style.filter).toBe("");
+    expect(next.style.filter).toBe("blur(0.45px)");
+    expect(last.style.filter).toBe("blur(0.9px)");
+    getPlaybackPosition.mockReturnValue(3.7);
     act(() => flushFrames(0));
-
-    expect(container.querySelector("[data-lyrics-follow]")).toBeTruthy();
+    expect(next.dataset.word).toBe("live");
+    expect(live.dataset.word).toBe("past");
+    expect(live.style.backgroundImage).toBe("");
+    expect(next.style.filter).toBe("");
+    fireEvent.wheel(scrollerOf(container));
+    expect(screen.getByText(line.text)).toBeTruthy();
+    expect(screen.getByText(line.translation)).toBeTruthy();
+    expect(container.querySelector("[data-word]")).toBeNull();
   });
 
-  it("glides to the active line over 160 ms", () => {
-    vi.spyOn(performance, "now").mockReturnValue(1000);
+  it("uses the line interval and track offset when LRC has no word timestamps", () => {
+    usePlayer.setState({ playing: true, position: 1.8 });
+    getPlaybackPosition.mockReturnValue(1.8);
+    const { container } = render(<SyncedLyrics lyrics={lyricsWith(FOUR_LINES)} loading={false} offset={0.5} />);
+    expect(container.querySelector('[data-word="live"]')?.textContent).toBe("First");
+    getPlaybackPosition.mockReturnValue(2.1);
+    act(() => flushFrames(0));
+    expect(container.querySelector('[data-word="live"]')?.textContent).toBe("line");
+  });
+
+  it("centers first, wrapped and last rows through resize and repeated seeks without drifting", () => {
+    useSettings.setState({ reduceAnimation: true });
+    let resize = () => {};
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback: () => void) { resize = callback; }
+      observe() {}
+      disconnect() {}
+    });
+    const heights = [40, 90, 40, 40];
+    let viewport = 400;
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      if (this.hasAttribute("data-line")) {
-        const index = Array.from(this.parentElement!.children).indexOf(this);
-        return rect(100 + index * 100, 40);
-      }
-      return rect(0, 400);
+      if (!this.hasAttribute("data-line")) return rect(50, viewport);
+      const index = Array.from(this.parentElement!.children).indexOf(this);
+      const above = heights.slice(0, index).reduce((sum, height) => sum + height + 20, 0);
+      const scrollTop = this.closest("[data-lyrics-scroll]")!.scrollTop;
+      return rect(50 + viewport / 2 + above - scrollTop, heights[index]);
     });
     const { container } = render(<SyncedLyrics lyrics={lyricsWith(FOUR_LINES)} loading={false} />);
     const scroller = scrollerOf(container);
-    Object.defineProperty(scroller, "clientHeight", { value: 400, configurable: true });
-
-    act(() => {
-      usePlayer.setState({ position: 2.2 });
-    });
-    act(() => flushFrames(1000));
-    act(() => flushFrames(1150));
-    expect(container.querySelector("[data-lyrics-follow]")).toBeTruthy();
-    act(() => flushFrames(1200));
-    expect(scroller.scrollTop).toBe(0);
+    Object.defineProperty(scroller, "clientHeight", { get: () => viewport });
+    act(resize);
+    expect(scroller.scrollTop).toBe(20);
+    act(() => { usePlayer.setState({ position: 2.2 }); });
+    expect(scroller.scrollTop).toBe(105);
+    viewport = 320;
+    heights[1] = 140;
+    act(resize);
+    expect(scroller.scrollTop).toBe(130);
+    act(() => { usePlayer.setState({ position: 4.2 }); });
+    expect(scroller.scrollTop).toBe(300);
+    act(() => { usePlayer.setState({ position: 1.2 }); });
+    expect(scroller.scrollTop).toBe(20);
+    fireEvent.wheel(scroller);
+    scroller.scrollTop = 120;
+    act(() => { usePlayer.setState({ position: 4.2 }); });
+    expect(scroller.scrollTop).toBe(120);
+    fireEvent.click(screen.getByRole("button", { name: "Back to current lyric" }));
+    expect(scroller.scrollTop).toBe(300);
   });
 
   it("turns off the depth transition when reduce motion is on", () => {
@@ -342,19 +397,30 @@ describe("SyncedLyrics", () => {
     expect(lineButtons()[0].style.transition).toBe("none");
   });
 
-  it("steps the blur by distance while playing, capped at 2 px: none near the active line, 1.5 px, then 2 px", () => {
+  it("fades past lines and blurs upcoming lines based on distance", () => {
     render(<SyncedLyrics lyrics={lyricsWith(SIX_LINES)} loading={false} />);
     act(() => {
       usePlayer.setState({ position: 3.2, playing: true });
     });
     const filters = lineButtons().map((button) => button.style.filter);
-    expect(filters[0]).toBe("blur(1.5px)");
+    expect(filters[0]).toBe("");
+    expect(Number(lineButtons()[0].style.opacity)).toBeLessThan(Number(lineButtons()[1].style.opacity));
     expect(filters[1]).toBe("");
-    expect(filters[2]).toContain("drop-shadow");
+    expect(lineButtons()[2].getAttribute("aria-current")).toBe("true");
     expect(filters[2]).not.toContain("blur");
     expect(filters[3]).toBe("");
     expect(filters[4]).toBe("blur(1.5px)");
     expect(filters[5]).toBe("blur(2px)");
+  });
+
+  it("keeps a tabbable line during an instrumental and skips headings when using the keyboard", () => {
+    usePlayer.setState({ position: 2.1 });
+    const lines = [FOUR_LINES[0], { time: 2, text: "", gap: true }, { time: 3, text: "[Verse]" }, FOUR_LINES[3]];
+    render(<SyncedLyrics lyrics={lyricsWith(lines)} loading={false} />);
+    const [first, last] = lineButtons();
+    expect(last.tabIndex).toBe(0);
+    fireEvent.keyDown(last, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(first);
   });
 
   it("shows no blur under reduce motion or reduce transparency", () => {
@@ -371,7 +437,7 @@ describe("SyncedLyrics", () => {
     expect(lineButtons().some((button) => button.style.filter.includes("blur"))).toBe(false);
   });
 
-  it("keeps manual browse active until playback returns within one viewport", () => {
+  it("keeps manual browsing active even when playback reaches the visible lines", () => {
     vi.useFakeTimers();
     const { container } = render(<SyncedLyrics lyrics={lyricsWith(SIX_LINES)} loading={false} />);
     act(() => {
@@ -387,11 +453,10 @@ describe("SyncedLyrics", () => {
     act(() => { usePlayer.setState({ position: 5.2 }); });
     fireEvent.scroll(scrollerOf(container));
     expect(lineButtons()[5].style.filter).toBe("");
-
-    expect(lineButtons()[5].style.filter).toBe("");
+    expect(screen.getByRole("button", { name: "Back to current lyric" })).toBeTruthy();
   });
 
-  it("shows the return button only when browsing with the active line off-screen", () => {
+  it("shows the return button during manual browsing", () => {
     usePlayer.setState({ position: 2.2 });
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
       if (this.hasAttribute("data-line")) return rect(1000, 40);
@@ -436,7 +501,8 @@ describe("SyncedLyrics", () => {
     expect(lineButtons()[5].style.filter).toBe("");
     now.mockReturnValue(1300);
     fireEvent.click(lineButtons()[5]);
-    expect(lineButtons()[2].style.filter).toBe("blur(2px)");
+    expect(lineButtons()[5].getAttribute("aria-current")).toBe("true");
+    expect(Number(lineButtons()[2].style.opacity)).toBeLessThan(0.5);
   });
 
   it("seeks on a plain click with the pointer still", () => {

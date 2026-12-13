@@ -1,0 +1,24 @@
+[data-lyrics-scroll] [data-word] {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+}
+
+[data-lyrics-scroll] [data-word="live"] {
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-word-motion="on"] [data-word] {
+  transition:
+    opacity var(--dur-settle) var(--ease-out),
+    transform var(--dur-lyricWordLift) var(--ease-out),
+    text-shadow var(--dur-lyricWordLift) var(--ease-out),
+    filter var(--dur-lyricWordLift) var(--ease-out);
+}
+
+[data-word-motion="on"] [data-word="live"] {
+  transform: translateY(-0.085em);
+  text-shadow: 0 0 0.38em color-mix(in srgb, currentColor 44%, transparent);
+}
