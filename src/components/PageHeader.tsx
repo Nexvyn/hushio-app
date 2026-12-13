@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { DURATION_MS, EASE_OUT, MS_FADE, phoneTween, reducedMotion } from "../lib/motion";
 import { isTabRoot, tabRoot } from "../lib/phoneNav";
+import { useArtworkFallback } from "../lib/useArtworkFallback";
 import { usePhone } from "../lib/usePhone";
 import { useNavigation } from "../stores/navigation";
 import { Icon } from "./Icon";
@@ -31,23 +32,17 @@ export function monogram(title: string): string {
   return title.trim().charAt(0).toUpperCase();
 }
 
-function collectionTitleSize(title: string): number {
-  const length = title.trim().length;
-  if (length <= 12) return 96;
-  if (length <= 22) return 72;
-  if (length <= 36) return 60;
-  return 48;
-}
-
 function Artwork({ src, title, tile, layoutId }: { src: string | null; title: string; tile?: HeroTile; layoutId?: string }) {
-  if (src) {
+  const art = useArtworkFallback(src, 180);
+  if (art.src) {
     return (
       <motion.img
         layoutId={reducedMotion() ? undefined : layoutId}
         transition={{ layout: phoneTween(DURATION_MS.roll) }}
         loading="lazy"
         decoding="async"
-        src={src}
+        key={art.src}
+        {...art}
         alt=""
         className="h-[232px] w-[232px] shrink-0 rounded-art object-cover shadow-float"
       />
@@ -104,7 +99,7 @@ export function PageHeader({ title, meta, artwork, actions, titleId, titleToolti
   const cover = artwork !== undefined;
   const morph = Boolean(sharedArtworkId) && !reducedMotion();
   const header = (
-    <header className={`app-page-header flex min-w-0 justify-between gap-6 ${cover ? "items-end" : "items-start"}`}>
+    <header className={`app-page-header flex min-w-0 justify-between gap-6 ${cover ? "collection-heading items-center" : "items-start"}`}>
       {cover && (onEdit ? (
         <button type="button" onClick={onEdit} aria-label={`Edit details for ${title}`} className="shrink-0 rounded-art focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
           <Artwork src={artwork} title={title} tile={tile} layoutId={sharedArtworkId} />
@@ -122,8 +117,7 @@ export function PageHeader({ title, meta, artwork, actions, titleId, titleToolti
         <h1
           id={titleId}
           title={titleTooltip}
-          style={cover ? { fontSize: `${collectionTitleSize(title)}px`, lineHeight: 1.02 } : undefined}
-          className={cover ? "line-clamp-2 break-words font-bold tracking-[-0.035em] text-ink-1" : "break-words text-page-title text-ink-1"}
+          className={cover ? "line-clamp-2 break-words text-page-title font-bold tracking-[-0.035em] text-ink-1" : "break-words text-page-title text-ink-1"}
         >
           {onEdit ? (
             <button type="button" onClick={onEdit} className="rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
