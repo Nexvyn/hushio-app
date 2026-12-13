@@ -81,9 +81,12 @@ async function createSession({ location, lang }: Market): Promise<InnertubeSessi
   return { innertube, context: { visitorData, poToken, gl: location, hl: lang } };
 }
 
-let searchSession: Promise<InnertubeSession> | null = null;
+const searchSessions = new Map<string, Promise<InnertubeSession>>();
 export function getSearchSession(market: Market): Promise<InnertubeSession> {
-  searchSession ??= Innertube.create({
+  const key = market.location + "|" + market.lang;
+  const cached = searchSessions.get(key);
+  if (cached) return cached;
+  const pending: Promise<InnertubeSession> = Innertube.create({
     retrieve_player: false,
     enable_session_cache: false,
     location: market.location,
@@ -98,10 +101,11 @@ export function getSearchSession(market: Market): Promise<InnertubeSession> {
       hl: market.lang,
     },
   })).catch((error: unknown) => {
-    searchSession = null;
+    if (searchSessions.get(key) === pending) searchSessions.delete(key);
     throw error;
   });
-  return searchSession;
+  searchSessions.set(key, pending);
+  return pending;
 }
 
 export function getSession(market: Market): Promise<InnertubeSession> {
@@ -114,7 +118,7 @@ export function getSession(market: Market): Promise<InnertubeSession> {
 
 export function resetSession(market: Market): Promise<InnertubeSession> {
   session = null;
-  searchSession = null;
+  searchSessions.clear();
   invalidatePoToken();
   return getSession(market);
 }

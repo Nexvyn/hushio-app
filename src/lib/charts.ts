@@ -1,11 +1,12 @@
 import { upgradeArtwork } from "./artwork";
-import { asArray, at, collect, getSession, isRecord, text, withRetry, type Json, type Market } from "./innertube";
+import { asArray, at, collect, getSearchSession, isRecord, text, withRetry, type Json, type Market } from "./innertube";
 import { parseSearchPage, type SearchSong } from "./searchParse";
 import type { Track } from "../types";
 
 export const CHARTS_BROWSE_ID = "FEmusic_charts";
 const CHARTS_PARAMS = "ggMGCgQIgAQ%3D";
 export const NEW_RELEASES_BROWSE_ID = "FEmusic_new_releases";
+const RELEASE_ALBUMS_BROWSE_ID = "FEmusic_new_releases_albums";
 
 export type ChartAlbum = {
   id: string;
@@ -159,7 +160,7 @@ export function parseNewReleases(data: unknown): ChartShelf {
 }
 
 export async function fetchCharts(market: Market): Promise<ChartsPage> {
-  const { innertube } = await getSession(market);
+  const { innertube } = await getSearchSession(market);
   const response = await withRetry(() =>
     innertube.actions.execute("/browse", {
       browseId: CHARTS_BROWSE_ID,
@@ -171,11 +172,16 @@ export async function fetchCharts(market: Market): Promise<ChartsPage> {
 }
 
 export async function fetchNewReleases(market: Market): Promise<ChartShelf> {
-  const { innertube } = await getSession(market);
-  const response = await withRetry(() =>
-    innertube.actions.execute("/browse", { browseId: NEW_RELEASES_BROWSE_ID, client: "YTMUSIC" }),
-  );
-  return parseNewReleases(response.data);
+  const { innertube } = await getSearchSession(market);
+  const browse = (browseId: string) => innertube.actions.execute("/browse", { browseId, client: "YTMUSIC" });
+  const overview = await browse(NEW_RELEASES_BROWSE_ID).catch(() => null);
+  if (overview) {
+    const releases = parseNewReleases(overview.data);
+    if (releases.albums.length) return releases;
+  }
+  // The albums grid is also available when the overview only contains videos or mixes.
+  const result = await browse(RELEASE_ALBUMS_BROWSE_ID);
+  return parseNewReleases(result.data);
 }
 
 export function chartTracks(shelf: ChartShelf): Track[] {

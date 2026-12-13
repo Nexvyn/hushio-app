@@ -68,6 +68,16 @@ describe("innertube session", () => {
     expect(getPoToken).not.toHaveBeenCalled();
   });
 
+  it("keeps regional browse sessions independent of the default search market", async () => {
+    const first = await lib.getSearchSession(market);
+    const local = await lib.getSearchSession({ location: "IN", lang: "en" });
+    const translated = await lib.getSearchSession({ location: "IN", lang: "hi" });
+    expect(local.context).toMatchObject({ gl: "IN", hl: "en" });
+    expect(translated.context).toMatchObject({ gl: "IN", hl: "hi" });
+    expect(await lib.getSearchSession(market)).toBe(first);
+    expect(create).toHaveBeenCalledTimes(3);
+  });
+
   it("retries search initialization after a failure", async () => {
     create.mockRejectedValueOnce(new Error("offline"));
     await expect(lib.getSearchSession(market)).rejects.toThrow("offline");
