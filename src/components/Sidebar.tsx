@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { SPRING_SHEET, instant, reducedMotion } from "../lib/motion";
 import { CaretDown, CaretLeft, CaretRight, DownloadSimple, Heart, Folder, Books, ListBullets, MusicNote, MusicNotes, Rows, PushPin, Playlist, Plus, MagnifyingGlass, SquaresFour, User, VinylRecord, type Icon as PhosphorIcon } from "@phosphor-icons/react";
@@ -33,7 +33,6 @@ import { type MenuItem, useUI } from "../stores/ui";
 import { useImageReveal } from "./useImageReveal";
 
 const SIDEBAR_RAIL_PX = 64;
-const SIDEBAR_FULL_PX = 272;
 
 function SidebarThumb({ src }: { src: string }) {
   const reveal = useImageReveal(src);
@@ -165,7 +164,8 @@ const ICON_BUTTON =
 const SORT_TRIGGER =
   "flex h-8 shrink-0 flex-row-reverse items-center gap-0.5 rounded-control px-1 text-meta font-medium text-ink-2 hover:text-ink-1 motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
-export function Sidebar({ mode = "full" }: { mode?: SidebarMode }) {
+export function Sidebar({ mode = "full", navigation }: { mode?: SidebarMode; navigation?: ReactNode }) {
+  const SIDEBAR_FULL_PX = navigation ? 224 : 272;
   const libraryRef = useRef<HTMLElement>(null);
   useRovingKeys(libraryRef, "button:not([disabled])", "vertical");
   const view = useNavigation((state) => state.view);
@@ -290,6 +290,7 @@ export function Sidebar({ mode = "full" }: { mode?: SidebarMode }) {
           onKeyDown={(event) => {
             if (!openMenuFromKey(event, menu)) bound.onKeyDown(event);
           }}
+          data-kind={entry.kind}
           data-drop-target={dropTargetOf(entry)}
           aria-current={current ? "page" : undefined}
           aria-label={rail ? info.title : undefined}
@@ -333,11 +334,14 @@ export function Sidebar({ mode = "full" }: { mode?: SidebarMode }) {
   return (
     <motion.aside
       initial={false}
+      data-rail={rail}
+      data-layout={sidebarLayout}
       animate={{ width: rail ? SIDEBAR_RAIL_PX : SIDEBAR_FULL_PX }}
       transition={reducedMotion() ? instant : SPRING_SHEET}
       className="shell-sidebar flex min-h-0 shrink-0 flex-col overflow-hidden rounded-[8px] bg-surface"
       onContextMenu={(event) => openMenuAtPointer(event, panelMenuItems())}
     >
+      {navigation}
       <section aria-label={t("nav.library")} className="flex min-h-0 flex-1 flex-col pt-2">
         <div className={`flex shrink-0 items-center gap-2 ${rail ? "h-auto flex-col px-2 pt-2" : "h-10 pl-4 pr-2.5"}`}>
           <button

@@ -33,6 +33,27 @@ afterEach(() => {
 });
 
 describe("History view", () => {
+  it("retries the player thumbnail in the header and replaces failed images with icons", async () => {
+    const entry = play("new", "New song", TODAY);
+    entry.track.thumb = "https://i.ytimg.com/vi/example/maxresdefault.jpg";
+    bridge.replayJournal.mockResolvedValue([entry]);
+    const { container } = render(<HistoryView />);
+    const row = (await screen.findByText("New song")).closest("li")!;
+    const header = () => container.querySelector<HTMLImageElement>("header img")!;
+    const thumbnail = () => row.querySelector("img")!;
+    expect(header().src).toBe(entry.track.thumb);
+    fireEvent.error(header());
+    expect(header().src).toBe(thumbnail().src);
+    fireEvent.error(thumbnail());
+    expect(thumbnail().src).toBe(entry.track.thumb);
+    fireEvent.error(thumbnail());
+    expect(row.querySelector("img")).toBeNull();
+    expect(header().src).toBe("https://i.ytimg.com/vi/example/mqdefault.jpg");
+    fireEvent.error(header());
+    expect(screen.getByTestId("page-tile")).toBeTruthy();
+    expect(container.querySelector("header img")).toBeNull();
+  });
+
   it("shows the empty state when nothing has been played", async () => {
     bridge.replayJournal.mockResolvedValue([]);
     render(<HistoryView />);

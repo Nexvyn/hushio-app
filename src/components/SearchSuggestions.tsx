@@ -101,7 +101,7 @@ export function SearchSuggestions({
       className={inline ? "relative mt-1" : "no-scrollbar pointer-events-none absolute left-0 right-0 top-0 z-50"}
     >
       <div className={inline ? "relative" : "pointer-events-none relative pt-10"}>
-      <div className={`${inline ? "" : `pointer-events-auto ${FLOAT_PANEL} `}relative p-2`}>
+      <div className={`${inline ? "" : `search-suggestions-panel pointer-events-auto ${FLOAT_PANEL} `}relative p-2`}>
       {typed && (
       <div
         id={optionId(listId, 0)}
@@ -155,6 +155,7 @@ export function SearchSuggestions({
             key={`${row.kind}:${row.kind === "track" ? row.track.id : row.item.browseId}`}
             id={optionId(listId, index + 1)}
             role="option"
+            data-artwork=""
             aria-selected={active}
             onMouseDown={keepFocus}
             onClick={() => onPick(row)}

@@ -1,4 +1,5 @@
 import { Monitor, MoonStars, Sun, type Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { ThemePopover } from "./ThemePicker";
 import { Icon } from "./Icon";
 import type { ThemeMode } from "../lib/theme";
 import { useSettings } from "../stores/settings";
@@ -20,7 +21,11 @@ function nextThemeMode(mode: ThemeMode): ThemeMode {
   return THEME_CHOICES[(index + 1) % THEME_CHOICES.length].mode;
 }
 
-export function ThemeButton({ className }: { className: string }) {
+export function ThemeButton({ className, studio }: { className: string; studio?: boolean }) {
+  return studio ? <ThemePopover className={className} /> : <ThemeCycle className={className} />;
+}
+
+function ThemeCycle({ className }: { className: string }) {
   const mode = useSettings((state) => state.theme);
   const setTheme = useSettings((state) => state.setTheme);
   const label = `Switch to ${themeChoice(nextThemeMode(mode)).label.toLowerCase()} theme`;

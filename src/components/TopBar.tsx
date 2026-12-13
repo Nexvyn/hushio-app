@@ -28,7 +28,7 @@ const liftedFill = "lifted-fill";
 const fieldInput =
   "relative z-[60] h-9 w-full rounded-field bg-wash pl-11 text-body text-ink-1 placeholder:text-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-focus data-[open=true]:bg-transparent motion-safe:transition-colors";
 
-export function TopBar() {
+export function TopBar({ studio = false }: { studio?: boolean }) {
   useT();
   const view = useNavigation((state) => state.view);
   const navPast = useNavigation((state) => state.navPast);
@@ -99,8 +99,10 @@ export function TopBar() {
       style={{ paddingLeft: topBarLeadingInset(platform) }}
     >
       <div data-tauri-drag-region className="flex items-center gap-1 justify-self-start">
-        <span className="mr-2 flex items-center">
-          <AppLogo size={28} introTarget />
+        {hasCaptionButtons(platform) && <CaptionButtons side="left" variant="compact" />}
+        <span className="mr-2 flex items-center" data-tauri-drag-region>
+          <AppLogo size={studio ? 32 : 28} introTarget />
+          {studio && <span className="studio-wordmark" data-tauri-drag-region>hushio<span>.</span></span>}
         </span>
         <button
           type="button"
@@ -125,7 +127,7 @@ export function TopBar() {
       </div>
 
       <div data-tauri-drag-region data-testid="topbar-centre" className="flex min-w-0 items-center justify-center gap-2">
-        <button
+        {!studio && <button
           type="button"
           aria-label={t("nav.home")}
           title={t("nav.home")}
@@ -134,9 +136,9 @@ export function TopBar() {
           className={`${liftedButton} ${view.name === "home" ? "lifted-tint text-ink-1" : liftedFill}`}
         >
           <Icon icon={House} />
-        </button>
+        </button>}
 
-        <div className="relative min-w-0 w-full max-w-[474px]">
+        <div className={`relative min-w-0 w-full max-w-[474px] ${studio ? "studio-search" : ""}`}>
           <span className="pointer-events-none absolute left-3.5 top-1/2 z-[60] -translate-y-1/2 text-ink-2">
             <Icon icon={MagnifyingGlass} />
           </span>
@@ -167,6 +169,9 @@ export function TopBar() {
             data-open={open ? "true" : undefined}
             className={`${fieldInput} ${searchQuery ? "pr-[4.25rem]" : "pr-10"}`}
           />
+          {studio && !focused && !searchQuery && view.name !== "settings" && (
+            <kbd aria-hidden="true" className="studio-key">{platform === "macos" ? "⌘ K" : "Ctrl K"}</kbd>
+          )}
           {searchQuery && (
             <button
               type="button"
@@ -201,9 +206,9 @@ export function TopBar() {
 
       <div data-tauri-drag-region className="flex h-full items-center justify-self-end gap-2">
         <UpdateChip />
-        <ThemeButton className={squircleButton} />
+        <ThemeButton studio={studio} className={squircleButton} />
         <ProfileButton />
-        {hasCaptionButtons(platform) ? <CaptionButtons variant="compact" /> : null}
+        {hasCaptionButtons(platform) ? <CaptionButtons side="right" variant="compact" /> : null}
       </div>
     </header>
   );

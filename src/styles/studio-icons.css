@@ -1,0 +1,65 @@
+/* Keep hit areas stationary. Only the Phosphor glyph responds, leaving loaders,
+   the play/pause swap, and the layered like animation to their own wrappers. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.platform-android, .reduce-motion) .app-shell {
+    --icon-step: 2px;
+  }
+
+  :root:not(.platform-android, .reduce-motion) .app-shell :is(
+    button:not([data-menu-row], .studio-nav button, .studio-moods button, .studio-actions button) > svg,
+    .shell-sidebar button[data-kind="single"] > span:first-child > svg,
+    :is(.app-player-bar, .now-playing-controls) [role="group"] > button[aria-pressed] > span:first-child > span:first-child > svg
+  )[viewBox="0 0 256 256"]:not(.bt-spin, .animate-spin) {
+    scale: var(--icon-scale, none);
+    translate: var(--icon-offset, none);
+    transition: scale var(--icon-time, var(--dur-quick)) var(--ease-out),
+      translate var(--dur-quick) var(--ease-out), color var(--dur-fade) var(--ease-out);
+  }
+
+  /* Previous and next follow their direction in both transport layouts. */
+  .app-toolbar > div:first-child > button:first-of-type,
+  :is(.app-player-bar, .now-playing-controls) [role="group"] > button[aria-pressed] + button,
+  .shell-sidebar button[aria-expanded="true"]:not([aria-haspopup]),
+  .home-page button:has(+ .shelf-row) {
+    --icon-direction: calc(-1 * var(--icon-step));
+  }
+
+  .app-toolbar > div:first-child > button:last-of-type,
+  :is(.app-player-bar, .now-playing-controls) [role="group"] > button:has(+ button[aria-pressed]),
+  .shell-sidebar button[aria-expanded="false"]:not([aria-haspopup]),
+  .shelf-row + button {
+    --icon-direction: var(--icon-step);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .app-shell button:enabled:not([aria-disabled="true"], [aria-busy="true"]):hover {
+      --icon-scale: 1.08;
+      --icon-offset: var(--icon-direction, none);
+    }
+  }
+
+  .app-shell button:enabled:not([aria-disabled="true"], [aria-busy="true"]):focus-visible {
+    --icon-scale: 1.08;
+    --icon-offset: var(--icon-direction, none);
+  }
+
+  .app-shell button:enabled:not([aria-disabled="true"], [aria-busy="true"]):active {
+    --icon-scale: .95;
+    --icon-time: var(--dur-press);
+  }
+
+  :root:not(.platform-android, .reduce-motion) .app-toolbar span:has(+ #global-search) > svg {
+    transition: scale var(--dur-quick) var(--ease-out), color var(--dur-fade) var(--ease-out);
+  }
+  :root:not(.platform-android, .reduce-motion) .app-toolbar span:has(+ #global-search:focus) > svg {
+    scale: 1.08;
+  }
+}
+
+/* Open and selected controls retain their state when motion is disabled. */
+:root:not(.platform-android) .app-toolbar span:has(+ #global-search:focus) > svg,
+:root:not(.platform-android) .app-player-bar button:enabled:is([aria-pressed="true"], [aria-expanded="true"]) svg,
+:root:not(.platform-android) .shell-rail header button[aria-expanded="true"] > svg,
+:root:not(.platform-android) .desktop-settings-layout button[data-cat][aria-current="page"] > svg {
+  color: rgb(var(--accent));
+}

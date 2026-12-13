@@ -1,5 +1,4 @@
 import { SkeletonFade } from "../components/SkeletonSwap";
-import { useEffect, useState } from "react";
 import { PageHeader } from "../components/PageHeader";
 import { focusRing } from "../components/HomeShelves";
 import { CoverArt, CoverCardLabel, coverCardClass } from "../components/CoverCard";
@@ -8,14 +7,18 @@ import { EmptyState } from "../components/EmptyState";
 import { PhoneArt } from "../components/phone/PhoneArt";
 import { thumbArtwork } from "../lib/artwork";
 import { fetchNewReleases, type ChartAlbum } from "../lib/charts";
-import { marketValue } from "../lib/market";
+import { createBrowsePage } from "../lib/useBrowsePage";
 import { usePhone } from "../lib/usePhone";
 import { useNavigation } from "../stores/navigation";
 
-type LoadStatus = "loading" | "loaded" | "failed";
+const { usePage: useReleases, clear: clearReleasesCache } = createBrowsePage(
+  async (market) => (await fetchNewReleases(market)).albums,
+  "Couldn't refresh new releases",
+);
+export { clearReleasesCache };
 
 const PHONE_GRID = "grid grid-cols-3 gap-x-3 gap-y-5";
-const DESKTOP_GRID = "grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+const DESKTOP_GRID = "studio-albums grid gap-x-4 gap-y-6";
 const GRID_ART = 132;
 
 function ReleaseCard({ album }: { album: ChartAlbum }) {
@@ -50,29 +53,9 @@ function ReleaseCard({ album }: { album: ChartAlbum }) {
 }
 
 export function NewReleasesView() {
-  const [albums, setAlbums] = useState<ChartAlbum[]>([]);
-  const [status, setStatus] = useState<LoadStatus>("loading");
-  const [attempt, setAttempt] = useState(0);
+  const { rows: albums, status, refresh } = useReleases();
   const phone = usePhone();
   const grid = phone ? PHONE_GRID : DESKTOP_GRID;
-
-  useEffect(() => {
-    let live = true;
-    setStatus("loading");
-    fetchNewReleases(marketValue()).then(
-      (shelf) => {
-        if (!live) return;
-        setAlbums(shelf.albums);
-        setStatus("loaded");
-      },
-      () => {
-        if (live) setStatus("failed");
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [attempt]);
 
   return (
     <div>
@@ -89,7 +72,7 @@ export function NewReleasesView() {
           <ErrorState
             title="Couldn't load the new releases"
             message="Check your connection, then try again."
-            action={{ label: "Try again", onClick: () => setAttempt((count) => count + 1) }}
+            action={{ label: "Try again", onClick: refresh }}
           />
         </div>
       )}

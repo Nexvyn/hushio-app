@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const { audio, playStream, play, pause, seekTo, setVolume, setMuted } = vi.hoisted(() => ({
@@ -32,9 +32,21 @@ vi.mock("../lib/persist", () => ({
   }),
 }));
 
+vi.mock("../lib/lyrics", () => ({
+  prefetchLyrics: vi.fn(),
+  requestLyrics: vi.fn(async () => ({
+    synced: [{ time: 32, text: "Second verse" }],
+    source: "Local LRC",
+    plain: null,
+    wordSynced: false,
+  })),
+}));
+
 import { RightRail } from "./RightRail";
 import { queueName } from "../lib/collectionActions";
 import { useLibrary } from "../stores/library";
+import { useNowStream } from "../stores/nowStream";
+import { fileDetails } from "../lib/streamStats";
 import { usePlayer } from "../stores/player";
 import { useUI } from "../stores/ui";
 import type { Track } from "../types";
@@ -53,6 +65,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   playStream.mockResolvedValue(undefined);
   usePlayer.setState(initialPlayer, true);
+  useNowStream.setState({ trackId: null, details: null });
   useUI.setState(initialUI, true);
   useLibrary.setState(initialLibrary, true);
 });
@@ -60,6 +73,59 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("RightRail", () => {
+  it("uses the player thumbnail for the cover and backdrop if the large size fails", () => {
+    const thumb = "https://lh3.googleusercontent.com/cover=w544-h544-c";
+    const next = { ...track(1), thumb: "localart://localhost/album.jpg" };
+    usePlayer.setState({ queue: [{ ...track(0), thumb }, next], index: 0 });
+    const { container } = render(<RightRail />);
+    const cover = () => container.querySelector<HTMLImageElement>(".studio-cover img")!;
+    expect(cover().src).toBe("https://lh3.googleusercontent.com/cover=w226-h226-c");
+    fireEvent.error(cover());
+    expect(cover().src).toBe("https://lh3.googleusercontent.com/cover=w96-h96-c");
+    fireEvent.load(cover());
+    expect(container.querySelector(".studio-backdrop")?.getAttribute("src")).toBe(cover().src);
+    fireEvent.error(cover());
+    expect(cover().src).toBe(thumb);
+    fireEvent.error(cover());
+    expect(container.querySelector(".studio-stage img")).toBeNull();
+    act(() => { usePlayer.setState({ index: 1 }); });
+    expect(cover().src).toBe(next.thumb);
+    fireEvent.error(cover());
+    expect(container.querySelector(".studio-stage img")).toBeNull();
+  });
+
+  it("follows the selected song in Details and discards the previous stream metadata", async () => {
+    const songs = [{ ...track(0), album: "Morning", duration: 112 }, { ...track(1), album: "Night", duration: 139 }];
+    usePlayer.setState({ queue: songs, index: 0 });
+    useNowStream.getState().publish("t0", fileDetails("song.flac", "Local file"));
+    render(<RightRail />);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("tab", { name: "Details" }));
+    const details = within(screen.getByRole("tabpanel", { name: "Details" }));
+    expect(details.getByText("Morning")).toBeTruthy();
+    expect(details.getByText("1:52")).toBeTruthy();
+    expect(details.getByText("FLAC")).toBeTruthy();
+    await act(async () => { await usePlayer.setState({ index: 1 }); });
+    expect(details.getByText("Night")).toBeTruthy();
+    expect(details.queryByText("FLAC")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Queue" })).toBeNull();
+  });
+
+  it("navigates tabs in the sheet without seeking until a synced lyric is activated", async () => {
+    usePlayer.setState({ queue: [track(0), track(1)], index: 0 });
+    render(<RightRail mode="sheet" />);
+    const user = userEvent.setup();
+    screen.getByRole("tab", { name: "Up next" }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Lyrics", selected: true }));
+    expect(seekTo).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("button", { name: "Second verse" }));
+    expect(seekTo).toHaveBeenCalledWith(31.85);
+    await user.click(screen.getByRole("tab", { name: "Up next" }));
+    expect(screen.getByRole("region", { name: "Queue" })).toBeTruthy();
+  });
+
   it("shows the nothing-playing state on the now-playing view", () => {
     render(<RightRail />);
 

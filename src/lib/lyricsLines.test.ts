@@ -79,6 +79,13 @@ describe("activeLineIndex", () => {
     expect(activeLineIndex(lines, 2.2)).toBe(1);
     expect(activeLineIndex(lines, 9)).toBe(2);
   });
+
+  it("keeps the final timed word during lookahead until the next line starts", () => {
+    const first = line(1, "wait", { words: [{ text: "wait", start: 1, end: 2.1 }] });
+    const timed = [first, line(2, "go")];
+    expect(activeLineIndex(timed, 1.9)).toBe(0);
+    expect(activeLineIndex(timed, 2)).toBe(1);
+  });
 });
 
 describe("sweepWindow", () => {

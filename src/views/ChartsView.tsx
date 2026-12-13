@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { motion, useTransform } from "motion/react";
 import { PageHeader } from "../components/PageHeader";
 import { Cover, focusRing } from "../components/HomeShelves";
@@ -8,8 +8,7 @@ import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
 import { thumbArtwork } from "../lib/artwork";
 import { chartTracks, fetchCharts, type ChartShelf } from "../lib/charts";
-import { marketValue } from "../lib/market";
-import type { Market } from "../lib/innertube";
+import { createBrowsePage } from "../lib/useBrowsePage";
 import { PhoneArt } from "../components/phone/PhoneArt";
 import { PhoneProfileButton } from "../components/phone/PhoneProfileButton";
 import { PhoneSectionHeader, PhoneShelfCard } from "../components/phone/PhoneShelf";
@@ -22,25 +21,14 @@ import { browseMenuItems } from "../lib/browseActions";
 import { usePhone } from "../lib/usePhone";
 import { playFromRow, usePlayer } from "../stores/player";
 import { useNavigation } from "../stores/navigation";
-import { useUI } from "../stores/ui";
 
 const SHELF_ART = 148;
 
-type LoadStatus = "loading" | "loaded" | "failed";
-
-const REFRESH_MS = 10 * 60 * 1000;
-
-type ChartsCache = { key: string; shelves: ChartShelf[]; loadedAt: number };
-
-let chartsCache: ChartsCache | null = null;
-
-function marketKey(market: Market): string {
-  return `${market.location}|${market.lang}`;
-}
-
-export function clearChartsCache() {
-  chartsCache = null;
-}
+const { usePage: useCharts, clear: clearChartsCache } = createBrowsePage(
+  async (market) => (await fetchCharts(market)).shelves,
+  "Couldn't refresh charts",
+);
+export { clearChartsCache };
 
 function matchesQuery(query: string, ...fields: string[]): boolean {
   return fields.some((field) => field.toLowerCase().includes(query));
@@ -64,7 +52,7 @@ function AlbumCard({ album }: { album: ChartShelf["albums"][number] }) {
     <button
       type="button"
       onClick={() => navigate({ name: "album", param: album.id })}
-      className={`w-[160px] ${coverCardClass} ${focusRing}`}
+      className={`w-full ${coverCardClass} ${focusRing}`}
     >
       <CoverArt src={album.thumb} layoutId={`cover:album:${album.id}`} />
       <CoverCardLabel title={album.title} subtitle={album.artist} />
@@ -163,7 +151,7 @@ function Shelf({ shelf }: { shelf: ChartShelf }) {
         </ol>
       )}
       {shelf.albums.length > 0 && (
-        <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-4 gap-y-6 pb-3">
+        <div className="mt-3 studio-albums grid gap-x-4 gap-y-6 pb-3">
           {shelf.albums.map((album) => (
             <AlbumCard key={album.id} album={album} />
           ))}
@@ -175,52 +163,18 @@ function Shelf({ shelf }: { shelf: ChartShelf }) {
 
 export function ChartsView() {
   const phone = usePhone();
-  const market = marketValue();
-  const key = marketKey(market);
-  const cached = chartsCache?.key === key ? chartsCache : null;
-  const [shelves, setShelves] = useState<ChartShelf[]>(cached?.shelves ?? []);
-  const [status, setStatus] = useState<LoadStatus>(cached ? "loaded" : "loading");
-  const [attempt, setAttempt] = useState(0);
+  const { rows: shelves, status, refresh } = useCharts();
   const [filter, setFilter] = useState("");
-  const shelvesRef = useRef(shelves);
-  shelvesRef.current = shelves;
   const visible = useMemo(() => filterShelves(shelves, filter), [shelves, filter]);
-  const refresh = () => {
-    chartsCache = null;
-    setAttempt((count) => count + 1);
-  };
   const pull = usePullToRefresh({ enabled: phone, busy: status === "loading", onRefresh: refresh });
   const pullWillChange = useTransform(pull.distance, (distance) => (distance > 0 ? "transform" : "auto"));
-
-  useEffect(() => {
-    let live = true;
-    const current = chartsCache?.key === key ? chartsCache : null;
-    if (current && Date.now() - current.loadedAt < REFRESH_MS) return;
-    if (!current) setStatus("loading");
-    fetchCharts(market).then(
-      (page) => {
-        chartsCache = { key, shelves: page.shelves, loadedAt: Date.now() };
-        if (!live) return;
-        setShelves(page.shelves);
-        setStatus("loaded");
-      },
-      () => {
-        if (!live) return;
-        if (shelvesRef.current.length > 0) useUI.getState().toast("Couldn't refresh charts", "error");
-        else setStatus("failed");
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [attempt, key, market]);
 
   return (
     <div className="relative">
       {phone && <PullIndicator distance={pull.distance} spinning={pull.refreshing} />}
       <motion.div style={phone ? { y: pull.distance, willChange: pullWillChange } : undefined}>
-      <PageHeader title="Charts"meta={phone ? undefined : "What's playing everywhere"} actions={phone ? <PhoneProfileButton /> : undefined} />
-      <div className="mt-5">
+      <PageHeader title="Charts" meta={phone ? undefined : "What's playing everywhere"} actions={phone ? <PhoneProfileButton /> : undefined} />
+      <div className="mt-5 max-w-md">
         <input
           type="search"
           aria-label="Filter charts"
@@ -256,7 +210,7 @@ export function ChartsView() {
           <ErrorState
             title="Couldn't load the charts"
             message="Check your connection, then try again."
-            action={{ label: "Try again", onClick: () => setAttempt((count) => count + 1) }}
+            action={{ label: "Try again", onClick: refresh }}
           />
         </div>
       )}

@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
-import { X, Minus, Square, CopySimple } from "@phosphor-icons/react";
+import { X, Minus, Plus, Square, CopySimple } from "@phosphor-icons/react";
 import { Icon } from "./Icon";
+import { useSettings, WINDOW_BUTTONS, type SettingsValues } from "../stores/settings";
+import { useT } from "../lib/i18n";
+import "../styles/captions.css";
 import {
   closeWindow,
   minimizeWindow,
@@ -23,13 +26,26 @@ const compactCloseButton = `${compactBase} hover:bg-[rgb(var(--danger))] hover:t
 
 type CaptionButtonsProps = {
   variant?: "default" | "compact";
+  side?: SettingsValues["windowControlSide"];
 };
 
-export function CaptionButtons({ variant = "default" }: CaptionButtonsProps) {
+export function CaptionButtons({ side, variant }: CaptionButtonsProps) {
+  const visible = useSettings((s) => s.showWindowControls && s.windowButtons.length > 0);
+  const position = useSettings((s) => s.windowControlSide);
+  if (!visible || (side && side !== position)) return null;
+  return <WindowControls side={position} variant={variant} />;
+}
+
+function WindowControls({ variant = "default", side }: CaptionButtonsProps) {
+  const t = useT();
+  const mac = useSettings((s) => s.windowControlStyle === "macos");
+  const buttons = useSettings((s) => s.windowButtons);
+  const watchMaximize = buttons.includes("maximize");
   const [maximized, setMaximized] = useState(false);
   const compact = variant === "compact";
 
   useEffect(() => {
+    if (!watchMaximize) return;
     let stop: (() => void) | undefined;
     let live = true;
     void watchWindowMaximized(setMaximized)
@@ -42,39 +58,44 @@ export function CaptionButtons({ variant = "default" }: CaptionButtonsProps) {
       live = false;
       stop?.();
     };
-  }, []);
+  }, [watchMaximize]);
 
-  const maximizeLabel = maximized ? "Restore" : "Maximise";
+  const order = mac ? (["close", "minimize", "maximize"] as const) : WINDOW_BUTTONS;
+  const actions = {
+    minimize: { label: t("window.minimize"), icon: Minus, run: minimizeWindow },
+    maximize: {
+      label: t(maximized ? "window.restore" : "window.maximize"),
+      icon: maximized ? CopySimple : mac ? Plus : Square,
+      run: toggleMaximizeWindow,
+    },
+    close: { label: t("dialog.close"), icon: X, run: closeWindow },
+  };
 
   return (
-    <div className={compact ? "flex h-full shrink-0 items-center gap-0" : "-mr-3 flex h-full shrink-0 items-stretch"}>
-      <button
-        type="button"
-        aria-label="Minimize"
-        title="Minimize"
-        onClick={() => void minimizeWindow()}
-        className={compact ? compactButton : captionButton}
-      >
-        <Icon icon={Minus} />
-      </button>
-      <button
-        type="button"
-        aria-label={maximizeLabel}
-        title={maximizeLabel}
-        onClick={() => void toggleMaximizeWindow()}
-        className={compact ? compactButton : captionButton}
-      >
-        <Icon icon={maximized ? CopySimple : Square} />
-      </button>
-      <button
-        type="button"
-        aria-label="Close"
-        title="Close"
-        onClick={() => void closeWindow()}
-        className={compact ? compactCloseButton : closeButton}
-      >
-        <Icon icon={X} />
-      </button>
+    <div
+      data-caption-side={side}
+      data-caption-style={mac ? "macos" : "windows"}
+      data-tauri-drag-region
+      className="flex h-full shrink-0 items-center gap-0"
+    >
+      {order.filter((id) => buttons.includes(id)).map((id) => {
+        const { label, icon, run } = actions[id];
+        const standard = id === "close" ? closeButton : captionButton;
+        const small = id === "close" ? compactCloseButton : compactButton;
+        return (
+          <button
+            key={id}
+            type="button"
+            data-caption-action={id}
+            aria-label={label}
+            title={label}
+            onClick={() => void run()}
+            className={mac ? "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" : compact ? small : standard}
+          >
+            {mac ? <span><Icon icon={icon} size={10} weight="bold" /></span> : <Icon icon={icon} />}
+          </button>
+        );
+      })}
     </div>
   );
 }

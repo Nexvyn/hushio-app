@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { CHARTS_BROWSE_ID, NEW_RELEASES_BROWSE_ID, parseChartsPage, parseNewReleases } from "./charts";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CHARTS_BROWSE_ID, NEW_RELEASES_BROWSE_ID, fetchNewReleases, parseChartsPage, parseNewReleases } from "./charts";
+
+const execute = vi.hoisted(() => vi.fn());
+vi.mock("./innertube", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./innertube")>()),
+  getSearchSession: async () => ({ innertube: { actions: { execute } } }),
+}));
 
 function songRow(id: string, title: string, artist: string, artistId: string) {
   return {
@@ -95,6 +101,40 @@ describe("parseNewReleases", () => {
     });
     expect(shelf.albums.map((album) => album.id)).toEqual(["MPREb3", "MPREb4"]);
     expect(shelf.albums[0].thumb).toBe("https://img/MPREb3.jpg");
+  });
+});
+
+describe("fetchNewReleases", () => {
+  const market = { location: "IN", lang: "en" };
+  const album = albumRow("MPREone", "Fresh", "Echo", "2026");
+  const grid = { data: { gridRenderer: { items: [album] } } };
+
+  beforeEach(() => {
+    execute.mockReset();
+  });
+
+  it("uses the overview alone when it has releases", async () => {
+    execute.mockResolvedValueOnce({ data: { musicCarouselShelfRenderer: { contents: [album] } } });
+    expect((await fetchNewReleases(market)).albums[0].title).toBe("Fresh");
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads the dedicated album grid when the overview fails", async () => {
+    execute.mockRejectedValueOnce(new Error("Unavailable")).mockResolvedValueOnce(grid);
+    expect((await fetchNewReleases(market)).albums[0].id).toBe("MPREone");
+    expect(execute).toHaveBeenLastCalledWith("/browse", { browseId: "FEmusic_new_releases_albums", client: "YTMUSIC" });
+  });
+
+  it("checks the album grid before reporting an empty market", async () => {
+    execute.mockResolvedValue({ data: { gridRenderer: { items: [] } } });
+    expect((await fetchNewReleases(market)).albums).toEqual([]);
+    expect(execute).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the view retryable if both requests fail", async () => {
+    execute.mockRejectedValue(new Error("Offline"));
+    await expect(fetchNewReleases(market)).rejects.toThrow("Offline");
+    expect(execute).toHaveBeenCalledTimes(2);
   });
 });
 

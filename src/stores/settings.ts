@@ -20,12 +20,20 @@ export const DEVICE_SETTINGS_KEYS = [
   "audioSinkId",
   "lyricsOffset",
   "closeToTray",
+  "showWindowControls",
+  "windowControlStyle",
+  "windowControlSide",
+  "windowButtons",
+  "liquidGlass",
   "libraryLayout",
   "sidebarLayout",
   "imageCacheMb",
   "exclusiveOutput",
   "language",
 ] as const;
+
+export const WINDOW_BUTTONS = ["minimize", "maximize", "close"] as const;
+export type WindowButton = (typeof WINDOW_BUTTONS)[number];
 
 export const LIBRARY_LAYOUTS = ["grid", "list"] as const;
 export type LibraryLayout = (typeof LIBRARY_LAYOUTS)[number];
@@ -92,6 +100,11 @@ export type SettingsValues = {
   language: LanguageSetting;
   lyricsOffset: number;
   closeToTray: boolean;
+  showWindowControls: boolean;
+  windowControlStyle: "windows" | "macos";
+  windowControlSide: "left" | "right";
+  windowButtons: WindowButton[];
+  liquidGlass: boolean;
   libraryLayout: LibraryLayout;
   sidebarLayout: SidebarLayout;
   sidebarSort: LibrarySort;
@@ -251,6 +264,11 @@ export const SETTING_CHECKS: Record<string, SettingCheck> = {
   language: isLanguageSetting,
   lyricsOffset: numberIn(-LYRICS_OFFSET_LIMIT, LYRICS_OFFSET_LIMIT),
   closeToTray: isBoolean,
+  showWindowControls: isBoolean,
+  windowControlStyle: oneOf(["windows", "macos"]),
+  windowControlSide: oneOf(["left", "right"]),
+  windowButtons: listOf(oneOf(WINDOW_BUTTONS)),
+  liquidGlass: isBoolean,
   libraryLayout: isLibraryLayout,
   sidebarLayout: isSidebarLayout,
   sidebarSort: oneOf(LIBRARY_SORT_IDS),
@@ -323,6 +341,11 @@ export const useSettings = create<SettingsState>()(
       language: "system",
       lyricsOffset: 0,
       closeToTray: true,
+      showWindowControls: true,
+      windowControlStyle: "windows",
+      windowControlSide: "right",
+      windowButtons: [...WINDOW_BUTTONS],
+      liquidGlass: false,
       libraryLayout: "grid",
       sidebarLayout: "list",
       sidebarSort: "recents",

@@ -1,7 +1,9 @@
 import { LANGUAGES, t } from "../../lib/i18n";
-import { VinylRecord, Warning, ChartBar, Waveform, ChartLine, CloudArrowDown, Cloud, Copy, Gauge, Database, Trash, DownloadSimple, Drop, Export, FileArrowDown, FunnelSimple, Flashlight, Lightning, FolderSimple, FolderOpen, GameController, Globe, Infinity, Info, LinkSimple, SignOut, ArrowsOut, DeviceMobile, List, Microphone, MusicNote, PaintBrush, PlayCircle, Radio, ArrowClockwise, Repeat, SidebarSimple, SlidersHorizontal, Sparkle, SpeakerHigh, TextT, Timer, Translate, User, VideoCamera, SpeakerX, WifiHigh, CircleHalf, CaretDown, ShieldCheck, type Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { VinylRecord, Warning, ChartBar, Waveform, ChartLine, CloudArrowDown, Cloud, Copy, Gauge, Database, Trash, DownloadSimple, Drop, Export, FileArrowDown, FunnelSimple, Flashlight, Lightning, FolderSimple, FolderOpen, GameController, Globe, Infinity, Info, LinkSimple, SignOut, CornersOut, DeviceMobile, List, Microphone, MusicNote, PaintBrush, PlayCircle, Radio, ArrowClockwise, Repeat, SidebarSimple, SlidersHorizontal, Sparkle, SpeakerHigh, TextT, Timer, Translate, User, VideoCamera, SpeakerX, WifiHigh, CircleHalf, CaretDown, ShieldCheck, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { AboutHeader, AboutMaker, GITHUB_URL, LICENSE_URL, WEBSITE_URL } from "./AboutSettings";
+import { ThemePicker } from "../../components/ThemePicker";
+import { WindowControlSettings } from "./WindowControlSettings";
 import { Equalizer } from "../../components/Equalizer";
 import { AndroidUpdateControl } from "./AndroidUpdateControl";
 import { SpotifySettings } from "./SpotifySettings";
@@ -14,6 +16,7 @@ import { YouTubeMusicPrompt } from "../../components/YouTubeMusicPrompt";
 import { Slider } from "../../components/Slider";
 import { SettingsButton } from "../../components/SettingsButton";
 import { APP_NAME } from "../../lib/app";
+import { hasCaptionButtons } from "../../lib/desktopPlatform";
 import type { GoogleAccount, Platform, YtSyncStatus, YtTvCode } from "../../lib/bridge";
 import { APP_FONTS, fontStack, isAppFont } from "../../lib/fonts";
 import { exclusiveActive } from "../../lib/exclusive";
@@ -734,23 +737,35 @@ function displayCategory(context: BuildContext): SettingsCategory {
     label: t("settings.category.display"),
     icon: PaintBrush,
     groups: [
+      ...(context.platform !== "android" ? [
+        {
+          title: t("settings.row.theme"),
+          searchTerms: [t("settings.choice.studio"), t("settings.row.liquidGlass"), t("settings.row.colorScheme"),
+            t("settings.group.appearance"), ...choices(THEME_OPTIONS).map(({ label }) => label),
+            "dynamic theme", "album art", "glass", "tint"],
+          rows: [],
+          body: <ThemePicker />,
+        },
+      ] : []),
+      ...(hasCaptionButtons(context.platform) ? [
+        {
+          searchTerms: [t("settings.row.windowControls"), t("settings.note.windowControls"),
+            t("settings.window.side"), t("settings.window.style"), t("settings.window.buttons"),
+            "hide window controls", "titlebar", "minimise", "maximise", "restore", "windows", "macOS"],
+          rows: [],
+          body: <div data-group-box="" className="rounded-[12px] bg-wash px-4 py-1"><WindowControlSettings /></div>,
+        },
+      ] : []),
       {
         title: t("settings.group.appearance"),
         rows: [
-          {
+          ...(context.platform === "android" ? [{
             id: "theme",
             icon: CircleHalf,
             title: t("settings.row.theme"),
             note: t("settings.note.systemTheme"),
-            control: (
-              <RadioGroup
-                label={t("settings.row.theme")}
-                options={choices(THEME_OPTIONS)}
-                value={s.theme}
-                onChange={(value) => s.setTheme(value)}
-              />
-            ),
-          },
+            control: <RadioGroup label={t("settings.row.theme")} options={choices(THEME_OPTIONS)} value={s.theme} onChange={s.setTheme} />,
+          }] : []),
           {
             id: "language",
             icon: Translate,
@@ -825,7 +840,7 @@ function displayCategory(context: BuildContext): SettingsCategory {
         rows: [
           {
             id: "reduce-animation",
-            icon: ArrowsOut,
+            icon: CornersOut,
             title: t("settings.row.reduceAnimation"),
             note: t("settings.note.reduceAnimation"),
             toggle: flag(s, "reduceAnimation"),

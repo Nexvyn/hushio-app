@@ -16,6 +16,10 @@ import { PlayerBar } from "./components/PlayerBar";
 import { PlaylistPicker } from "./components/PlaylistPicker";
 import { RightRail } from "./components/RightRail";
 import { FileDrop } from "./components/FileDrop";
+import { StudioGlass } from "./components/StudioGlass";
+import { useSettings } from "./stores/settings";
+import { StudioNav } from "./components/StudioNav";
+import "./styles/studio.css";
 import { Sidebar } from "./components/Sidebar";
 import { SwipeArrow } from "./components/SwipeArrow";
 import { Toasts } from "./components/Toasts";
@@ -59,6 +63,7 @@ export default function App() {
   const width = useViewportWidth();
   const shortSide = useShortSide();
   const android = platform === "android";
+  const glass = useSettings((state) => !android && state.liquidGlass && !state.reduceDynamicBlur);
   const nav = useRef<{ key: string; snapshot: NavSnapshot; direction: NavDirection }>({
     key: "",
     snapshot: { view, past, future, tab },
@@ -130,20 +135,22 @@ export default function App() {
   return (
     <div
       spellCheck={false}
-      className="app-shell flex h-screen select-none flex-col overflow-hidden bg-base text-ink-1"
+      className="app-shell relative isolate flex h-screen select-none flex-col overflow-hidden bg-base text-ink-1"
+      data-glass={glass || undefined}
     >
+      {glass && <StudioGlass />}
       <motion.div className="relative flex min-h-0 flex-1 flex-col" style={{ clipPath: rollClip }}>
-        <TopBar />
+        <TopBar studio={!android} />
 
-        <div className="flex min-h-0 flex-1 gap-2 overflow-hidden px-2 pb-2">
-          <Sidebar mode={sidebarFor(width)} />
+        <div className="studio-panels flex min-h-0 flex-1 gap-2 overflow-hidden px-2 pb-2">
+          <Sidebar mode={sidebarFor(width)} navigation={android ? undefined : <StudioNav />} />
 
           <main className="app-main relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[8px] bg-surface">
-            <EdgeFades id="view-scroll" className="no-scrollbar h-full overflow-x-hidden">
+            <EdgeFades id="view-scroll" className="no-scrollbar h-full overflow-x-hidden" inert={lyricsCenter}>
               <ViewTransition
                 routeKey={`${viewReloadNonce}:${view.name}:${view.name === "settings" ? "" : (view.param ?? "")}`}
                 direction={nav.current.direction}
-                className={`app-view-content px-6 pb-8 pt-4 ${view.name === "settings" ? "settings-view-content" : ""}`}
+                className={`app-view-content studio-view-${view.name} px-6 pb-8 pt-4 ${view.name === "settings" ? "settings-view-content" : ""}`}
               >
                 <ErrorBoundary
                   scope="view"

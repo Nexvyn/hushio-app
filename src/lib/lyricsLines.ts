@@ -24,7 +24,10 @@ function isOpeningCredit(line: SyncedLyricLine): boolean {
 export function visibleLyricLines(lines: readonly SyncedLyricLine[]): SyncedLyricLine[] {
   let start = 0;
   while (start < lines.length && isOpeningCredit(lines[start])) start++;
-  return lines.slice(start);
+  // The native LRC parser keeps empty timestamps without an explicit gap flag.
+  return lines.slice(start).map((line) =>
+    line.gap || line.text.trim() || line.words?.length || line.bg?.text ? line : { ...line, gap: true },
+  );
 }
 
 export function isSectionLabel(text: string): boolean {
@@ -35,9 +38,18 @@ export function activeLineIndex(lines: readonly SyncedLyricLine[], lyricPosition
   let index = -1;
   for (let i = 0; i < lines.length; i++) {
     if (lines[i].time > lyricPosition + LOOKAHEAD_S) break;
+    // Keep the last timed word visible until it ends or the next line actually starts.
+    if (index >= 0 && lines[i].time > lyricPosition && (lines[index].words?.at(-1)?.end ?? 0) > lyricPosition) break;
     index = i;
   }
   return index;
+}
+
+export function estimatedWordEnd(lines: readonly SyncedLyricLine[], index: number): number {
+  const { time, end } = lines[index];
+  const next = lines[index + 1]?.time;
+  const limit = next === undefined ? time + FALLBACK_LINE_S : next - LOOKAHEAD_S;
+  return end && end > time ? Math.min(end, limit) : limit;
 }
 
 export function sweepWindow(lines: readonly SyncedLyricLine[], index: number): [number, number] {

@@ -32,7 +32,7 @@ export function LyricsCenter() {
       exit={reduced ? { opacity: 0, transition: fade } : { opacity: 0, scale: 0.97, y: 12, transition: nowPlayingExit }}
       transition={nowPlayingEnter}
       style={{ transformOrigin: "0% 100%" }}
-      className="group absolute inset-0 z-10 flex flex-col overflow-hidden rounded-2xl bg-surface"
+      className="lyrics-center group absolute inset-0 z-10 flex flex-col overflow-hidden bg-surface"
     >
       <button
         type="button"
@@ -70,7 +70,7 @@ export function LyricsCenter() {
           className="absolute left-10 top-4 z-10"
         />
       )}
-      <div className="relative flex h-full flex-col px-10 pb-6 pt-14">
+      <div className="lyrics-content relative flex h-full min-h-0 flex-col px-10 py-14">
         {track ? (
           <SyncedLyrics
             key={track.id}

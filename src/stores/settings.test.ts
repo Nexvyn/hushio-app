@@ -59,14 +59,19 @@ describe("defaults", () => {
     expect(initial.audioSinkId).toBe("");
     expect(initial.lyricsOffset).toBe(0);
     expect(initial.closeToTray).toBe(true);
+    expect(initial.showWindowControls).toBe(true);
+    expect(initial.windowControlStyle).toBe("windows");
+    expect(initial.windowControlSide).toBe("right");
+    expect(initial.windowButtons).toEqual(["minimize", "maximize", "close"]);
+    expect(initial.liquidGlass).toBe(false);
     expect(initial.exclusiveOutput).toBe(false);
   });
 });
 
 describe("device settings", () => {
-  it("lists exactly the ten device-only keys", () => {
+  it("lists the device-only keys", () => {
     expect([...DEVICE_SETTINGS_KEYS].sort()).toEqual(
-      ["audioSinkId", "closeToTray", "downloadDir", "exclusiveOutput", "imageCacheMb", "language", "libraryLayout", "localMusicFolder", "lyricsOffset", "sidebarLayout"].sort(),
+      ["audioSinkId", "closeToTray", "downloadDir", "exclusiveOutput", "imageCacheMb", "language", "libraryLayout", "liquidGlass", "localMusicFolder", "lyricsOffset", "showWindowControls", "sidebarLayout", "windowButtons", "windowControlSide", "windowControlStyle"].sort(),
     );
   });
 
@@ -180,6 +185,11 @@ const VALID_STORED: Record<string, unknown> = {
   theme: "light",
   reduceAnimation: true,
   closeToTray: false,
+  showWindowControls: false,
+  windowControlStyle: "macos",
+  windowControlSide: "left",
+  windowButtons: ["close"],
+  liquidGlass: true,
   lyricsOffset: -1.5,
   crossfadeSeconds: 6,
   playbackSpeed: 1.25,
@@ -202,6 +212,11 @@ const INVALID_STORED: [keyof SettingsValues, unknown][] = [
   ["theme", "neon"],
   ["reduceAnimation", 1],
   ["closeToTray", "yes"],
+  ["showWindowControls", "false"],
+  ["windowControlStyle", "invalid"],
+  ["windowControlSide", "center"],
+  ["windowButtons", ["invalid"]],
+  ["liquidGlass", "true"],
   ["downloadDir", 42],
   ["audioSinkId", null],
   ["lyricsOffset", 9],

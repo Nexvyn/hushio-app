@@ -1,14 +1,16 @@
 import { SkeletonFade } from "../components/SkeletonSwap";
 import { useEffect, useState, type MouseEvent as ReactMouseEvent } from "react";
-import { ClockCounterClockwise, Play, X } from "@phosphor-icons/react";
+import { ClockCounterClockwise, MusicNote, Play, X } from "@phosphor-icons/react";
 import { ActionMenu } from "../components/ActionMenu";
 import { CollectionHero } from "../components/CollectionHero";
 import { EmptyState } from "../components/EmptyState";
+import { Icon } from "../components/Icon";
+import { useImageReveal } from "../components/useImageReveal";
 import { PhoneHeader } from "../components/phone/PhoneHeader";
 import { CollectionActions } from "../components/TrackListControls";
 import { PlayRound } from "../components/PlayRound";
 import { replayJournal, replayJournalRemove } from "../lib/bridge";
-import { thumbArtwork } from "../lib/artwork";
+import { useArtworkFallback } from "../lib/useArtworkFallback";
 import { groupHistory, historyTracks, isSamePlay, playKey } from "../lib/history";
 import { plural } from "../lib/plural";
 import type { JournalEntry } from "../lib/replay";
@@ -20,7 +22,7 @@ import { usePlayer } from "../stores/player";
 import { useUI, type MenuItem } from "../stores/ui";
 
 const HISTORY_SOURCE = "__history__";
-const THUMB_PIXELS = 96;
+const playTime = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -53,7 +55,9 @@ type HistoryRowProps = {
 function HistoryRow({ entry, onPlay, onRemove, selected, onSelectClick, onContextSelect, multi }: HistoryRowProps) {
   const phone = usePhone();
   const { title, artist, thumb } = entry.track;
-  const time = new Date(entry.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  const art = useArtworkFallback(thumb, 56);
+  const reveal = useImageReveal(art.src);
+  const time = playTime.format(entry.at);
   const single = (): MenuItem[] => [
     { label: "Play", icon: Play, onSelect: onPlay },
     { label: "Remove from history", icon: X, danger: true, separatorBefore: true, onSelect: onRemove },
@@ -84,8 +88,10 @@ function HistoryRow({ entry, onPlay, onRemove, selected, onSelectClick, onContex
         }}
         className={`flex min-w-0 flex-1 items-center ${phone ? "gap-3" : "gap-3.5"} text-left`}
       >
-        <span className={`${phone ? "size-12 rounded-[6px]" : "size-11 rounded-md"} shrink-0 overflow-hidden bg-wash`}>
-          {thumb && <img src={thumbArtwork(thumb, THUMB_PIXELS)} alt="" loading="lazy" className="size-full object-cover" />}
+        <span className={`${phone ? "size-12 rounded-[6px]" : "size-11 rounded-md"} grid shrink-0 place-items-center overflow-hidden bg-wash text-ink-3`}>
+          {art.src ? (
+            <img key={art.src} {...art} alt="" loading="lazy" decoding="async" ref={reveal.attach} onLoad={reveal.onLoad} className={`size-full object-cover ${reveal.className}`} />
+          ) : <Icon icon={MusicNote} />}
         </span>
         <span className="min-w-0 flex-1">
           <span className={`block truncate text-body ${phone ? "font-medium" : "font-semibold"} text-ink-1`}>{title}</span>
@@ -162,7 +168,7 @@ export function HistoryView() {
     ]);
   }
   const none = entries !== null && ordered.length === 0;
-  const covers = ordered.flatMap((entry) => (entry.track.thumb ? [thumbArtwork(entry.track.thumb, 140)] : []));
+  const cover = ordered.find((entry) => entry.track.thumb)?.track.thumb;
 
   const facts = error ? undefined : entries === null ? "Loading…" : none ? "Nothing played yet" : plural(ordered.length, "play", "plays");
   const playButton = (className: string) => (
@@ -176,7 +182,7 @@ export function HistoryView() {
   );
 
   return (
-    <div className="pb-14">
+    <div className="studio-history pb-14">
       {phone ? (
         <>
           <PhoneHeader title="History" meta={facts} onBack={backToLibrary} />
@@ -185,18 +191,17 @@ export function HistoryView() {
       ) : (
         <CollectionHero
           title="History"
-          covers={covers}
+          covers={cover ? [cover] : []}
           facts={facts}
           icon={ClockCounterClockwise}
           tile={{ icon: ClockCounterClockwise }}
-          footer={
-            <CollectionActions
-              playLabel="Play history"
-              disabled={none || entries === null}
-              onPlay={() => playFrom(ordered, 0)}
-            />
-          }
-        />
+        >
+          <CollectionActions
+            playLabel="Play history"
+            disabled={none || entries === null}
+            onPlay={() => playFrom(ordered, 0)}
+          />
+        </CollectionHero>
       )}
 
       <div className={phone && none ? "relative" : "relative mt-6"}>
